@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectToRecords } from "@/lib/record-redirect";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { deliverReminderPushNotificationsSoon } from "@/lib/push/reminder-delivery";
 import type { Database } from "@/types/database";
@@ -49,8 +49,8 @@ export async function createEnergyEntry(formData: FormData) {
   revalidatePath("/vehicles");
   revalidatePath("/dashboard");
   revalidatePath("/statistics");
-  await deliverReminderPushNotificationsSoon({ userId, vehicleId: vehicle.id });
-  redirect("/fuel-energy#records");
+  deliverReminderPushNotificationsSoon({ userId, vehicleId: vehicle.id });
+  redirectToRecords("/fuel-energy", "saved");
 }
 
 export async function updateEnergyEntry(formData: FormData) {
@@ -109,8 +109,8 @@ export async function updateEnergyEntry(formData: FormData) {
   revalidatePath("/vehicles");
   revalidatePath("/dashboard");
   revalidatePath("/statistics");
-  await deliverReminderPushNotificationsSoon({ userId, vehicleId: vehicle.id });
-  redirect("/fuel-energy#records");
+  deliverReminderPushNotificationsSoon({ userId, vehicleId: vehicle.id });
+  redirectToRecords("/fuel-energy", "saved");
 }
 
 export async function deleteEnergyEntry(formData: FormData) {
@@ -143,7 +143,7 @@ export async function deleteEnergyEntry(formData: FormData) {
   revalidatePath("/vehicles");
   revalidatePath("/dashboard");
   revalidatePath("/statistics");
-  redirect("/fuel-energy#records");
+  redirectToRecords("/fuel-energy", "deleted");
 }
 
 async function requireAuthenticatedUser() {

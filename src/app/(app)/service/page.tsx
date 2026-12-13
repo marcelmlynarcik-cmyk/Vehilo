@@ -1,3 +1,4 @@
+import { RecordNotice } from "@/components/shared/record-notice";
 import { CalendarClock, Pencil, Plus, Trash2, Wrench } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,7 @@ type ServicePageProps = {
 export default async function ServicePage({ searchParams }: ServicePageProps) {
   const { data } = await loadGarageData();
   const query = await searchParams;
+  const result = typeof query.result === "string" ? query.result : undefined;
   const currency = data.profile?.currency ?? "CZK";
   const defaultDate = formatDateInput(new Date());
   const openServiceDialog = query.add === "service";
@@ -45,7 +47,8 @@ export default async function ServicePage({ searchParams }: ServicePageProps) {
   const serviceTypeCosts = buildServiceTypeSeries(filteredServiceEntries);
 
   return (
-    <div className="space-y-6">
+    <div key={result} className="space-y-6">
+      {result && <RecordNotice result={result} />}
       <PageHeader
         title="Servis a údržba"
         description="Kompletní servisní historie, práce, díly, záruky, faktury a plánované úkony."

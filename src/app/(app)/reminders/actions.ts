@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectToRecords } from "@/lib/record-redirect";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { deliverReminderPushNotificationsSoon } from "@/lib/push/reminder-delivery";
 import type { Database } from "@/types/database";
@@ -23,8 +23,8 @@ export async function createReminder(formData: FormData) {
   }
 
   revalidateReminderPaths(vehicleId);
-  await deliverReminderPushNotificationsSoon({ userId, vehicleId });
-  redirect("/reminders#records");
+  deliverReminderPushNotificationsSoon({ userId, vehicleId });
+  redirectToRecords("/reminders", "saved");
 }
 
 export async function updateReminder(formData: FormData) {
@@ -44,8 +44,8 @@ export async function updateReminder(formData: FormData) {
 
   revalidateReminderPaths(vehicleId);
   revalidateReminderPaths(currentReminder.vehicle_id);
-  await deliverReminderPushNotificationsSoon({ userId, vehicleId });
-  redirect("/reminders#records");
+  deliverReminderPushNotificationsSoon({ userId, vehicleId });
+  redirectToRecords("/reminders", "saved");
 }
 
 export async function deleteReminder(formData: FormData) {
@@ -60,7 +60,7 @@ export async function deleteReminder(formData: FormData) {
   }
 
   revalidateReminderPaths(currentReminder.vehicle_id);
-  redirect("/reminders#records");
+  redirectToRecords("/reminders", "deleted");
 }
 
 export async function postponeReminder(formData: FormData) {
@@ -102,7 +102,7 @@ export async function postponeReminder(formData: FormData) {
   }
 
   revalidateReminderPaths(reminder.vehicle_id);
-  redirect("/reminders#records");
+  redirectToRecords("/reminders", "postponed");
 }
 
 export async function completeReminder(formData: FormData) {
@@ -143,7 +143,7 @@ export async function completeReminder(formData: FormData) {
   }
 
   revalidateReminderPaths(reminder.vehicle_id);
-  redirect("/reminders#records");
+  redirectToRecords("/reminders", "completed");
 }
 
 async function requireAuthenticatedUser() {

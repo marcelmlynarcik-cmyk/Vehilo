@@ -1,3 +1,4 @@
+import { RecordNotice } from "@/components/shared/record-notice";
 import Link from "next/link";
 import { CalendarClock, ExternalLink, FileText, Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -21,6 +22,7 @@ type DocumentsPageProps = {
 export default async function DocumentsPage({ searchParams }: DocumentsPageProps) {
   const { data } = await loadGarageData();
   const query = await searchParams;
+  const result = typeof query.result === "string" ? query.result : undefined;
   const openDocumentDialog = query.add === "document";
   const selectedVehicleId = getQueryValue(query.vehicle);
   const vehicleNames = new Map(data.vehicles.map((vehicle) => [vehicle.id, vehicle.name]));
@@ -32,7 +34,8 @@ export default async function DocumentsPage({ searchParams }: DocumentsPageProps
   const documentUrls = await createSignedDocumentUrls(documents);
 
   return (
-    <div className="space-y-6">
+    <div key={result} className="space-y-6">
+      {result && <RecordNotice result={result} />}
       <PageHeader
         title="Dokumenty"
         description="Uložte technické průkazy, pojištění, STK/MOT, faktury, smlouvy, dálniční známky a povolení."

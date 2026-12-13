@@ -1,3 +1,4 @@
+import { RecordNotice } from "@/components/shared/record-notice";
 import { Bell, CalendarClock, CheckCircle2, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ type RemindersPageProps = {
 export default async function RemindersPage({ searchParams }: RemindersPageProps) {
   const { data } = await loadGarageData();
   const query = await searchParams;
+  const result = typeof query.result === "string" ? query.result : undefined;
   const defaultDate = formatDateInput(new Date());
   const openReminderDialog = query.add === "reminder";
   const defaultNotifyBeforeDays = data.profile?.default_reminder_notify_before_days ?? 14;
@@ -31,7 +33,8 @@ export default async function RemindersPage({ searchParams }: RemindersPageProps
   const reminders = [...data.reminders].sort((a, b) => reminderSortScore(a) - reminderSortScore(b));
 
   return (
-    <div className="space-y-6">
+    <div key={result} className="space-y-6">
+      {result && <RecordNotice result={result} />}
       <PageHeader
         title="Připomínky"
         description="Datumové, kilometrové i kombinované připomínky pro servis, dokumenty, pojištění a STK/MOT."

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectToRecords } from "@/lib/record-redirect";
 import { randomUUID } from "crypto";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { deliverReminderPushNotificationsSoon } from "@/lib/push/reminder-delivery";
@@ -40,8 +40,8 @@ export async function createServiceEntry(formData: FormData) {
 
   await updateVehicleMileageIfNeeded(supabase, userId, vehicleId, payload.mileage);
   revalidateServicePaths(vehicleId);
-  await deliverReminderPushNotificationsSoon({ userId, vehicleId });
-  redirect("/service#records");
+  deliverReminderPushNotificationsSoon({ userId, vehicleId });
+  redirectToRecords("/service", "saved");
 }
 
 export async function updateServiceEntry(formData: FormData) {
@@ -98,8 +98,8 @@ export async function updateServiceEntry(formData: FormData) {
   revalidateServicePaths(vehicleId);
   revalidateServicePaths(currentEntry.vehicle_id);
   revalidatePath(`/service/${entryId}`);
-  await deliverReminderPushNotificationsSoon({ userId, vehicleId });
-  redirect("/service#records");
+  deliverReminderPushNotificationsSoon({ userId, vehicleId });
+  redirectToRecords("/service", "saved");
 }
 
 export async function deleteServiceEntry(formData: FormData) {
@@ -128,7 +128,7 @@ export async function deleteServiceEntry(formData: FormData) {
   }
 
   revalidateServicePaths(currentEntry.vehicle_id);
-  redirect("/service#records");
+  redirectToRecords("/service", "deleted");
 }
 
 async function requireAuthenticatedUser() {

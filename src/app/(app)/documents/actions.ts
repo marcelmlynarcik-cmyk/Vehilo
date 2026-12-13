@@ -2,7 +2,7 @@
 
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectToRecords } from "@/lib/record-redirect";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
 import type { DocumentStatus } from "@/types/domain";
@@ -42,7 +42,7 @@ export async function createDocument(formData: FormData) {
 
   await syncDocumentExpirationReminder(supabase, userId, document.id, payload);
   revalidateDocumentPaths(vehicleId);
-  redirect("/documents#records");
+  redirectToRecords("/documents", "saved");
 }
 
 export async function updateDocument(formData: FormData) {
@@ -93,7 +93,7 @@ export async function updateDocument(formData: FormData) {
   revalidateDocumentPaths(vehicleId);
   revalidateDocumentPaths(currentDocument.vehicle_id);
   revalidatePath(`/documents/${documentId}`);
-  redirect("/documents#records");
+  redirectToRecords("/documents", "saved");
 }
 
 export async function deleteDocument(formData: FormData) {
@@ -124,7 +124,7 @@ export async function deleteDocument(formData: FormData) {
   }
 
   revalidateDocumentPaths(currentDocument.vehicle_id);
-  redirect("/documents#records");
+  redirectToRecords("/documents", "deleted");
 }
 
 async function requireAuthenticatedUser() {

@@ -53,7 +53,7 @@ export async function createVehicle(formData: FormData) {
   }
 
   revalidateVehicleRoutes(data.id);
-  await deliverReminderPushNotificationsSoon({ userId, vehicleId: data.id });
+  deliverReminderPushNotificationsSoon({ userId, vehicleId: data.id });
   redirect(`/vehicles/${data.id}`);
 }
 
@@ -112,7 +112,7 @@ export async function updateVehicle(formData: FormData) {
   }
 
   revalidateVehicleRoutes(vehicleId);
-  await deliverReminderPushNotificationsSoon({ userId, vehicleId });
+  deliverReminderPushNotificationsSoon({ userId, vehicleId });
   redirect(`/vehicles/${vehicleId}`);
 }
 

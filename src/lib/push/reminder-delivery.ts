@@ -1,5 +1,6 @@
 import "server-only";
 
+import { after } from "next/server";
 import webpush, { type PushSubscription } from "web-push";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { Database, Json } from "@/types/database";
@@ -126,12 +127,14 @@ export async function deliverReminderPushNotifications(scope: DeliveryScope = {}
   return { ok: true, sent, skipped, failed };
 }
 
-export async function deliverReminderPushNotificationsSoon(scope: DeliveryScope) {
-  try {
-    await deliverReminderPushNotifications(scope);
-  } catch (error) {
-    console.error("Immediate reminder push delivery failed", error);
-  }
+export function deliverReminderPushNotificationsSoon(scope: DeliveryScope) {
+  after(async () => {
+    try {
+      await deliverReminderPushNotifications(scope);
+    } catch (error) {
+      console.error("Immediate reminder push delivery failed", error);
+    }
+  });
 }
 
 export async function sendTestPushNotification(subscription: Json) {

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirectToRecords } from "@/lib/record-redirect";
 import { randomUUID } from "crypto";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { deliverReminderPushNotificationsSoon } from "@/lib/push/reminder-delivery";
@@ -40,8 +40,8 @@ export async function createExpense(formData: FormData) {
 
   await updateVehicleMileageIfNeeded(supabase, userId, vehicleId, payload.mileage ?? null);
   revalidateExpensePaths(vehicleId);
-  await deliverReminderPushNotificationsSoon({ userId, vehicleId });
-  redirect("/expenses#records");
+  deliverReminderPushNotificationsSoon({ userId, vehicleId });
+  redirectToRecords("/expenses", "saved");
 }
 
 export async function updateExpense(formData: FormData) {
@@ -98,8 +98,8 @@ export async function updateExpense(formData: FormData) {
   revalidateExpensePaths(vehicleId);
   revalidateExpensePaths(currentExpense.vehicle_id);
   revalidatePath(`/expenses/${expenseId}`);
-  await deliverReminderPushNotificationsSoon({ userId, vehicleId });
-  redirect("/expenses#records");
+  deliverReminderPushNotificationsSoon({ userId, vehicleId });
+  redirectToRecords("/expenses", "saved");
 }
 
 export async function deleteExpense(formData: FormData) {
@@ -128,7 +128,7 @@ export async function deleteExpense(formData: FormData) {
   }
 
   revalidateExpensePaths(currentExpense.vehicle_id);
-  redirect("/expenses#records");
+  redirectToRecords("/expenses", "deleted");
 }
 
 async function requireAuthenticatedUser() {

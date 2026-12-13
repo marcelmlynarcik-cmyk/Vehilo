@@ -1,3 +1,4 @@
+import { RecordNotice } from "@/components/shared/record-notice";
 import { Pencil, Plus, ReceiptText, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ type ExpensesPageProps = {
 export default async function ExpensesPage({ searchParams }: ExpensesPageProps) {
   const { data } = await loadGarageData();
   const query = await searchParams;
+  const result = typeof query.result === "string" ? query.result : undefined;
   const currency = data.profile?.currency ?? "CZK";
   const defaultDate = formatDateInput(new Date());
   const openExpenseDialog = query.add === "expense";
@@ -44,7 +46,8 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
   const hiddenExpenses = filteredExpenses.slice(10);
 
   return (
-    <div className="space-y-6">
+    <div key={result} className="space-y-6">
+      {result && <RecordNotice result={result} />}
       <PageHeader
         title="Výdaje"
         description="Sledujte servis, pojištění, dálniční známky, opravy, parkování, mýto a další náklady."

@@ -1,3 +1,4 @@
+import { RecordNotice } from "@/components/shared/record-notice";
 import { BatteryCharging, Fuel, Pencil, Plus, Trash2, Zap } from "lucide-react";
 import Link from "next/link";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -37,6 +38,7 @@ type FuelEnergyPageProps = {
 export default async function FuelEnergyPage({ searchParams }: FuelEnergyPageProps) {
   const { data } = await loadGarageData();
   const query = await searchParams;
+  const result = typeof query.result === "string" ? query.result : undefined;
   const currency = data.profile?.currency ?? "CZK";
   const defaultDate = formatDateInput(new Date());
   const openEnergyDialog = query.add === "energy";
@@ -56,7 +58,8 @@ export default async function FuelEnergyPage({ searchParams }: FuelEnergyPagePro
   const energyTypes = uniqueSorted(data.energyEntries.map((entry) => entry.entry_type));
 
   return (
-    <div className="space-y-6">
+    <div key={result} className="space-y-6">
+      {result && <RecordNotice result={result} />}
       <PageHeader
         title="Palivo a energie"
         description="Vehilo se přizpůsobí benzínu, naftě, hybridům, plug-in hybridům, elektromobilům, LPG i CNG."
