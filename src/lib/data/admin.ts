@@ -62,7 +62,10 @@ export async function loadAdminOverview(): Promise<AdminOverview> {
     };
   }
 
-  const [metricResults, profilesResult] = await Promise.all([
+  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const recentPush = () => supabase.from("reminder_push_notifications")
+    .select("id", { count: "exact", head: true }).gte("sent_at", since);
+  const [metricResults, profilesResult, devices, accepted, failed, pending] = await Promise.all([
     Promise.all(tableMetrics.map(async (metric) => {
       const { count, error } = await supabase
         .from(metric.key)
@@ -78,16 +81,27 @@ export async function loadAdminOverview(): Promise<AdminOverview> {
       .from("profiles")
       .select("id, created_at")
       .order("created_at", { ascending: true }),
+    supabase.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("enabled", true),
+    recentPush().eq("success", true),
+    recentPush().eq("success", false).not("error", "is", null),
+    recentPush().eq("success", false).is("error", null),
   ]);
 
   return {
     hasAdminDataSource: true,
-    metrics: metricResults.map(({ key, label, value, description }) => ({ key, label, value, description })),
+    metrics: [
+      ...metricResults.map(({ key, label, value, description }) => ({ key, label, value, description })),
+      { key: "devices", label: "Aktivní odběry", value: devices.count, description: "Zapnuté odběry push připomínek" },
+      { key: "accepted", label: "Přijaté službou", value: accepted.count, description: "Za 24 h · zobrazení na zařízení není potvrzené" },
+      { key: "failed", label: "Chyby odeslání", value: failed.count, description: "Za 24 h · poslední pokus selhal" },
+      { key: "pending", label: "Bez výsledku", value: pending.count, description: "Za 24 h · čeká se na výsledek odeslání" },
+    ],
     newUsersByDay: buildNewUsersByDaySeries(profilesResult.data ?? []),
     newUsersByMonth: buildNewUsersByMonthSeries(profilesResult.data ?? []),
     errors: [
       ...metricResults.map((result) => result.error),
       profilesResult.error?.message,
+      ...[devices, accepted, failed, pending].map((result) => result.error?.message),
     ].filter((error): error is string => Boolean(error)),
   };
 }

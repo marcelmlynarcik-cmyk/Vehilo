@@ -20,6 +20,10 @@ import { requireAdmin } from "@/lib/admin";
 import { loadAdminOverview } from "@/lib/data/admin";
 
 const metricIcons = {
+  devices: Activity,
+  accepted: ShieldCheck,
+  failed: AlertTriangle,
+  pending: Activity,
   profiles: Users,
   vehicles: Car,
   expenses: ReceiptText,
@@ -92,7 +96,7 @@ export default async function AdminPage() {
               </CardHeader>
               <CardContent>
                 <div className="tabular-num text-2xl font-bold text-white">
-                  {metric.value === null ? "Ve vývoji" : metric.value.toLocaleString("cs-CZ")}
+                  {metric.value === null ? "Nedostupné" : metric.value.toLocaleString("cs-CZ")}
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">{metric.description}</p>
               </CardContent>
