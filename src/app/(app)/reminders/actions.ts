@@ -5,7 +5,8 @@ import { redirectToRecords } from "@/lib/record-redirect";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { deliverReminderPushNotificationsSoon } from "@/lib/push/reminder-delivery";
 import type { Database } from "@/types/database";
-import type { Reminder, ReminderStatus } from "@/types/domain";
+import { calculateStatus } from "@/lib/reminder-status";
+import type { Reminder } from "@/types/domain";
 
 type SupabaseServerClient = NonNullable<Awaited<ReturnType<typeof getSupabaseServerClient>>>;
 
@@ -13,9 +14,9 @@ export async function createReminder(formData: FormData) {
   const { supabase, userId } = await requireAuthenticatedUser();
   const vehicleId = requiredText(formData, "vehicle_id");
 
-  await requireOwnedVehicle(supabase, userId, vehicleId);
+  const vehicle = await requireOwnedVehicle(supabase, userId, vehicleId);
 
-  const payload = buildReminderPayload(formData, userId, vehicleId);
+  const payload = buildReminderPayload(vehicle.current_mileage, formData, userId, vehicleId);
   const { error } = await supabase.from("reminders").insert(payload);
 
   if (error) {
@@ -33,9 +34,9 @@ export async function updateReminder(formData: FormData) {
   const vehicleId = requiredText(formData, "vehicle_id");
   const currentReminder = await requireOwnedReminder(supabase, userId, reminderId);
 
-  await requireOwnedVehicle(supabase, userId, vehicleId);
+  const vehicle = await requireOwnedVehicle(supabase, userId, vehicleId);
 
-  const payload = buildReminderPayload(formData, userId, vehicleId);
+  const payload = buildReminderPayload(vehicle.current_mileage, formData, userId, vehicleId);
   const { error } = await supabase.from("reminders").update(payload).eq("id", reminderId).eq("user_id", userId);
 
   if (error) {
@@ -102,6 +103,7 @@ export async function postponeReminder(formData: FormData) {
   }
 
   revalidateReminderPaths(reminder.vehicle_id);
+  deliverReminderPushNotificationsSoon({ userId, vehicleId: reminder.vehicle_id });
   redirectToRecords("/reminders", "postponed");
 }
 
@@ -113,6 +115,13 @@ export async function completeReminder(formData: FormData) {
   const vehicle = await requireOwnedVehicle(supabase, userId, reminder.vehicle_id);
   const doneDate = todayDate();
   const doneMileage = optionalInteger(formData, "done_mileage") ?? vehicle.current_mileage;
+
+  const nextReminder = createNext
+    ? buildNextReminder(reminder, userId, doneDate, doneMileage, vehicle.current_mileage)
+    : null;
+  if (nextReminder && !nextReminder.next_due_date && nextReminder.next_due_mileage == null) {
+    throw new Error("Pro zopakování připomínky nastavte interval dní, měsíců, let nebo kilometrů.");
+  }
 
   const { error } = await supabase
     .from("reminders")
@@ -128,13 +137,7 @@ export async function completeReminder(formData: FormData) {
     throw new Error(error.message);
   }
 
-  if (createNext) {
-    const nextReminder = buildNextReminder(reminder, userId, doneDate, doneMileage, vehicle.current_mileage);
-
-    if (!nextReminder.next_due_date && nextReminder.next_due_mileage == null) {
-      throw new Error("Pro zopakování připomínky nastavte interval dní, měsíců, let nebo kilometrů.");
-    }
-
+  if (nextReminder) {
     const { error: insertError } = await supabase.from("reminders").insert(nextReminder);
 
     if (insertError) {
@@ -143,6 +146,7 @@ export async function completeReminder(formData: FormData) {
   }
 
   revalidateReminderPaths(reminder.vehicle_id);
+  if (nextReminder) deliverReminderPushNotificationsSoon({ userId, vehicleId: reminder.vehicle_id });
   redirectToRecords("/reminders", "completed");
 }
 
@@ -199,6 +203,7 @@ async function requireOwnedReminder(supabase: SupabaseServerClient, userId: stri
 }
 
 function buildReminderPayload(
+  currentMileage: number,
   formData: FormData,
   userId: string,
   vehicleId: string,
@@ -234,7 +239,7 @@ function buildReminderPayload(
     next_due_mileage: nextDueMileage,
     notify_before_days: notifyBeforeDays,
     notify_before_km: notifyBeforeKm,
-    status: "upcoming",
+    status: calculateStatus({ dueDate: nextDueDate, dueMileage: nextDueMileage, notifyBeforeDays, notifyBeforeKm, currentMileage }),
     repeat_interval: optionalText(formData, "repeat_interval"),
     notes: optionalText(formData, "notes"),
   };
@@ -299,36 +304,6 @@ function calculateNextDueDate(doneDate: string, reminder: Reminder) {
   }
 
   return formatDateInput(date);
-}
-
-function calculateStatus({
-  dueDate,
-  dueMileage,
-  notifyBeforeDays,
-  notifyBeforeKm,
-  currentMileage,
-}: {
-  dueDate: string | null;
-  dueMileage: number | null;
-  notifyBeforeDays: number | null;
-  notifyBeforeKm: number | null;
-  currentMileage: number;
-}): ReminderStatus {
-  const daysRemaining = dueDate ? daysUntil(dueDate) : null;
-  const kilometersRemaining = dueMileage == null ? null : dueMileage - currentMileage;
-
-  if ((daysRemaining != null && daysRemaining < 0) || (kilometersRemaining != null && kilometersRemaining < 0)) {
-    return "overdue";
-  }
-
-  if (
-    (daysRemaining != null && notifyBeforeDays != null && daysRemaining <= notifyBeforeDays) ||
-    (kilometersRemaining != null && notifyBeforeKm != null && kilometersRemaining <= notifyBeforeKm)
-  ) {
-    return "due_soon";
-  }
-
-  return "upcoming";
 }
 
 function revalidateReminderPaths(vehicleId: string) {
@@ -410,10 +385,6 @@ function addDays(date: string, days: number) {
   const nextDate = new Date(`${date}T00:00:00`);
   nextDate.setDate(nextDate.getDate() + days);
   return formatDateInput(nextDate);
-}
-
-function daysUntil(date: string) {
-  return Math.ceil((new Date(`${date}T00:00:00`).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
 }
 
 function todayDate() {

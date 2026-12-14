@@ -111,7 +111,7 @@ async function Landing({
         <div className="absolute inset-0 -z-20 bg-[#05080d]/38" />
         <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_22%_46%,rgba(14,165,233,0.16),transparent_36%),linear-gradient(90deg,rgba(5,8,13,0.68),rgba(5,8,13,0.42)_45%,rgba(5,8,13,0.76))]" />
 
-        <div className="mx-auto flex min-h-[92svh] w-full max-w-7xl flex-col px-4 pt-5 sm:px-6 md:px-8 lg:min-h-[88svh]">
+        <div className="mx-auto flex min-h-[92svh] w-full max-w-7xl flex-col px-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] sm:px-6 md:px-8 lg:min-h-[88svh]">
           <header className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 sm:gap-4">
               <div className="flex size-14 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-2xl shadow-black/30 ring-1 ring-white/20 sm:size-16">

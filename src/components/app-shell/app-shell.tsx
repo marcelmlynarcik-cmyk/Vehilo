@@ -20,7 +20,7 @@ export function AppShell({ children, configured, authenticated, profile, isAdmin
     <div className="flex min-h-dvh text-foreground">
       <Sidebar profile={profile} isAdmin={isAdmin} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-border bg-[rgba(5,11,16,0.82)] px-4 py-3 backdrop-blur-[18px] lg:px-8">
+        <header className="sticky top-0 z-30 border-b border-border bg-[rgba(5,11,16,0.82)] px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] backdrop-blur-[18px] lg:px-8">
           <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3">
             <div className="lg:hidden">
               <div className="text-[30px] font-extrabold leading-none tracking-[-0.04em] text-white">Vehilo</div>

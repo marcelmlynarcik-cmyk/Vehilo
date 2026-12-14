@@ -1,5 +1,7 @@
 "use server";
 
+import { daysUntil } from "@/lib/reminder-status";
+import { deliverReminderPushNotificationsSoon } from "@/lib/push/reminder-delivery";
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import { redirectToRecords } from "@/lib/record-redirect";
@@ -42,6 +44,7 @@ export async function createDocument(formData: FormData) {
 
   await syncDocumentExpirationReminder(supabase, userId, document.id, payload);
   revalidateDocumentPaths(vehicleId);
+  if (payload.expiration_date) deliverReminderPushNotificationsSoon({ userId, vehicleId });
   redirectToRecords("/documents", "saved");
 }
 
@@ -93,6 +96,7 @@ export async function updateDocument(formData: FormData) {
   revalidateDocumentPaths(vehicleId);
   revalidateDocumentPaths(currentDocument.vehicle_id);
   revalidatePath(`/documents/${documentId}`);
+  if (payload.expiration_date) deliverReminderPushNotificationsSoon({ userId, vehicleId });
   redirectToRecords("/documents", "saved");
 }
 
@@ -247,10 +251,7 @@ async function loadDefaultNotifyBeforeDays(supabase: SupabaseServerClient, userI
 }
 
 function reminderStatus(expirationDate: string, notifyBeforeDays: number): Database["public"]["Tables"]["reminders"]["Row"]["status"] {
-  const today = new Date();
-  const startOfToday = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-  const expiresAt = new Date(`${expirationDate}T00:00:00.000Z`).getTime();
-  const daysRemaining = Math.ceil((expiresAt - startOfToday) / (1000 * 60 * 60 * 24));
+  const daysRemaining = daysUntil(expirationDate);
 
   if (daysRemaining < 0) {
     return "overdue";
@@ -264,10 +265,7 @@ function documentStatus(expirationDate: string | null): DocumentStatus {
     return "valid";
   }
 
-  const today = new Date();
-  const startOfToday = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-  const expiresAt = new Date(`${expirationDate}T00:00:00.000Z`).getTime();
-  const daysRemaining = Math.ceil((expiresAt - startOfToday) / (1000 * 60 * 60 * 24));
+  const daysRemaining = daysUntil(expirationDate);
 
   if (daysRemaining < 0) {
     return "expired";

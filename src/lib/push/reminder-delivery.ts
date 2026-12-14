@@ -4,7 +4,7 @@ import { after } from "next/server";
 import webpush, { type PushSubscription } from "web-push";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { Database, Json } from "@/types/database";
-import type { ReminderStatus } from "@/types/domain";
+import { calculateStatus } from "@/lib/reminder-status";
 
 type ReminderRow = Database["public"]["Tables"]["reminders"]["Row"];
 type VehicleRow = Database["public"]["Tables"]["vehicles"]["Row"];
@@ -33,27 +33,37 @@ export async function deliverReminderPushNotifications(scope: DeliveryScope = {}
 
   webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
 
-  let remindersQuery = supabase
-    .from("reminders")
-    .select("*")
-    .neq("status", "done")
-    .limit(500);
+  const totals = { sent: 0, skipped: 0, failed: 0 };
+  const pageSize = 100;
+  let cursor: string | undefined;
+  try {
+    while (true) {
+      let query = supabase.from("reminders").select("*").neq("status", "done").order("id").limit(pageSize);
+      if (scope.userId) query = query.eq("user_id", scope.userId);
+      if (scope.vehicleId) query = query.eq("vehicle_id", scope.vehicleId);
+      if (cursor) query = query.gt("id", cursor);
 
-  if (scope.userId) {
-    remindersQuery = remindersQuery.eq("user_id", scope.userId);
+      const { data, error } = await query;
+      if (error) throw error;
+      if (!data.length) break;
+
+      const batch = await deliverBatch(supabase, data);
+      totals.sent += batch.sent;
+      totals.failed += batch.failed;
+      totals.skipped += batch.skipped;
+      if (data.length < pageSize) break;
+      cursor = data[data.length - 1].id;
+    }
+    return { ok: totals.failed === 0, ...totals };
+  } catch {
+    return { ok: false, ...totals, error: "Kontrola připomínek v databázi selhala." };
   }
+}
 
-  if (scope.vehicleId) {
-    remindersQuery = remindersQuery.eq("vehicle_id", scope.vehicleId);
-  }
-
-  const { data: reminders, error: remindersError } = await remindersQuery;
-
-  if (remindersError) {
-    return { ok: false, error: remindersError.message, sent: 0, skipped: 0, failed: 0 };
-  }
-
-  const activeReminders = (reminders ?? []) as ReminderRow[];
+async function deliverBatch(
+  supabase: NonNullable<ReturnType<typeof getSupabaseAdminClient>>,
+  activeReminders: ReminderRow[],
+) {
   const vehicleIds = [...new Set(activeReminders.map((reminder) => reminder.vehicle_id))];
 
   if (vehicleIds.length === 0) {
@@ -65,9 +75,7 @@ export async function deliverReminderPushNotifications(scope: DeliveryScope = {}
     .select("*")
     .in("id", vehicleIds);
 
-  if (vehiclesError) {
-    return { ok: false, error: vehiclesError.message, sent: 0, skipped: 0, failed: 0 };
-  }
+  if (vehiclesError) throw vehiclesError;
 
   const vehiclesById = new Map((vehicles ?? []).map((vehicle) => [vehicle.id, vehicle as VehicleRow]));
   const dueReminders = activeReminders
@@ -88,9 +96,7 @@ export async function deliverReminderPushNotifications(scope: DeliveryScope = {}
     .in("user_id", userIds)
     .eq("enabled", true);
 
-  if (subscriptionsError) {
-    return { ok: false, error: subscriptionsError.message, sent: 0, skipped: 0, failed: 0 };
-  }
+  if (subscriptionsError) throw subscriptionsError;
 
   const subscriptionsByUser = groupSubscriptionsByUser((subscriptions ?? []) as PushSubscriptionRow[]);
   let sent = 0;
@@ -101,6 +107,7 @@ export async function deliverReminderPushNotifications(scope: DeliveryScope = {}
     const userSubscriptions = subscriptionsByUser.get(notification.reminder.user_id) ?? [];
 
     for (const subscription of userSubscriptions) {
+      if (!subscription.enabled) continue;
       const inserted = await reserveNotification(supabase, notification, subscription);
 
       if (!inserted) {
@@ -119,7 +126,8 @@ export async function deliverReminderPushNotifications(scope: DeliveryScope = {}
       await finalizeNotification(supabase, inserted.id, result);
 
       if (result.expired) {
-        await supabase.from("push_subscriptions").update({ enabled: false }).eq("id", subscription.id);
+        subscription.enabled = false;
+        await supabase.from("push_subscriptions").update({ enabled: false }).eq("id", subscription.id).throwOnError();
       }
     }
   }
@@ -130,7 +138,8 @@ export async function deliverReminderPushNotifications(scope: DeliveryScope = {}
 export function deliverReminderPushNotificationsSoon(scope: DeliveryScope) {
   after(async () => {
     try {
-      await deliverReminderPushNotifications(scope);
+      const result = await deliverReminderPushNotifications(scope);
+      if (!result.ok) console.error("Reminder delivery failed", result.failed);
     } catch (error) {
       console.error("Immediate reminder push delivery failed", error);
     }
@@ -173,7 +182,7 @@ type ReminderNotification = {
 };
 
 function buildReminderNotification(reminder: ReminderRow, vehicle: VehicleRow | undefined): ReminderNotification | null {
-  if (!vehicle) {
+  if (!vehicle || vehicle.user_id !== reminder.user_id) {
     return null;
   }
 
@@ -200,25 +209,14 @@ function buildReminderNotification(reminder: ReminderRow, vehicle: VehicleRow | 
   };
 }
 
-function calculateReminderStatus(reminder: ReminderRow, vehicle: VehicleRow): ReminderStatus {
-  const dueDate = reminder.next_due_date ?? reminder.due_date;
-  const daysRemaining = dueDate ? daysUntil(dueDate) : null;
-  const kilometersRemaining = reminder.next_due_mileage == null
-    ? null
-    : reminder.next_due_mileage - Number(vehicle.current_mileage ?? 0);
-
-  if ((daysRemaining != null && daysRemaining < 0) || (kilometersRemaining != null && kilometersRemaining < 0)) {
-    return "overdue";
-  }
-
-  if (
-    (daysRemaining != null && reminder.notify_before_days != null && daysRemaining <= reminder.notify_before_days) ||
-    (kilometersRemaining != null && reminder.notify_before_km != null && kilometersRemaining <= reminder.notify_before_km)
-  ) {
-    return "due_soon";
-  }
-
-  return "upcoming";
+function calculateReminderStatus(reminder: ReminderRow, vehicle: VehicleRow) {
+  return calculateStatus({
+    dueDate: reminder.next_due_date ?? reminder.due_date,
+    dueMileage: reminder.next_due_mileage,
+    currentMileage: Number(vehicle.current_mileage ?? 0),
+    notifyBeforeDays: reminder.notify_before_days,
+    notifyBeforeKm: reminder.notify_before_km,
+  });
 }
 
 async function updateReminderStatuses(
@@ -229,7 +227,7 @@ async function updateReminderStatuses(
   await Promise.all(reminders.map((reminder) => {
     const vehicle = vehiclesById.get(reminder.vehicle_id);
 
-    if (!vehicle) {
+    if (!vehicle || vehicle.user_id !== reminder.user_id) {
       return null;
     }
 
@@ -239,7 +237,7 @@ async function updateReminderStatuses(
       return null;
     }
 
-    return supabase.from("reminders").update({ status }).eq("id", reminder.id);
+    return supabase.from("reminders").update({ status }).eq("id", reminder.id).eq("status", reminder.status).throwOnError();
   }));
 }
 
@@ -271,11 +269,21 @@ async function reserveNotification(
     .select("id")
     .single();
 
-  if (error) {
-    return null;
-  }
+  if (!error) return data;
+  if (error.code !== "23505") throw error;
 
-  return data;
+  // Claim only a confirmed failure. A null error means pending or already sent.
+  const retry = await supabase.from("reminder_push_notifications")
+    .update({ error: null, sent_at: new Date().toISOString() })
+    .eq("reminder_id", notification.reminder.id)
+    .eq("push_subscription_id", subscription.id)
+    .eq("notification_key", notification.notificationKey)
+    .eq("success", false)
+    .not("error", "is", null)
+    .select("id")
+    .maybeSingle();
+  if (retry.error) throw retry.error;
+  return retry.data;
 }
 
 async function sendReminderNotification(notification: ReminderNotification, subscription: PushSubscriptionRow) {
@@ -306,7 +314,8 @@ async function finalizeNotification(
   await supabase
     .from("reminder_push_notifications")
     .update({ success: result.ok, error: result.error })
-    .eq("id", id);
+    .eq("id", id)
+    .throwOnError();
 }
 
 function toWebPushSubscription(value: Json): PushSubscription {
@@ -329,14 +338,6 @@ function toWebPushSubscription(value: Json): PushSubscription {
 
 function getStatusCode(error: unknown) {
   return isRecord(error) && typeof error.statusCode === "number" ? error.statusCode : null;
-}
-
-function daysUntil(date: string) {
-  const today = new Date();
-  const startOfToday = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
-  const dueDate = new Date(`${date}T00:00:00.000Z`).getTime();
-
-  return Math.ceil((dueDate - startOfToday) / (1000 * 60 * 60 * 24));
 }
 
 function formatDate(date: string) {

@@ -98,6 +98,11 @@ export function PushNotificationsCard({ vapidPublicKey }: { vapidPublicKey: stri
         body: JSON.stringify({ endpoint: subscription.endpoint }),
       });
 
+      if (response.status === 404 || response.status === 410) {
+        setState("unsubscribed");
+        setMessage("Odběr už není aktivní. Zapněte oznámení znovu.");
+        return;
+      }
       if (!response.ok) {
         throw new Error(await readError(response));
       }
@@ -121,20 +126,19 @@ export function PushNotificationsCard({ vapidPublicKey }: { vapidPublicKey: stri
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
             Zařízení dostane upozornění, když se servisní, STK/MOT nebo dokumentová připomínka blíží nebo je po termínu.
           </p>
-          {message ? <p className="mt-2 text-xs text-muted-foreground">{message}</p> : null}
+          <p className="mt-2 text-sm text-muted-foreground">{pushInstructions(state)}</p>
+          <p role="status" className="mt-2 text-sm empty:hidden">{message}</p>
         </div>
-        <div className="flex shrink-0 gap-2">
+        <div className="flex flex-wrap gap-2 sm:shrink-0">
+          <Button type="button" variant="outline" size="sm" onClick={sendTestNotification} disabled={state !== "subscribed" || testing}>
+            <BellRing className="mr-2 size-4" aria-hidden="true" />
+            {testing ? "Odesílám…" : "Test notifikací"}
+          </Button>
           {state === "subscribed" ? (
-            <>
-              <Button type="button" variant="outline" size="sm" onClick={sendTestNotification} disabled={testing}>
-                <BellRing className="mr-2 size-4" aria-hidden="true" />
-                {testing ? "Odesílám" : "Test"}
-              </Button>
-              <Button type="button" variant="outline" size="sm" onClick={unsubscribe}>
-                <BellOff className="mr-2 size-4" aria-hidden="true" />
-                Vypnout
-              </Button>
-            </>
+            <Button type="button" variant="outline" size="sm" onClick={unsubscribe} disabled={testing}>
+              <BellOff className="mr-2 size-4" aria-hidden="true" />
+              Vypnout
+            </Button>
           ) : (
             <Button type="button" variant="outline" size="sm" onClick={subscribe} disabled={state === "checking" || state === "unsupported" || state === "missing-key" || state === "denied"}>
               <Bell className="mr-2 size-4" aria-hidden="true" />
@@ -147,17 +151,40 @@ export function PushNotificationsCard({ vapidPublicKey }: { vapidPublicKey: stri
   );
 }
 
-async function getServiceWorkerRegistration() {
-  const existing = await navigator.serviceWorker.getRegistration("/");
+function pushInstructions(state: PushState) {
+  if (state === "checking") return "Ověřuji podporu oznámení…";
+  if (state === "missing-key") return "Push připomínky zatím nejsou na serveru nastavené.";
+  if (state === "subscribed") return "Tlačítkem Test notifikací odešlete zkušební upozornění na toto zařízení.";
 
-  if (existing) {
-    return existing;
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(navigator.userAgent);
+  const standalone = window.matchMedia("(display-mode: standalone)").matches ||
+    ("standalone" in navigator && navigator.standalone === true);
+
+  if (ios && !standalone) {
+    return "Na iPhonu nebo iPadu s iOS či iPadOS 16.4 a novějším otevřete Vehilo v Safari. Zvolte Sdílet → Přidat na plochu. Spusťte Vehilo z plochy, v nastavení klepněte na Zapnout a povolte oznámení.";
   }
+  if (state === "denied") {
+    if (ios) return "V zařízení otevřete Nastavení → Oznámení → Vehilo a povolte oznámení. Poté znovu otevřete aplikaci.";
+    if (android) return "V Chromu povolte oznámení pro Vehilo v nastavení webu. Zkontrolujte také oprávnění Chromu v nastavení Androidu a obnovte stránku.";
+    return "V nastavení webu v prohlížeči povolte oznámení pro Vehilo a obnovte stránku.";
+  }
+  if (state === "unsupported") {
+    return android ? "Otevřete Vehilo v aktuální verzi Chromu pro Android." :
+      "Tento prohlížeč push oznámení nepodporuje. Zkuste aktualizovat systém a prohlížeč.";
+  }
+  if (ios) return "Klepněte na Zapnout a povolte oznámení pro Vehilo.";
+  if (android) return "Na Androidu klepněte na Zapnout a povolte oznámení. V Chromu je instalace volitelná přes nabídku ⋮ → Nainstalovat aplikaci.";
+  return "Klikněte na Zapnout a v prohlížeči povolte oznámení pro Vehilo. Instalace není nutná.";
+}
 
-  return navigator.serviceWorker.register("/sw.js", {
+async function getServiceWorkerRegistration() {
+  await navigator.serviceWorker.register("/sw.js", {
     scope: "/",
     updateViaCache: "none",
   });
+  return navigator.serviceWorker.ready;
 }
 
 function urlBase64ToUint8Array(value: string) {
