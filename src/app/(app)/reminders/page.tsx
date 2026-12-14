@@ -1,3 +1,4 @@
+import { CreateRecordDialog } from "@/components/shared/create-record-dialog";
 import { RecordNotice } from "@/components/shared/record-notice";
 import { Bell, CalendarClock, CheckCircle2, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -92,7 +93,7 @@ function ReminderDialog({
   defaultOpen: boolean;
 }) {
   return (
-    <Dialog defaultOpen={defaultOpen}>
+    <CreateRecordDialog defaultOpen={defaultOpen}>
       <DialogTrigger render={<Button />}>
         <Plus className="mr-2 size-4" />
         Přidat připomínku
@@ -104,7 +105,7 @@ function ReminderDialog({
         </DialogHeader>
         <ReminderForm action={createReminder} vehicles={vehicles} defaultDate={defaultDate} defaultNotifyBeforeDays={defaultNotifyBeforeDays} />
       </DialogContent>
-    </Dialog>
+    </CreateRecordDialog>
   );
 }
 

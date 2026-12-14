@@ -96,7 +96,7 @@ export function ServiceEntryForm({ action, vehicles, defaultDate, entry }: Servi
   }
 
   return (
-    <form action={action} encType="multipart/form-data" className="w-full min-w-0 space-y-5 overflow-x-hidden">
+    <form action={action} className="w-full min-w-0 space-y-5 overflow-x-hidden">
       {entry ? <input type="hidden" name="id" value={entry.id} /> : null}
       <input type="hidden" name="vehicle_id" value={selectedVehicle?.id ?? ""} />
       <input type="hidden" name="currency" value={currency} />
@@ -114,7 +114,9 @@ export function ServiceEntryForm({ action, vehicles, defaultDate, entry }: Servi
         <InputWithLabel label="Datum" name="date" type="date" defaultValue={entry?.date ?? defaultDate} required />
         <InputWithLabel
           label="Nájezd"
+          key={`mileage-${vehicleId}`}
           name="mileage"
+          min="1"
           type="number"
           defaultValue={entry?.mileage ?? selectedVehicle?.current_mileage}
           required
@@ -144,7 +146,7 @@ export function ServiceEntryForm({ action, vehicles, defaultDate, entry }: Servi
       <div className="grid min-w-0 gap-4 md:grid-cols-3">
         <InputWithLabel label="Práce" name="labor_cost" type="number" step="0.01" value={laborCost} onChange={handleLaborCostChange} />
         <InputWithLabel label="Díly" name="parts_cost" type="number" step="0.01" value={partsCost} onChange={handlePartsCostChange} />
-        <InputWithLabel label="Celkem" name="total_cost" type="number" step="0.01" value={totalCost} onChange={setTotalCost} required />
+        <InputWithLabel label="Celkem" name="total_cost" min="0.01" type="number" step="0.01" value={totalCost} onChange={setTotalCost} required />
       </div>
 
       <div className="grid min-w-0 gap-4 md:grid-cols-3">
@@ -184,6 +186,7 @@ function InputWithLabel({
   name,
   type = "text",
   required = false,
+  min,
   step,
   defaultValue,
   value,
@@ -194,6 +197,7 @@ function InputWithLabel({
   name: string;
   type?: string;
   required?: boolean;
+  min?: string;
   step?: string;
   defaultValue?: string | number | null;
   value?: string;
@@ -213,6 +217,7 @@ function InputWithLabel({
         name={name}
         type={type}
         required={required}
+        min={min}
         step={step}
         value={value}
         onChange={onChange ? (event) => onChange(event.target.value) : undefined}

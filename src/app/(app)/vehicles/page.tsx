@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   Archive,
@@ -121,7 +122,7 @@ function VehicleCard({ vehicle, data }: { vehicle: Vehicle; data: GarageData }) 
             <div className="flex min-w-0 gap-4">
               <Link href={`/vehicles/${vehicle.id}`} className="hidden size-16 overflow-hidden rounded-[18px] border border-border bg-muted sm:block" aria-label={`Detail ${vehicle.name}`}>
                 {vehicle.photo_url ? (
-                  <img src={vehicle.photo_url} alt={vehicle.name} className="h-full w-full object-cover" />
+                  <Image unoptimized width={800} height={600} src={vehicle.photo_url} alt={vehicle.name} className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center">
                     <Car className="size-7 text-muted-foreground" aria-hidden="true" />

@@ -82,7 +82,7 @@ export async function loadAdminOverview(): Promise<AdminOverview> {
 
   return {
     hasAdminDataSource: true,
-    metrics: metricResults.map(({ error, ...metric }) => metric),
+    metrics: metricResults.map(({ key, label, value, description }) => ({ key, label, value, description })),
     newUsersByDay: buildNewUsersByDaySeries(profilesResult.data ?? []),
     newUsersByMonth: buildNewUsersByMonthSeries(profilesResult.data ?? []),
     errors: [

@@ -79,6 +79,7 @@ export default function RootLayout({
 }>) {
   return (
     <html
+      data-scroll-behavior="smooth"
       lang="cs"
       suppressHydrationWarning
       className="h-full antialiased"

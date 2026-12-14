@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
@@ -42,7 +43,7 @@ export default async function VehicleDetailPage({
       <section className="grid gap-5 rounded-[28px] border border-border bg-[rgba(8,17,23,0.66)] p-4 shadow-[var(--shadow-card)] backdrop-blur-[18px] lg:grid-cols-[320px_1fr] lg:p-5">
         <div className="overflow-hidden rounded-[24px] border border-border bg-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
           {vehicle.photo_url ? (
-            <img src={vehicle.photo_url} alt={vehicle.name} className="aspect-[4/3] h-full w-full object-cover" />
+            <Image unoptimized width={800} height={600} src={vehicle.photo_url} alt={vehicle.name} className="aspect-[4/3] h-full w-full object-cover" />
           ) : (
             <div className="flex aspect-[4/3] items-center justify-center">
               <Car className="size-16 text-muted-foreground" aria-hidden="true" />

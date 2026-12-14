@@ -1,3 +1,4 @@
+import { CreateRecordDialog } from "@/components/shared/create-record-dialog";
 import { RecordNotice } from "@/components/shared/record-notice";
 import { CalendarClock, Pencil, Plus, Trash2, Wrench } from "lucide-react";
 import Link from "next/link";
@@ -136,7 +137,7 @@ function ServiceDialog({
   defaultOpen: boolean;
 }) {
   return (
-    <Dialog defaultOpen={defaultOpen}>
+    <CreateRecordDialog defaultOpen={defaultOpen}>
       <DialogTrigger render={<Button />}>
         <Plus className="mr-2 size-4" aria-hidden="true" />
         Přidat servis
@@ -148,7 +149,7 @@ function ServiceDialog({
         </DialogHeader>
         <ServiceEntryForm action={createServiceEntry} vehicles={vehicles} defaultDate={defaultDate} />
       </DialogContent>
-    </Dialog>
+    </CreateRecordDialog>
   );
 }
 

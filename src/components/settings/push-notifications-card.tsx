@@ -1,55 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { Bell, BellOff, BellRing } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-
-type PushState = "checking" | "unsupported" | "missing-key" | "denied" | "subscribed" | "unsubscribed";
+import { usePushState, type PushState } from "@/components/use-push-state";
 
 export function PushNotificationsCard({ vapidPublicKey }: { vapidPublicKey: string }) {
-  const [state, setState] = useState<PushState>("checking");
+  const [state, setState] = usePushState(vapidPublicKey);
   const [message, setMessage] = useState("");
   const [testing, setTesting] = useState(false);
-  const supported = useMemo(() => isPushSupported(), []);
-
-  useEffect(() => {
-    if (!supported) {
-      setState("unsupported");
-      return;
-    }
-
-    if (!vapidPublicKey) {
-      setState("missing-key");
-      return;
-    }
-
-    navigator.serviceWorker.getRegistration("/").then((registration) => {
-      if (!registration) {
-        setState(Notification.permission === "denied" ? "denied" : "unsubscribed");
-        return;
-      }
-
-      registration.pushManager.getSubscription().then((subscription) => {
-        setState(subscription ? "subscribed" : Notification.permission === "denied" ? "denied" : "unsubscribed");
-      });
-    });
-  }, [supported, vapidPublicKey]);
 
   async function subscribe() {
     setMessage("");
 
     try {
-      if (!supported) {
-        setState("unsupported");
-        return;
-      }
-
-      if (!vapidPublicKey) {
-        setState("missing-key");
-        return;
-      }
-
       const permission = await Notification.requestPermission();
 
       if (permission === "denied") {
@@ -171,7 +136,7 @@ export function PushNotificationsCard({ vapidPublicKey }: { vapidPublicKey: stri
               </Button>
             </>
           ) : (
-            <Button type="button" variant="outline" size="sm" onClick={subscribe} disabled={state === "unsupported" || state === "missing-key" || state === "denied"}>
+            <Button type="button" variant="outline" size="sm" onClick={subscribe} disabled={state === "checking" || state === "unsupported" || state === "missing-key" || state === "denied"}>
               <Bell className="mr-2 size-4" aria-hidden="true" />
               Zapnout
             </Button>
@@ -180,10 +145,6 @@ export function PushNotificationsCard({ vapidPublicKey }: { vapidPublicKey: stri
       </div>
     </div>
   );
-}
-
-function isPushSupported() {
-  return typeof window !== "undefined" && "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
 }
 
 async function getServiceWorkerRegistration() {

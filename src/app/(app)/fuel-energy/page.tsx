@@ -1,3 +1,4 @@
+import { CreateRecordDialog } from "@/components/shared/create-record-dialog";
 import { RecordNotice } from "@/components/shared/record-notice";
 import { BatteryCharging, Fuel, Pencil, Plus, Trash2, Zap } from "lucide-react";
 import Link from "next/link";
@@ -262,7 +263,7 @@ function EnergyEntryDialog({
   defaultOpen: boolean;
 }) {
   return (
-    <Dialog defaultOpen={defaultOpen}>
+    <CreateRecordDialog defaultOpen={defaultOpen}>
       <DialogTrigger render={<Button />}>
         <Plus className="mr-2 size-4" aria-hidden="true" />
         Přidat tankování / nabíjení
@@ -276,7 +277,7 @@ function EnergyEntryDialog({
         </DialogHeader>
         <EnergyEntryForm action={createEnergyEntry} vehicles={vehicles} defaultDate={defaultDate} />
       </DialogContent>
-    </Dialog>
+    </CreateRecordDialog>
   );
 }
 

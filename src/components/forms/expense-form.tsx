@@ -50,7 +50,7 @@ export function ExpenseForm({ action, vehicles, defaultDate, expense }: ExpenseF
   }
 
   return (
-    <form action={action} encType="multipart/form-data" className="w-full min-w-0 space-y-5 overflow-x-hidden">
+    <form action={action} className="w-full min-w-0 space-y-5 overflow-x-hidden">
       {expense ? <input type="hidden" name="id" value={expense.id} /> : null}
       <input type="hidden" name="vehicle_id" value={selectedVehicle?.id ?? ""} />
       <input type="hidden" name="currency" value={currency} />
@@ -69,6 +69,7 @@ export function ExpenseForm({ action, vehicles, defaultDate, expense }: ExpenseF
         <InputWithLabel
           label="Částka"
           name="amount"
+          min="0.01"
           type="number"
           step="0.01"
           defaultValue={expense?.amount}
@@ -76,7 +77,9 @@ export function ExpenseForm({ action, vehicles, defaultDate, expense }: ExpenseF
         />
         <InputWithLabel
           label="Nájezd"
+          key={`mileage-${vehicleId}`}
           name="mileage"
+          min="0"
           type="number"
           defaultValue={expense?.mileage ?? selectedVehicle?.current_mileage}
         />
@@ -131,6 +134,7 @@ function InputWithLabel({
   name,
   type = "text",
   required = false,
+  min,
   step,
   defaultValue,
   placeholder,
@@ -139,6 +143,7 @@ function InputWithLabel({
   name: string;
   type?: string;
   required?: boolean;
+  min?: string;
   step?: string;
   defaultValue?: string | number | null;
   placeholder?: string;
@@ -156,6 +161,7 @@ function InputWithLabel({
         name={name}
         type={type}
         required={required}
+        min={min}
         step={step}
         defaultValue={defaultValue ?? ""}
         placeholder={placeholder}

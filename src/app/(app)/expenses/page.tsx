@@ -1,3 +1,4 @@
+import { CreateRecordDialog } from "@/components/shared/create-record-dialog";
 import { RecordNotice } from "@/components/shared/record-notice";
 import { Pencil, Plus, ReceiptText, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -273,7 +274,7 @@ function ExpenseDialog({
   defaultOpen: boolean;
 }) {
   return (
-    <Dialog defaultOpen={defaultOpen}>
+    <CreateRecordDialog defaultOpen={defaultOpen}>
       <DialogTrigger render={<Button />}>
         <Plus className="mr-2 size-4" aria-hidden="true" />
         Přidat výdaj
@@ -285,7 +286,7 @@ function ExpenseDialog({
         </DialogHeader>
         <ExpenseForm action={createExpense} vehicles={vehicles} defaultDate={defaultDate} />
       </DialogContent>
-    </Dialog>
+    </CreateRecordDialog>
   );
 }
 

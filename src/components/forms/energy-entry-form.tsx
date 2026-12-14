@@ -99,7 +99,9 @@ export function EnergyEntryForm({ action, vehicles, defaultDate, entry }: Energy
         <InputWithLabel label="Datum" name="date" type="date" defaultValue={defaultDate} required />
         <InputWithLabel
           label="Nájezd"
+          key={`mileage-${vehicleId}`}
           name="mileage"
+          min="1"
           type="number"
           defaultValue={entry?.mileage ?? selectedVehicle?.current_mileage}
           required
@@ -110,6 +112,7 @@ export function EnergyEntryForm({ action, vehicles, defaultDate, entry }: Energy
         <InputWithLabel
           label={isCharging ? `Množství (${unitLabels[quantityUnit]})` : `Natankováno (${unitLabels[quantityUnit]})`}
           name="quantity"
+          min="0.001"
           type="number"
           step="0.001"
           value={quantityValue}
@@ -119,6 +122,7 @@ export function EnergyEntryForm({ action, vehicles, defaultDate, entry }: Energy
         <InputWithLabel
           label={isCharging ? `Cena za ${unitLabels[quantityUnit]}` : `Cena za ${unitLabels[quantityUnit]}`}
           name="unit_price"
+          min="0"
           type="number"
           step="0.001"
           value={unitPriceValue}

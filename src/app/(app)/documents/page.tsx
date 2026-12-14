@@ -1,3 +1,4 @@
+import { CreateRecordDialog } from "@/components/shared/create-record-dialog";
 import { RecordNotice } from "@/components/shared/record-notice";
 import Link from "next/link";
 import { CalendarClock, ExternalLink, FileText, Pencil, Plus, Trash2 } from "lucide-react";
@@ -129,7 +130,7 @@ function DocumentDialog({
   defaultOpen: boolean;
 }) {
   return (
-    <Dialog defaultOpen={defaultOpen}>
+    <CreateRecordDialog defaultOpen={defaultOpen}>
       <DialogTrigger render={<Button />}>
         <Plus className="mr-2 size-4" aria-hidden="true" />
         Přidat dokument
@@ -141,7 +142,7 @@ function DocumentDialog({
         </DialogHeader>
         <DocumentForm action={createDocument} vehicles={vehicles} defaultVehicleId={defaultVehicleId} />
       </DialogContent>
-    </Dialog>
+    </CreateRecordDialog>
   );
 }
 

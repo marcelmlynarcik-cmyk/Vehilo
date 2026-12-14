@@ -48,7 +48,7 @@ export function DocumentForm({ action, vehicles, defaultVehicleId, document }: D
   }
 
   return (
-    <form action={action} encType="multipart/form-data" className="w-full min-w-0 space-y-5 overflow-x-hidden">
+    <form action={action} className="w-full min-w-0 space-y-5 overflow-x-hidden">
       {document ? <input type="hidden" name="id" value={document.id} /> : null}
       <input type="hidden" name="vehicle_id" value={selectedVehicle?.id ?? ""} />
 

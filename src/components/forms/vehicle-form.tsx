@@ -63,7 +63,7 @@ export function VehicleForm({
       : "Vehilo použije správné jednotky paliva, energie a spotřeby podle typu pohonu.";
 
   return (
-    <form action={action} encType="multipart/form-data" className="space-y-5">
+    <form action={action} className="space-y-5">
       {vehicle ? <input type="hidden" name="id" value={vehicle.id} /> : null}
       <FormSection title="Základní údaje">
         <div className="grid gap-4 md:grid-cols-2">

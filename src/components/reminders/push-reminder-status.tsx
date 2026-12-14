@@ -1,40 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Bell, BellOff, Settings } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-
-type PushState = "checking" | "unsupported" | "missing-key" | "denied" | "subscribed" | "unsubscribed";
+import { usePushState, type PushState } from "@/components/use-push-state";
 
 export function PushReminderStatus({ vapidPublicKey }: { vapidPublicKey: string }) {
-  const [state, setState] = useState<PushState>("checking");
-  const supported = useMemo(() => isPushSupported(), []);
-
-  useEffect(() => {
-    if (!supported) {
-      setState("unsupported");
-      return;
-    }
-
-    if (!vapidPublicKey) {
-      setState("missing-key");
-      return;
-    }
-
-    navigator.serviceWorker.getRegistration("/").then((registration) => {
-      if (!registration) {
-        setState(Notification.permission === "denied" ? "denied" : "unsubscribed");
-        return;
-      }
-
-      registration.pushManager.getSubscription().then((subscription) => {
-        setState(subscription ? "subscribed" : Notification.permission === "denied" ? "denied" : "unsubscribed");
-      });
-    });
-  }, [supported, vapidPublicKey]);
-
+  const [state] = usePushState(vapidPublicKey);
   const enabled = state === "subscribed";
   const blocked = state === "denied";
   const Icon = enabled ? Bell : BellOff;
@@ -66,10 +39,6 @@ export function PushReminderStatus({ vapidPublicKey }: { vapidPublicKey: string 
       ) : null}
     </div>
   );
-}
-
-function isPushSupported() {
-  return typeof window !== "undefined" && "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
 }
 
 function statusMessage(state: PushState) {
