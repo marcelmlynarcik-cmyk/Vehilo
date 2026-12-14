@@ -1,4 +1,5 @@
-import { Download, Mail, ShieldCheck, Upload, type LucideIcon } from "lucide-react";
+import { GarageExport } from "@/components/settings/garage-export";
+import { Mail, ShieldCheck, Upload, type LucideIcon } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -81,7 +82,7 @@ export default async function SettingsPage() {
         <Card>
           <CardHeader><CardTitle>Aplikace a soukromí</CardTitle></CardHeader>
           <CardContent className="space-y-3">
-            <PlannedAction icon={Download} label="Export dat" />
+            <GarageExport />
             <PlannedAction icon={Upload} label="Import dat" />
             <PlannedAction icon={ShieldCheck} label="Cloud sync" />
           </CardContent>
