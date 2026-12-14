@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import type { reminderDraft } from "@/lib/record-reminder";
 import type { Reminder, ReminderType, Vehicle } from "@/types/domain";
 
 type ReminderVehicle = Pick<Vehicle, "id" | "name" | "brand" | "model" | "current_mileage">;
@@ -37,9 +38,10 @@ interface ReminderFormProps {
   defaultDate: string;
   defaultNotifyBeforeDays?: number;
   reminder?: Reminder;
+  draft?: ReturnType<typeof reminderDraft>;
 }
 
-export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBeforeDays = 14, reminder }: ReminderFormProps) {
+export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBeforeDays = 14, reminder, draft }: ReminderFormProps) {
   const [vehicleId, setVehicleId] = useState(reminder?.vehicle_id ?? vehicles[0]?.id ?? "");
   const [type, setType] = useState<ReminderType>(reminder?.type ?? "date");
   const selectedVehicle = vehicles.find((vehicle) => vehicle.id === vehicleId) ?? vehicles[0] ?? null;
@@ -79,14 +81,14 @@ export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBefor
         <InputWithLabel
           label="Název"
           name="title"
-          defaultValue={reminder?.title}
+          defaultValue={reminder?.title ?? draft?.title}
           placeholder="Například Výměna oleje"
           required
         />
         <SelectWithLabel
           label="Kategorie"
           name="category"
-          value={reminder?.category ?? reminderCategories[0]}
+          value={reminder?.category ?? draft?.category ?? reminderCategories[0]}
           items={reminderCategories.map((category): [string, string] => [category, category])}
         />
       </div>
@@ -115,7 +117,7 @@ export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBefor
               label="Další km"
               name="next_due_mileage"
               type="number"
-              defaultValue={reminder?.next_due_mileage ?? selectedVehicle?.current_mileage}
+              defaultValue={reminder?.next_due_mileage ?? (draft ? undefined : selectedVehicle?.current_mileage)}
               required
             />
             <InputWithLabel
@@ -136,8 +138,8 @@ export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBefor
       </div>
 
       <div className="grid min-w-0 gap-4 md:grid-cols-2">
-        <InputWithLabel label="Naposledy hotovo" name="last_done_date" type="date" defaultValue={reminder?.last_done_date} />
-        <InputWithLabel label="Naposledy hotovo při km" name="last_done_mileage" type="number" defaultValue={reminder?.last_done_mileage} />
+        <InputWithLabel label="Naposledy hotovo" name="last_done_date" type="date" defaultValue={reminder?.last_done_date ?? draft?.lastDate} />
+        <InputWithLabel label="Naposledy hotovo při km" name="last_done_mileage" type="number" defaultValue={reminder?.last_done_mileage ?? draft?.lastMileage} />
       </div>
 
       <div className="space-y-2">

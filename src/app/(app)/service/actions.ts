@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect, RedirectType } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { redirectToRecords } from "@/lib/record-redirect";
 import { randomUUID } from "crypto";
@@ -28,7 +29,8 @@ export async function createServiceEntry(formData: FormData) {
     payload.invoice_url = uploadedInvoicePath;
   }
 
-  const { error } = await supabase.from("service_entries").insert(payload);
+  const recordId = randomUUID();
+  const { error } = await supabase.from("service_entries").insert({ ...payload, id: recordId });
 
   if (error) {
     if (uploadedInvoicePath) {
@@ -41,6 +43,9 @@ export async function createServiceEntry(formData: FormData) {
   await updateVehicleMileageIfNeeded(supabase, userId, vehicleId, payload.mileage);
   revalidateServicePaths(vehicleId);
   deliverReminderPushNotificationsSoon({ userId, vehicleId });
+  if (formData.get("add_reminder") === "yes") {
+    redirect(`/service/${recordId}?add=reminder`, RedirectType.replace);
+  }
   redirectToRecords("/service", "saved");
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { ReminderOption } from "./reminder-option";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Save, Wrench } from "lucide-react";
@@ -174,6 +175,7 @@ export function ServiceEntryForm({ action, vehicles, defaultDate, entry }: Servi
         ) : null}
       </div>
 
+      {!entry && <ReminderOption />}
       <div className="flex justify-end">
         <SubmitButton />
       </div>

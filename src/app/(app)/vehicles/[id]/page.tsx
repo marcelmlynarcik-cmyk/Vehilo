@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { Bell, Car, FileText, Fuel, Gauge, Pencil, ReceiptText, Wrench, type LucideIcon } from "lucide-react";
+import { BookOpen, Bell, Car, FileText, Fuel, Gauge, Pencil, ReceiptText, Wrench, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -80,6 +80,11 @@ export default async function VehicleDetailPage({
           </div>
           <div className="flex flex-wrap gap-2">
             <Button asChild>
+              <Link href={`/vehicles/${vehicle.id}/service-book`}>
+                <BookOpen aria-hidden="true" /> Servisní knížka
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href="/fuel-energy">Přidat tankování</Link>
             </Button>
             <Button asChild variant="outline">

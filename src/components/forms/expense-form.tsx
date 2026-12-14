@@ -1,5 +1,6 @@
 "use client";
 
+import { ReminderOption } from "./reminder-option";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { ReceiptText, Save } from "lucide-react";
@@ -122,6 +123,7 @@ export function ExpenseForm({ action, vehicles, defaultDate, expense }: ExpenseF
         ) : null}
       </div>
 
+      {!expense && <ReminderOption />}
       <div className="flex justify-end">
         <SubmitButton />
       </div>

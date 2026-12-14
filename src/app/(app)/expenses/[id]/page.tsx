@@ -1,3 +1,4 @@
+import { RecordReminder } from "@/components/reminders/record-reminder";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Car, Gauge, ReceiptText } from "lucide-react";
@@ -10,7 +11,9 @@ import { loadExpenseDetailData } from "@/lib/data/records";
 
 export default async function ExpenseDetailPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ add?: string }>;
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
@@ -41,6 +44,7 @@ export default async function ExpenseDetailPage({
           <p className="mt-3 text-muted-foreground">
             {vehicle ? vehicle.name : "Vozidlo"} · {formatCurrency(expense.amount, expense.currency)}
           </p>
+          {vehicle && <RecordReminder record={expense} vehicle={vehicle} open={(await searchParams).add === "reminder"} />}
         </div>
       </section>
 

@@ -268,3 +268,49 @@ async function signVehiclePhotos(
     }),
   );
 }
+
+export async function loadServiceBook(vehicleId: string) {
+  const context = await getAuthenticatedContext();
+  if (!context) return null;
+  const { supabase, userId } = context;
+  const { data: vehicle, error } = await supabase.from("vehicles").select("*")
+    .eq("user_id", userId).eq("id", vehicleId).maybeSingle();
+  if (error) throw error;
+  if (!vehicle) return null;
+
+  async function allRows<T>(fetchPage: (start: number, end: number) => PromiseLike<{
+    data: T[] | null; error: unknown;
+  }>) {
+    const rows: T[] = [];
+    for (;;) {
+      const result = await fetchPage(rows.length, rows.length + 499);
+      if (result.error) throw result.error;
+      if (!result.data?.length) return rows;
+      rows.push(...result.data);
+      if (result.data.length < 500) return rows;
+    }
+  }
+
+  const [[car], entries, reminders] = await Promise.all([
+    signVehiclePhotos([vehicle as Vehicle], supabase),
+    allRows((start, end) => supabase.from("service_entries")
+      .select("id,date,mileage,service_type,description,parts_changed,provider,total_cost,currency")
+      .eq("user_id", userId).eq("vehicle_id", vehicleId)
+      .order("date").order("mileage").order("id").range(start, end)),
+    allRows((start, end) => supabase.from("reminders")
+      .select("id,title,category,due_date,next_due_date,next_due_mileage")
+      .eq("user_id", userId).eq("vehicle_id", vehicleId).neq("status", "done")
+      .in("category", ["Servis", "STK/MOT", "Emise", "Pneumatiky", "Olej a filtry", "Brzdy", "Baterie"])
+      .order("id").range(start, end)),
+  ]);
+  return {
+    name: car.name,
+    model: [car.brand, car.model, car.generation, car.year].filter(Boolean).join(" "),
+    vin: car.vin,
+    plate: car.license_plate,
+    mileage: car.current_mileage,
+    photo: car.photo_url?.startsWith("https://") ? car.photo_url : null,
+    entries,
+    reminders,
+  };
+}
