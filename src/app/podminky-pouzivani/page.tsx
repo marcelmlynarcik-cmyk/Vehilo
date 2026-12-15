@@ -1,14 +1,12 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-metadata";
 import { LegalList, LegalPage, LegalSection } from "@/components/legal/legal-page";
 import { legalMailto, legalOperator } from "@/lib/legal";
 
-export const metadata: Metadata = {
-  title: "Podmínky používání",
-  description: "Podmínky používání bezplatné aplikace Vehilo.",
-  alternates: {
-    canonical: "/podminky-pouzivani",
-  },
-};
+export const metadata = publicMetadata(
+  "/podminky-pouzivani",
+  "Podmínky používání",
+  "Podmínky používání bezplatné aplikace Vehilo.",
+);
 
 export default function TermsPage() {
   return (

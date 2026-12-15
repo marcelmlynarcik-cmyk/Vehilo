@@ -1,14 +1,12 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-metadata";
 import { LegalList, LegalPage, LegalSection } from "@/components/legal/legal-page";
 import { legalMailto, legalOperator } from "@/lib/legal";
 
-export const metadata: Metadata = {
-  title: "Ochrana osobních údajů",
-  description: "Informace o zpracování osobních údajů ve službě Vehilo.",
-  alternates: {
-    canonical: "/ochrana-osobnich-udaju",
-  },
-};
+export const metadata = publicMetadata(
+  "/ochrana-osobnich-udaju",
+  "Ochrana osobních údajů",
+  "Informace o zpracování osobních údajů ve službě Vehilo.",
+);
 
 export default function PrivacyPage() {
   return (

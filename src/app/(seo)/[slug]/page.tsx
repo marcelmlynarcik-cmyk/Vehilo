@@ -1,3 +1,4 @@
+import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -23,18 +24,7 @@ export async function generateMetadata({ params }: SeoLandingPageProps): Promise
     return {};
   }
 
-  return {
-    title: page.title,
-    description: page.description,
-    alternates: {
-      canonical: `/${page.slug}`,
-    },
-    openGraph: {
-      title: page.title,
-      description: page.description,
-      url: `/${page.slug}`,
-    },
-  };
+  return publicMetadata(`/${page.slug}`, page.title, page.description);
 }
 
 export default async function SeoLandingPage({ params }: SeoLandingPageProps) {
@@ -99,6 +89,19 @@ export default async function SeoLandingPage({ params }: SeoLandingPageProps) {
           </Button>
         </div>
       </section>
+
+      <nav aria-label="Další témata" className="mx-auto max-w-6xl px-4 pb-12 sm:px-6 md:px-8">
+        <h2 className="text-xl font-semibold">Další témata</h2>
+        <ul className="mt-3 grid gap-x-6 sm:grid-cols-2">
+          {seoPages.filter((item) => item.slug !== slug).map((item) => (
+            <li key={item.slug}>
+              <Link className="block py-3 underline underline-offset-4" href={`/${item.slug}`}>
+                {item.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
       <script
         type="application/ld+json"

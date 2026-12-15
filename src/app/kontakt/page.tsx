@@ -1,16 +1,14 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-metadata";
 import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LegalPage, LegalSection } from "@/components/legal/legal-page";
 import { legalMailto, legalOperator } from "@/lib/legal";
 
-export const metadata: Metadata = {
-  title: "Kontakt",
-  description: "Kontakt na podporu a správce aplikace Vehilo.",
-  alternates: {
-    canonical: "/kontakt",
-  },
-};
+export const metadata = publicMetadata(
+  "/kontakt",
+  "Kontakt",
+  "Kontakt na podporu a správce aplikace Vehilo.",
+);
 
 export default function ContactPage() {
   return (

@@ -17,7 +17,7 @@ export type SeoPage = {
 export const seoPages: SeoPage[] = [
   {
     slug: "sprava-auta",
-    title: "Správa auta online | Náklady, servis, dokumenty a připomínky",
+    title: "Správa auta online zdarma",
     description:
       "Spravujte auto online ve Vehilo. Evidence vozidel, nákladů, tankování, nabíjení, servisu, dokumentů a připomínek na jednom místě.",
     h1: "Správa auta online bez tabulek a ztracených dokladů",
@@ -42,7 +42,7 @@ export const seoPages: SeoPage[] = [
   },
   {
     slug: "evidence-nakladu-na-auto",
-    title: "Evidence nákladů na auto | Výdaje, tankování a cena za kilometr",
+    title: "Evidence nákladů na auto a cena za kilometr",
     description:
       "Vehilo eviduje náklady na auto, tankování, nabíjení, servis a běžné výdaje. Sledujte měsíční náklady i cenu za kilometr.",
     h1: "Evidence nákladů na auto s cenou za kilometr",
@@ -67,7 +67,7 @@ export const seoPages: SeoPage[] = [
   },
   {
     slug: "servisni-historie-vozidla",
-    title: "Servisní historie vozidla | Servis, faktury a záruky",
+    title: "Servisní historie vozidla a elektronická servisní knížka",
     description:
       "Veďte servisní historii vozidla ve Vehilo. Ukládejte servisní zásahy, poskytovatele, díly, faktury, záruky a poznámky.",
     h1: "Servisní historie vozidla s fakturami a poznámkami",
@@ -92,7 +92,7 @@ export const seoPages: SeoPage[] = [
   },
   {
     slug: "pripominky-stk-servisu",
-    title: "Připomínky STK, servisu a dokumentů | Datum i kilometry",
+    title: "Hlídání STK a připomínky servisu",
     description:
       "Nastavte připomínky STK, servisu, pojištění a dokumentů podle data, kilometrů nebo kombinace obou hodnot.",
     h1: "Připomínky STK, servisu, pojištění a dokumentů",
@@ -117,7 +117,7 @@ export const seoPages: SeoPage[] = [
   },
   {
     slug: "evidence-tankovani-nabijeni",
-    title: "Evidence tankování a nabíjení | Spotřeba paliva i energie",
+    title: "Evidence tankování, nabíjení a spotřeby",
     description:
       "Evidujte tankování, nabíjení, LPG a CNG. Vehilo pomáhá sledovat spotřebu, cenu paliva a náklady na 100 km.",
     h1: "Evidence tankování a nabíjení pro spalovací auta i elektromobily",
@@ -142,7 +142,7 @@ export const seoPages: SeoPage[] = [
   },
   {
     slug: "dokumenty-k-vozidlu",
-    title: "Dokumenty k vozidlu | Pojištění, STK, smlouvy a doklady",
+    title: "Dokumenty k vozidlu a platnost pojištění",
     description:
       "Ukládejte dokumenty k vozidlu: pojištění, STK/MOT, emise, kupní smlouvy, dálniční známky a další doklady.",
     h1: "Dokumenty k vozidlu uložené bezpečně u konkrétního auta",

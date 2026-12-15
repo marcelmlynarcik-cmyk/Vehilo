@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { publicMetadata } from "@/lib/public-metadata";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -67,20 +67,11 @@ const trustItems = [
   "Reálná data uložená pod vaším účtem",
 ];
 
-export const metadata: Metadata = {
-  title: "Vehilo | Správa auta, servis, tankování a náklady",
-  description:
-    "Vehilo je česká aplikace pro správu auta. Sledujte náklady, tankování, nabíjení, servis, dokumenty a připomínky pro jedno vozidlo i celou garáž.",
-  alternates: {
-    canonical: "/",
-  },
-  openGraph: {
-    title: "Vehilo | Chytrá garáž pro vaše vozidla",
-    description:
-      "Sledujte náklady, tankování, nabíjení, servis, dokumenty a připomínky pro jedno vozidlo i celou garáž.",
-    url: "/",
-  },
-};
+export const metadata = publicMetadata(
+  "/",
+  "Správa auta, servis, tankování a náklady",
+  "Vehilo je česká aplikace pro správu auta. Sledujte náklady, tankování, nabíjení, servis, dokumenty a připomínky pro jedno vozidlo i celou garáž.",
+);
 
 export default function LandingPage({
   searchParams,
