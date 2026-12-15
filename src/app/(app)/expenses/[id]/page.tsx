@@ -44,7 +44,7 @@ export default async function ExpenseDetailPage({
           <p className="mt-3 text-muted-foreground">
             {vehicle ? vehicle.name : "Vozidlo"} · {formatCurrency(expense.amount, expense.currency)}
           </p>
-          {vehicle && <RecordReminder record={expense} vehicle={vehicle} open={(await searchParams).add === "reminder"} />}
+          {vehicle && <RecordReminder record={expense} vehicle={vehicle} mode={(await searchParams).add} />}
         </div>
       </section>
 

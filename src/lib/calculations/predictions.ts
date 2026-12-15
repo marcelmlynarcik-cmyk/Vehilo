@@ -1,7 +1,9 @@
+import { financialCalendar } from "@/lib/calculations/financial-calendar";
+import { addMonths } from "@/lib/calendar-date";
 import type { EnergyEntry, GarageData, ServiceEntry, Vehicle } from "@/types/domain";
 import { calculateConsumptionSummaries } from "@/lib/calculations/energy";
 import { getMileageProgress } from "@/lib/calculations/reminders";
-import { oilAndFilters, reminderDraft } from "@/lib/record-reminder";
+import { regularServices, engineServices, oilAndFilters, reminderDraft } from "@/lib/record-reminder";
 
 const day = 86400000;
 const calendar = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" });
@@ -79,7 +81,7 @@ function driving(readings: Reading[], today: number) {
   return { daily, confidence, reason, days, intervals, last: latest?.[1] ?? 0, conflict };
 }
 
-function normalize(text: string) {
+function normalize(text = "") {
   return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim().replace(/\s+/g, " ");
 }
 
@@ -110,6 +112,8 @@ function isOilChange(text: string) {
 
 function maintenanceTask(row: ServiceEntry) {
   if (row.service_type === oilAndFilters) return oilTask;
+  if (regularServices.includes(row.service_type) || engineServices.includes(row.service_type))
+    return row.service_type;
   if (row.service_type === "Pneumatiky") return null;
   const text = normalize(row.description || row.service_type);
   if (isOilChange(text) && engineOil(normalize(row.service_type) + " " + text)) return oilTask;
@@ -123,7 +127,7 @@ function maintenanceTask(row: ServiceEntry) {
   return null;
 }
 
-function servicePrice(rows: ServiceEntry[]) {
+function servicePrice(rows: Pick<ServiceEntry, "total_cost" | "currency">[]) {
   const currency = rows[0]?.currency;
   const cost = median(
     rows
@@ -226,6 +230,28 @@ export function predictions(data: GarageData, now = new Date()) {
             })
             .sort((a, b) => a.time - b.time)
         : [];
+      const expenses = data.expenses.filter(belongs).sort((a, b) => b.date.localeCompare(a.date));
+      const types = ["Dálniční známka", "Pojištění", "STK", "Emise"];
+      function expenseKind(text: string) {
+        const label = normalize(text);
+        if (/dialnicn|dalnicn/.test(label)) return types[0];
+        if (/poist|pojist|pzp|ruceni/.test(label)) return types[1];
+        if (/\bstk\b|technick[aey] kontrol/.test(label)) return types[2];
+        if (/emis/.test(label)) return types[3];
+      }
+      const payments = types.map((kind) => {
+        const rows = expenses.filter((e) => expenseKind(e.category) === kind);
+        const latest = rows[0];
+        const price = latest
+          ? servicePrice(rows.map((e) => ({ currency: e.currency, total_cost: e.amount })))
+          : null;
+        return { kind, rows, price };
+      });
+      const tirePrice = servicePrice(
+        services.filter(
+          (s) => s.service_type === "Pneumatiky" && /prezut|prezuv/.test(normalize(s.description)),
+        ),
+      );
       const deadlines = active
         .map((r) => {
           const date = r.next_due_date ?? r.due_date;
@@ -239,7 +265,11 @@ export function predictions(data: GarageData, now = new Date()) {
             r.next_due_mileage > r.last_done_mileage
               ? getMileageProgress(r, mileage)
               : null;
-          const price = servicePrice(tasks.get(r.title) ?? []);
+          const kind = expenseKind(r.title) ?? expenseKind(r.category);
+          const task = engineOil(normalize(r.title)) ? oilTask : r.title;
+          const price =
+            payments.find((p) => p.kind === kind)?.price ??
+            (/prezut|prezuv/.test(normalize(r.title)) ? tirePrice : servicePrice(tasks.get(task) ?? []));
           return {
             id: r.id,
             title: r.title,
@@ -290,6 +320,74 @@ export function predictions(data: GarageData, now = new Date()) {
             ...item,
             refill: item.range == null ? null : estimatedDate(item.range),
           }));
-      return { vehicle, drive, mileage, deadlines, suggestions, seasons, energy };
+      const plans = [...tasks].flatMap(([title, rows]) => {
+        if (
+          suggestions.some((s) => s.type === title) ||
+          active.some(
+            (r) =>
+              normalize(r.title) === normalize(title) ||
+              r.title === rows[0].service_type ||
+              (title === oilTask && engineOil(normalize(r.title))),
+          )
+        )
+          return [];
+        return [{ title, id: rows[0].id, count: rows.length }];
+      });
+      const renewals = payments.flatMap(({ kind, rows, price }) => {
+        if (!rows.length || active.some((r) => (expenseKind(r.title) ?? expenseKind(r.category)) === kind))
+          return [];
+        // Require two consistent intervals before extrapolating a payment.
+        const first = Date.parse(rows[0].date);
+        const period =
+          rows.length >= 3
+            ? [1, 3, 6, 12, 24].find((n) =>
+                [1, 2].every(
+                  (i) =>
+                    Math.abs(addMonths(Date.parse(rows[i].date), n) - Date.parse(rows[i - 1].date)) <=
+                    7 * day,
+                ),
+              )
+            : undefined;
+        const time = period ? addMonths(first, period) : null;
+        return [
+          {
+            title: kind,
+            price,
+            time: time != null && time >= today ? time : null,
+            id: rows[0].id,
+            period,
+            source: "Odhad z plateb",
+          },
+        ];
+      });
+      const budget = financialCalendar(
+        today,
+        [
+          ...deadlines.map((d) => ({
+            ...d,
+            source: d.byMileage ? "Podle nájezdu" : "Připomínka",
+            repeat: active.find((r) => r.id === d.id && r.next_due_mileage == null),
+          })),
+          ...seasons.map((s) => ({ ...s, price: tirePrice, source: "Sezónní návrh" })),
+          ...suggestions.map((s) => ({
+            title: s.type,
+            time: s.estimated,
+            price: s.price,
+            source: "Podle nájezdu",
+          })),
+          ...renewals.map((r) => ({
+            ...r,
+            repeat: r.period
+              ? { interval_months: r.period, interval_days: null, interval_years: null, interval_km: null }
+              : undefined,
+          })),
+        ],
+        energy.map((e) => ({
+          title: { fuel: "Palivo", charging: "Nabíjení", lpg: "LPG", cng: "CNG" }[e.type],
+          cost: e.cost,
+        })),
+        data.profile?.currency ?? "CZK",
+      );
+      return { vehicle, drive, mileage, deadlines, suggestions, seasons, energy, plans, renewals, budget };
     });
 }

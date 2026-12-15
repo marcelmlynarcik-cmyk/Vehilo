@@ -1,5 +1,6 @@
 "use server";
 
+import { addMonths } from "@/lib/calendar-date";
 import { revalidatePath } from "next/cache";
 import { redirectToRecords } from "@/lib/record-redirect";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -285,25 +286,11 @@ function buildNextReminder(
 }
 
 function calculateNextDueDate(doneDate: string, reminder: Reminder) {
-  const date = new Date(`${doneDate}T00:00:00`);
-
-  if (reminder.interval_years) {
-    date.setFullYear(date.getFullYear() + reminder.interval_years);
-  }
-
-  if (reminder.interval_months) {
-    date.setMonth(date.getMonth() + reminder.interval_months);
-  }
-
-  if (reminder.interval_days) {
-    date.setDate(date.getDate() + reminder.interval_days);
-  }
-
-  if (!reminder.interval_years && !reminder.interval_months && !reminder.interval_days) {
-    return null;
-  }
-
-  return formatDateInput(date);
+  const months = (reminder.interval_years ?? 0) * 12 + (reminder.interval_months ?? 0);
+  const days = reminder.interval_days ?? 0;
+  if (!months && !days) return null;
+  const time = addMonths(Date.parse(doneDate), months) + days * 86_400_000;
+  return new Date(time).toISOString().slice(0, 10);
 }
 
 function revalidateReminderPaths(vehicleId: string) {

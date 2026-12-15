@@ -1,6 +1,6 @@
 "use client";
 
-import { oilAndFilters } from "@/lib/record-reminder";
+import { regularServices, engineServices } from "@/lib/record-reminder";
 import { ReminderOption } from "./reminder-option";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -16,6 +16,7 @@ type ServiceVehicle = Pick<Vehicle, "id" | "name" | "brand" | "model" | "current
 
 const sharedServiceTypes = [
   "Pravidelná údržba",
+  ...regularServices,
   "Brzdy",
   "Pneumatiky",
   "Podvozek",
@@ -33,7 +34,7 @@ const sharedServiceTypes = [
 ];
 
 const combustionServiceTypes = [
-  oilAndFilters,
+  ...engineServices,
   "Olej a filtry",
   "Palivový filtr",
   "Vzduchový filtr",
@@ -86,8 +87,10 @@ export function ServiceEntryForm({ action, vehicles, defaultDate, entry }: Servi
   function selectType(type: string) {
     setServiceType(type);
     setDescription(current => {
-      if (!current.trim() && type === oilAndFilters) return oilAndFilters;
-      if (serviceType === oilAndFilters && type !== oilAndFilters && current === oilAndFilters) return "";
+      const presets = [...regularServices, ...engineServices];
+      if (!current.trim() || (presets.includes(serviceType) && current === serviceType)) {
+        return presets.includes(type) ? type : "";
+      }
       return current;
     });
   }

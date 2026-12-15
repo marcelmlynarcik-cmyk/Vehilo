@@ -127,3 +127,32 @@ test("service date uses the same daily rate as reminders and requires a future t
   const oil = serviceEntries.map(r=>({...r,service_type:"Výměna oleje a filtrů"}));
   assert.equal(forecast({serviceEntries:oil,expenses:[row(0,10900)]}).suggestions[0].estimated,null);
 });
+
+test("front and rear brake jobs get separate plans after one visit",()=>{
+  const serviceEntries=["předních","zadních"].map((side,i)=>({...row(-10,300),id:String(i),service_type:"Výměna "+side+" brzdových destiček"}));
+  const result=forecast({serviceEntries});
+  assert.equal(result.plans.length,2);
+  assert.equal(result.suggestions.length,0);
+});
+
+test("insurance repeats only from consistent history, with active reminder taking precedence",()=>{
+  const expenses=[-65,-34,-6].map(d=>({...row(d,100),category:"Pojištění",currency:"CZK",amount:123}));
+  const f=forecast({expenses});
+  assert.equal(f.renewals[0].period,1);
+  assert.equal(f.budget.months.length,12);
+  assert.equal(f.budget.totals[0].reserve,12*12300);
+  const existing=forecast({expenses,reminders:[{vehicle_id:"a",title:"Pojistka",due_date:date(30)}]});
+  assert.equal(existing.renewals.length,0);
+  assert.equal(existing.budget.totals[0].reserve,12300);
+  assert.equal(forecast({expenses:expenses.slice(1)}).budget.totals.length,0);
+});
+
+test("rolling budget clamps month ends, separates currencies and excludes the next year",async()=>{
+  const {financialCalendar}=await import("../src/lib/calculations/financial-calendar.ts");
+  const start=Date.parse("2027-01-31");
+  const event={title:"Insurance",time:start,price:{cost:10,currency:"EUR"},repeat:{interval_months:1}};
+  const budget=financialCalendar(start,[event,{...event,time:Date.parse("2028-01-31")}],[{title:"Fuel",cost:30}],"CZK");
+  assert.deepEqual(budget.totals,[{currency:"EUR",reserve:12000,energy:0},{currency:"CZK",reserve:0,energy:36500}]);
+  assert.equal(budget.months[1].start,Date.parse("2027-02-28"));
+  assert.equal(budget.months[2].start,Date.parse("2027-03-31"));
+});

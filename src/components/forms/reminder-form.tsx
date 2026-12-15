@@ -1,5 +1,6 @@
 "use client";
 
+import { addMonths } from "@/lib/calendar-date";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Bell, Save } from "lucide-react";
@@ -23,6 +24,7 @@ const reminderCategories = [
   "Servis",
   "Dokumenty",
   "Pojištění",
+  "Dálniční známka",
   "STK/MOT",
   "Emise",
   "Pneumatiky",
@@ -131,16 +133,41 @@ export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBefor
       </div>
 
       <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        {(!draft || showDateFields) && <>
         <InputWithLabel label="Opakovat po dnech" name="interval_days" type="number" defaultValue={reminder?.interval_days} />
         <InputWithLabel label="Opakovat po měsících" name="interval_months" type="number" defaultValue={reminder?.interval_months} />
         <InputWithLabel label="Opakovat po letech" name="interval_years" type="number" defaultValue={reminder?.interval_years ?? draft?.years} />
-        <InputWithLabel label="Opakovat po km" name="interval_km" type="number" defaultValue={reminder?.interval_km ?? draft?.interval} />
+        </>}
+        {(!draft || showMileageFields) && <InputWithLabel label="Opakovat po km" name="interval_km" type="number" defaultValue={reminder?.interval_km ?? draft?.interval} />}
       </div>
 
       <div className="grid min-w-0 gap-4 md:grid-cols-2">
         <InputWithLabel label="Naposledy hotovo" name="last_done_date" type="date" defaultValue={reminder?.last_done_date ?? draft?.lastDate} />
         <InputWithLabel label="Naposledy hotovo při km" name="last_done_mileage" type="number" defaultValue={reminder?.last_done_mileage ?? draft?.lastMileage} />
       </div>
+
+      {draft?.lastDate && (
+        <div className="space-y-2 rounded-xl border p-3 text-sm">
+          <p>Zvolte typ připomínky a vyplňte opakování. Další termín a kilometry můžete dopočítat od posledního záznamu.</p>
+          <Button type="button" variant="outline" onClick={(event) => {
+            const form = event.currentTarget.form!;
+            const field = (name:string) => form.elements.namedItem(name) as HTMLInputElement;
+            const positive = (name:string) => Math.max(0, Math.floor(field(name)?.valueAsNumber || 0));
+            const start = field("last_done_date").valueAsNumber;
+            const months = positive("interval_years") * 12 + positive("interval_months");
+            const days = positive("interval_days");
+            if (showDateFields && Number.isFinite(start) && (months || days)) {
+              const due = addMonths(start, months) + days * 86400000;
+              if (Number.isFinite(due)) field("next_due_date").valueAsNumber = due;
+            }
+            const km = field("last_done_mileage").valueAsNumber;
+            if (showMileageFields && Number.isFinite(km) && positive("interval_km")) {
+              field("next_due_mileage").value = String(km + positive("interval_km"));
+            }
+            (field("next_due_date") ?? field("next_due_mileage"))?.focus();
+          }}>Dopočítat další termín</Button>
+        </div>
+      )}
 
       <div className="space-y-2">
         <Label htmlFor="reminder_notes">Poznámky</Label>

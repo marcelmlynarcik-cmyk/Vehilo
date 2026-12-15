@@ -1,3 +1,4 @@
+import { FinancialCalendar } from "@/components/financial-calendar";
 import Link from "next/link";
 import { ArrowUpRight, CalendarClock, Fuel, TrendingUp } from "lucide-react";
 import { createReminder } from "@/app/(app)/reminders/actions";
@@ -84,7 +85,7 @@ export function PredictionDetails({ data }: { data: GarageData }) {
         Přidejte aktivní vozidlo do garáže →
       </Link>
     );
-  return forecasts.map(({ vehicle, mileage, drive, energy, deadlines, suggestions, seasons }) => (
+  return forecasts.map(({ vehicle, mileage, drive, energy, deadlines, suggestions, seasons, plans, renewals, budget }) => (
     <section key={vehicle.id} id={vehicle.id} className="scroll-mt-32 space-y-4 break-words">
       <h2 className="text-2xl font-bold">
         {vehicle.name}{" "}
@@ -166,7 +167,7 @@ export function PredictionDetails({ data }: { data: GarageData }) {
                   </div>
                 )}
                 {item.price && (
-                  <p>Medián ceny servisu · {formatCurrency(item.price.cost, item.price.currency)}</p>
+                  <p>Odhad ceny · {formatCurrency(item.price.cost, item.price.currency)}</p>
                 )}
               </div>
             ))}
@@ -274,6 +275,17 @@ export function PredictionDetails({ data }: { data: GarageData }) {
                 </Dialog>
               </div>
             ))}
+            {plans.map(plan=><div key={plan.id} className="space-y-1 border-t pt-3">
+              <strong>{plan.title}</strong>
+              <p>Počet záznamů · {plan.count}</p>
+              <Link className={accent} href={"/service/"+plan.id+"?add=plan"}>Nastavit vlastní interval →</Link>
+            </div>)}
+            {renewals.map(r=><div key={r.id} className="space-y-1 border-t pt-3">
+              <strong>{r.title}</strong>
+              <p>{r.time ? "Odhad podle plateb · "+date(r.time) : "Ověřte další termín podle dokladu."}
+              {r.price && " · "+formatCurrency(r.price.cost,r.price.currency)}</p>
+              <Link className={accent} href={"/expenses/"+r.id+"?add=plan"}>Nastavit připomínku →</Link>
+            </div>)}
             <Link href="/reminders" className={"block " + accent}>
               Spravovat připomínky →
             </Link>
@@ -329,6 +341,7 @@ export function PredictionDetails({ data }: { data: GarageData }) {
           </CardContent>
         </Card>
       </div>
+      <FinancialCalendar budget={budget} />
     </section>
   ));
 }

@@ -8,10 +8,10 @@ import { reminderDraft } from "@/lib/record-reminder";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { Expense, ServiceEntry, Vehicle } from "@/types/domain";
 
-export async function RecordReminder({ record, vehicle, open }: {
+export async function RecordReminder({ record, vehicle, mode }: {
   record: Expense | ServiceEntry;
   vehicle: Vehicle;
-  open: boolean;
+  mode?: string;
 }) {
   const draft = reminderDraft(record);
   const client = await getSupabaseServerClient();
@@ -25,7 +25,7 @@ export async function RecordReminder({ record, vehicle, open }: {
   const match = existing.data?.find(row => draft.category === "STK/MOT" || row.title === draft.title);
 
   return (
-    <CreateRecordDialog defaultOpen={open}>
+    <CreateRecordDialog defaultOpen={mode === "reminder" || mode === "plan"}>
       <DialogTrigger render={<Button className="mt-4" />}>
         <BellPlus /> Přidat připomínku
       </DialogTrigger>
@@ -33,7 +33,7 @@ export async function RecordReminder({ record, vehicle, open }: {
         <DialogHeader>
           <DialogTitle>Nová připomínka · {vehicle.name}</DialogTitle>
           <DialogDescription>
-            {open && "Záznam je uložený. "}
+            {mode === "reminder" && "Záznam je uložený. "}
             {draft.dueDate
               ? "Navrhujeme termín za dva roky od kontroly. Ověřte ho podle platnosti uvedené v dokladu."
               : "Zadejte další termín, nájezd nebo obojí."}
