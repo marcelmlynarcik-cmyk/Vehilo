@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { MobileNav } from "@/components/app-shell/mobile-nav";
 import { Sidebar } from "@/components/app-shell/sidebar";
-import { QuickAdd } from "@/components/app-shell/quick-add";
+import Link from "next/link";
 import type { Profile } from "@/types/domain";
 
 interface AppShellProps {
@@ -20,23 +20,12 @@ export function AppShell({ children, configured, authenticated, profile, isAdmin
     <div className="flex min-h-dvh text-foreground">
       <Sidebar profile={profile} isAdmin={isAdmin} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-border bg-[rgba(5,11,16,0.82)] px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] backdrop-blur-[18px] lg:px-8">
-          <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3">
-            <div className="lg:hidden">
-              <div className="text-[30px] font-extrabold leading-none tracking-[-0.04em] text-white">Vehilo</div>
-              <div className="mt-1 text-sm font-medium text-muted-foreground">Smart vehicle hub</div>
-            </div>
-            <div className="hidden min-w-0 lg:block">
-              <div className="text-sm text-muted-foreground">
-                Všechny náklady, palivo, energie, servis, dokumenty a připomínky na jednom místě.
-              </div>
-            </div>
-            <div className="hidden lg:block">
-              <QuickAdd />
-            </div>
-          </div>
+        <a href="#obsah" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-xl focus:bg-card focus:p-4">Přejít k obsahu</a>
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background/95 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top,0px))] backdrop-blur-lg lg:hidden">
+          <Link href="/dashboard" className="text-2xl font-extrabold tracking-tight text-white">Vehilo</Link>
+          <Link href="/settings" className="max-w-[56%] truncate py-1 text-sm text-muted-foreground" aria-label="Nastavení účtu">{profile?.name || "Nastavení účtu"}</Link>
         </header>
-        <main className="flex-1 px-4 py-5 pb-safe-nav md:px-6 lg:px-8 lg:py-8 lg:pb-10">
+        <main id="obsah" tabIndex={-1} className="min-w-0 flex-1 px-4 py-4 pb-safe-nav md:px-6 lg:px-8 lg:py-8 lg:pb-10">
           <div className="mx-auto max-w-[1600px] space-y-5">
             {!configured ? <SetupAlert /> : null}
             {configured && !authenticated ? <AuthAlert /> : null}

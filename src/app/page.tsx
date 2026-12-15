@@ -139,20 +139,19 @@ async function Landing({
             </form>
           </header>
 
-          <div className="grid min-w-0 flex-1 items-center gap-8 py-10 md:py-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(420px,1fr)] lg:gap-10">
-            <div className="min-w-0 max-w-3xl space-y-7">
+          <div className="grid min-w-0 flex-1 items-center gap-8 py-6 md:py-12 lg:grid-cols-[minmax(0,0.95fr)_minmax(420px,1fr)] lg:gap-10">
+            <div className="min-w-0 max-w-3xl space-y-5">
               <Badge className="h-7 rounded-full border-white/15 bg-white/10 px-3 text-white hover:bg-white/10">
                 <Sparkles className="size-3.5" aria-hidden="true" />
                 Soukromý přehled nákladů a servisu
               </Badge>
 
               <div className="space-y-5">
-                <h1 className="text-4xl font-semibold leading-[0.98] tracking-tight text-balance min-[390px]:text-5xl sm:text-6xl lg:text-7xl">
+                <h1 className="text-4xl font-semibold leading-[0.98] tracking-tight text-balance min-[390px]:text-[42px] sm:text-6xl lg:text-7xl">
                   Vehilo pro skutečné náklady na auto.
                 </h1>
                 <p className="max-w-[calc(100vw-2rem)] text-base leading-7 text-white/72 sm:max-w-xl sm:text-lg lg:max-w-2xl">
-                  Vehilo eviduje vozidla, výdaje, palivo, nabíjení, servis, přílohy a připomínky.
-                  Na jednom místě uvidíte měsíční náklady, cenu za kilometr i servisní historii každého auta.
+                  Sledujte výdaje, tankování a servis každého vozidla. Vehilo vám připomene STK i další důležité termíny.
                 </p>
               </div>
 
@@ -169,10 +168,10 @@ async function Landing({
               </div>
 
               {(params.auth === "missing-supabase" || params.auth === "google-error") ? (
-                <div className="max-w-xl rounded-lg border border-red-300/30 bg-red-500/10 p-3 text-sm text-red-100">
+                <div role="alert" className="max-w-xl rounded-lg border border-red-300/30 bg-red-500/10 p-3 text-sm text-red-100">
                   {params.auth === "missing-supabase"
-                    ? "Přihlášení teď není dostupné. Chybí konfigurace prostředí."
-                    : "Přihlášení přes Google se nepodařilo. Zkontrolujte povolené adresy pro produkční doménu."}
+                    ? "Přihlášení teď není dostupné. Zkuste to prosím později."
+                    : "Přihlášení přes Google se nepodařilo. Zkuste to znovu nebo kontaktujte podporu."}
                 </div>
               ) : null}
 

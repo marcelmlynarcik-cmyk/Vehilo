@@ -1,5 +1,6 @@
 "use server";
 
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
@@ -86,4 +87,5 @@ export async function updatePreferences(formData: FormData) {
   revalidatePath("/expenses");
   revalidatePath("/fuel-energy");
   revalidatePath("/service");
+  redirect(`/settings?result=preferences-${crypto.randomUUID()}`);
 }

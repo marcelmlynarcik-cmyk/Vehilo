@@ -1,19 +1,20 @@
 import { GarageExport } from "@/components/settings/garage-export";
-import { Mail, ShieldCheck, Upload, type LucideIcon } from "lucide-react";
+import { Mail } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { RecordNotice } from "@/components/shared/record-notice";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+
 import { PageHeader } from "@/components/shared/page-header";
 import { PushNotificationsCard } from "@/components/settings/push-notifications-card";
 import { loadGarageData } from "@/lib/data/garage";
 import { supportEmail, supportMailto } from "@/lib/contact";
 import { updatePreferences } from "@/app/(app)/settings/actions";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({searchParams}:{searchParams: Promise<{result?:string}>}) {
+  const {result}=await searchParams;
   const { data } = await loadGarageData();
   const profile = data.profile;
   const displayName = profile?.name ?? "Uživatel Vehilo";
@@ -21,14 +22,15 @@ export default async function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Nastavení" description="Profil, jednotky, měna, notifikace, motiv, export a budoucí cloudové funkce." />
+      {result && <RecordNotice key={result} result={result} />}
+      <PageHeader title="Nastavení" description="Účet, jednotky, upozornění a export dat." />
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader><CardTitle>Profil</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-3 rounded-[18px] border border-border bg-muted/35 p-3">
               <Avatar className="border border-border"><AvatarFallback className="bg-[rgba(39,211,162,0.14)] text-[#9ff5dc]">{getInitials(displayName, email)}</AvatarFallback></Avatar>
-              <div>
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <div className="font-medium">{displayName}</div>
                 <div className="text-sm text-muted-foreground">{email || "E-mail není dostupný"}</div>
               </div>
@@ -43,13 +45,21 @@ export default async function SettingsPage() {
           <CardHeader><CardTitle>Preference</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
             <SelectField form="preferences-form" label="Měna" name="currency" value={profile?.currency ?? "CZK"} items={currencyOptions} />
-            <SelectField form="preferences-form" label="Vzdálenost" name="distance_unit" value={profile?.distance_unit ?? "kilometers"} items={distanceOptions} />
-            <SelectField form="preferences-form" label="Objem paliva" name="fuel_volume_unit" value={profile?.fuel_volume_unit ?? "liters"} items={fuelVolumeOptions} />
-            <SelectField form="preferences-form" label="Energie" name="energy_unit" value={profile?.energy_unit ?? "kWh"} items={energyOptions} />
-            <SelectField form="preferences-form" label="Spotřeba paliva" name="consumption_format" value={profile?.consumption_format ?? "L/100 km"} items={consumptionOptions} />
-            <SelectField form="preferences-form" label="Spotřeba elektro" name="electric_consumption_format" value={profile?.electric_consumption_format ?? "kWh/100 km"} items={electricConsumptionOptions} />
-            <SelectField form="preferences-form" label="Jazyk" name="language" value={profile?.language ?? "cs"} items={languageOptions} />
-            <SelectField form="preferences-form" label="Motiv" name="theme" value={profile?.theme ?? "system"} items={themeOptions} />
+            <details className="sm:col-span-2 rounded-xl border p-3">
+              <summary className="cursor-pointer py-1 font-medium">Další předvolby profilu</summary>
+              <p className="my-3 text-sm text-muted-foreground">
+                Tyto volby se ukládají do profilu. Zobrazení aplikace zatím zůstává tmavé a vzdálenosti i spotřebu uvádíme v kilometrech a jednotkách záznamu.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <SelectField form="preferences-form" label="Vzdálenost" name="distance_unit" value={profile?.distance_unit ?? "kilometers"} items={distanceOptions} />
+                <SelectField form="preferences-form" label="Objem paliva" name="fuel_volume_unit" value={profile?.fuel_volume_unit ?? "liters"} items={fuelVolumeOptions} />
+                <SelectField form="preferences-form" label="Energie" name="energy_unit" value={profile?.energy_unit ?? "kWh"} items={energyOptions} />
+                <SelectField form="preferences-form" label="Spotřeba paliva" name="consumption_format" value={profile?.consumption_format ?? "L/100 km"} items={consumptionOptions} />
+                <SelectField form="preferences-form" label="Spotřeba elektro" name="electric_consumption_format" value={profile?.electric_consumption_format ?? "kWh/100 km"} items={electricConsumptionOptions} />
+                <SelectField form="preferences-form" label="Jazyk" name="language" value={profile?.language ?? "cs"} items={languageOptions} />
+                <SelectField form="preferences-form" label="Motiv" name="theme" value={profile?.theme ?? "system"} items={themeOptions} />
+              </div>
+            </details>
             <div className="sm:col-span-2">
               <Button type="submit" form="preferences-form">Uložit nastavení</Button>
             </div>
@@ -59,7 +69,6 @@ export default async function SettingsPage() {
           <CardHeader><CardTitle>Notifikace</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <PushNotificationsCard vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
-            <PlannedFeatureRow title="E-mailové notifikace" description="Cloudové e-maily přijdou až po výběru e-mailového poskytovatele." />
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <Label htmlFor="default_reminder_notify_before_days">Upozornit dní předem</Label>
@@ -76,6 +85,7 @@ export default async function SettingsPage() {
               <p id="default_reminder_notify_before_days_status" className="text-xs text-muted-foreground">
                 Výchozí hodnota pro nové datumové a kombinované připomínky.
               </p>
+              <Button type="submit" form="preferences-form">Uložit nastavení</Button>
             </div>
           </CardContent>
         </Card>
@@ -83,8 +93,6 @@ export default async function SettingsPage() {
           <CardHeader><CardTitle>Aplikace a soukromí</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <GarageExport />
-            <PlannedAction icon={Upload} label="Import dat" />
-            <PlannedAction icon={ShieldCheck} label="Cloud sync" />
           </CardContent>
         </Card>
         <Card>
@@ -200,33 +208,6 @@ function SelectField({
         ))}
       </select>
     </div>
-  );
-}
-
-function PlannedFeatureRow({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="flex items-center justify-between gap-4 rounded-[18px] border border-border bg-muted/35 p-3">
-      <div>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="font-semibold text-white">{title}</div>
-          <Badge variant="outline">Připravujeme</Badge>
-        </div>
-        <div className="mt-1 text-sm text-muted-foreground">{description}</div>
-      </div>
-      <Switch disabled aria-label={`${title} se připravuje`} />
-    </div>
-  );
-}
-
-function PlannedAction({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
-  return (
-    <Button variant="outline" className="w-full justify-between gap-3" disabled>
-      <span className="flex min-w-0 items-center">
-        <Icon className="mr-2 size-4 shrink-0" aria-hidden="true" />
-        <span className="truncate">{label}</span>
-      </span>
-      <Badge variant="outline" className="shrink-0">Připravujeme</Badge>
-    </Button>
   );
 }
 

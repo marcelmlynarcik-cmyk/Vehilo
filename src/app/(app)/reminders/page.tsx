@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MetricCard } from "@/components/shared/metric-card";
-import { PageHeader } from "@/components/shared/page-header";
+import { FirstVehicleHeader, PageHeader } from "@/components/shared/page-header";
 import { ReminderForm } from "@/components/forms/reminder-form";
 import { PushReminderStatus } from "@/components/reminders/push-reminder-status";
 import { countReminderStatus } from "@/lib/calculations/costs";
@@ -24,7 +24,8 @@ type RemindersPageProps = {
 };
 
 export default async function RemindersPage({ searchParams }: RemindersPageProps) {
-  const { data } = await loadGarageData();
+  const { data, error } = await loadGarageData();
+  if (!error && !data.vehicles.length) return <FirstVehicleHeader title="Připomínky" />;
   const query = await searchParams;
   const result = typeof query.result === "string" ? query.result : undefined;
   const defaultDate = formatDateInput(new Date());
@@ -42,12 +43,14 @@ export default async function RemindersPage({ searchParams }: RemindersPageProps
         actions={<ReminderDialog vehicles={data.vehicles} defaultDate={defaultDate} defaultNotifyBeforeDays={defaultNotifyBeforeDays} defaultOpen={openReminderDialog} />}
       />
       <PushReminderStatus vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {reminders.length > 0 && (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="OK" value={String(countReminderStatus(data.reminders, "ok"))} description="Vše v pořádku" icon={Bell} />
         <MetricCard title="Brzy splatné" value={String(countReminderStatus(data.reminders, "due_soon"))} description="Vyžaduje plánování" icon={Clock3} />
         <MetricCard title="Po termínu" value={String(countReminderStatus(data.reminders, "overdue"))} description="Vyžaduje pozornost" icon={CalendarClock} />
         <MetricCard title="Hotovo" value={String(countReminderStatus(data.reminders, "done"))} description="Dokončené připomínky" icon={CheckCircle2} />
       </div>
+      )}
       {data.reminders.length === 0 ? (
         <EmptyState icon={Bell} title="Zatím žádné připomínky" description="Pro první datumovou, kilometrovou nebo kombinovanou připomínku použijte tlačítko Přidat připomínku nahoře na stránce." />
       ) : (
@@ -69,14 +72,14 @@ export default async function RemindersPage({ searchParams }: RemindersPageProps
           </CardContent>
         </Card>
       )}
-      <Card>
-        <CardHeader><CardTitle>Chytré návrhy podle typu vozidla</CardTitle></CardHeader>
+      <details className="rounded-2xl border bg-card p-4">
+        <summary className="mb-2 cursor-pointer font-semibold">Tipy na připomínky podle typu vozidla</summary>
         <CardContent className="grid gap-4 md:grid-cols-3">
           <Suggestion title="Benzín / nafta" items={["Výměna oleje", "Olejový filtr", "Vzduchový filtr", "Rozvody", "Brzdová kapalina", "Pneumatiky"]} />
           <Suggestion title="Elektro" items={["Rotace pneumatik", "Kontrola brzd", "Kabinový filtr", "Zdraví baterie", "Nabíjecí kabel", "HV systém"]} />
           <Suggestion title="Plug-in hybrid" items={["Výměna oleje", "Kontrola baterie", "Nabíjecí systém", "Brzdová kapalina", "Filtry", "Pneumatiky"]} />
         </CardContent>
-      </Card>
+      </details>
     </div>
   );
 }
@@ -101,7 +104,7 @@ function ReminderDialog({
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Nová připomínka</DialogTitle>
-          <DialogDescription>Nastavte datum, kilometry nebo kombinaci obou. Push upozornění bude navázané na tyto termíny.</DialogDescription>
+          <DialogDescription>Nastavte datum, kilometry nebo kombinaci obou. Předstih upozornění si můžete upravit.</DialogDescription>
         </DialogHeader>
         <ReminderForm action={createReminder} vehicles={vehicles} defaultDate={defaultDate} defaultNotifyBeforeDays={defaultNotifyBeforeDays} />
       </DialogContent>

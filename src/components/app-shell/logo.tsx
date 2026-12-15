@@ -15,7 +15,7 @@ export function VehiloLogo() {
       </div>
       <div className="leading-tight">
         <div className="text-xl font-extrabold tracking-[-0.04em] text-white">Vehilo</div>
-        <div className="text-xs font-medium text-muted-foreground">Smart vehicle hub</div>
+        <div className="text-xs font-medium text-muted-foreground">Chytrá garáž</div>
       </div>
     </div>
   );

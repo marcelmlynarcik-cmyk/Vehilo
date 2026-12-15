@@ -48,7 +48,7 @@ export default async function ExpenseDetailPage({
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 min-[380px]:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="Částka" value={formatCurrency(expense.amount, expense.currency)} description="Uložený výdaj" icon={ReceiptText} />
         <MetricCard title="Vozidlo" value={vehicle?.name ?? "Vozidlo"} description={vehicle ? `${vehicle.brand} ${vehicle.model}` : "Bez detailu"} icon={Car} />
         <MetricCard title="Nájezd" value={expense.mileage ? `${formatNumber(expense.mileage)} km` : "-"} description="Při výdaji" icon={Gauge} />

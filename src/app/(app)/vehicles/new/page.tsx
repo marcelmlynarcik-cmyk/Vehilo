@@ -10,7 +10,7 @@ export default async function NewVehiclePage() {
     <div className="space-y-6">
       <PageHeader
         title="Nové vozidlo"
-        description="Přidejte skutečné vozidlo do své garáže. Pole a jednotky se přizpůsobí typu pohonu."
+        description="Vyplňte čtyři povinné údaje označené hvězdičkou a zkontrolujte typ pohonu. Ostatní můžete doplnit později."
       />
       <VehicleForm action={createVehicle} defaultCurrency={profile?.currency ?? "CZK"} />
     </div>

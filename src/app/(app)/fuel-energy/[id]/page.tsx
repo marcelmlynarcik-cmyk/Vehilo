@@ -46,7 +46,7 @@ export default async function FuelEnergyDetailPage({
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 min-[380px]:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="Celkem" value={formatCurrency(entry.total_price, vehicle?.currency ?? "CZK")} description="Cena záznamu" icon={Fuel} />
         <MetricCard title="Množství" value={`${formatNumber(entry.quantity)} ${formatUnit(entry.quantity_unit)}`} description="Uložené množství" icon={BatteryCharging} />
         <MetricCard title="Cena za jednotku" value={entry.unit_price == null ? "-" : formatCurrency(entry.unit_price, vehicle?.currency ?? "CZK", 2)} description={formatUnit(entry.quantity_unit)} icon={Fuel} />

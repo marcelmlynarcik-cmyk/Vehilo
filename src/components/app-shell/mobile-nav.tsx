@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
+import { SignOutButton } from "./sign-out-button";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -33,11 +34,11 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
               asChild
               variant="ghost"
               className={cn(
-                "h-[58px] min-h-[58px] flex-col gap-1 rounded-[18px] px-1 text-[11px] font-semibold text-muted-foreground",
+                "h-[58px] min-h-[58px] flex-col gap-1 rounded-[18px] px-1 text-[11px] max-[365px]:text-[10px] font-semibold text-muted-foreground",
                 active && "bg-[rgba(39,211,162,0.1)] text-[var(--accent)]"
               )}
             >
-              <Link href={item.href}>
+              <Link aria-current={active ? "page" : undefined} href={item.href}>
                 <Icon className="size-5" strokeWidth={2.2} aria-hidden="true" />
                 {item.label}
               </Link>
@@ -55,11 +56,11 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
               asChild
               variant="ghost"
               className={cn(
-                "h-[58px] min-h-[58px] flex-col gap-1 rounded-[18px] px-1 text-[11px] font-semibold text-muted-foreground",
+                "h-[58px] min-h-[58px] flex-col gap-1 rounded-[18px] px-1 text-[11px] max-[365px]:text-[10px] font-semibold text-muted-foreground",
                 active && "bg-[rgba(39,211,162,0.1)] text-[var(--accent)]"
               )}
             >
-              <Link href={item.href}>
+              <Link aria-current={active ? "page" : undefined} href={item.href}>
                 <Icon className="size-5" strokeWidth={2.2} aria-hidden="true" />
                 {item.label}
               </Link>
@@ -82,7 +83,7 @@ function MobileMenu({ pathname, isAdmin }: { pathname: string; isAdmin: boolean 
         render={
           <Button
             variant="ghost"
-            className="h-[58px] min-h-[58px] flex-col gap-1 rounded-[18px] px-1 text-[11px] font-semibold text-muted-foreground"
+            className="h-[58px] min-h-[58px] flex-col gap-1 rounded-[18px] px-1 text-[11px] max-[365px]:text-[10px] font-semibold text-muted-foreground"
           />
         }
       >
@@ -94,7 +95,7 @@ function MobileMenu({ pathname, isAdmin }: { pathname: string; isAdmin: boolean 
           <SheetTitle>Menu</SheetTitle>
           <SheetDescription>Všechny sekce Vehilo.</SheetDescription>
         </SheetHeader>
-        <div className="grid gap-2 px-5 pb-5 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2 px-4 pb-5">
           {visibleNavigationItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -105,17 +106,18 @@ function MobileMenu({ pathname, isAdmin }: { pathname: string; isAdmin: boolean 
                 asChild
                 variant="outline"
                 className={cn(
-                  "h-12 justify-start gap-3 rounded-[16px]",
+                  "h-auto min-h-12 whitespace-normal justify-start gap-2 rounded-[16px] px-2 py-2 text-left text-sm",
                   active && "border-[rgba(45,212,163,0.34)] bg-[rgba(39,211,162,0.12)] text-foreground"
                 )}
               >
-                <Link href={item.href} onClick={() => setOpen(false)}>
+                <Link aria-current={active ? "page" : undefined} href={item.href} onClick={() => setOpen(false)}>
                   <Icon className={cn("size-4", active && "text-[var(--accent)]")} aria-hidden="true" />
                   {item.label}
                 </Link>
               </Button>
             );
           })}
+          <SignOutButton />
         </div>
       </SheetContent>
     </Sheet>
@@ -125,7 +127,7 @@ function MobileMenu({ pathname, isAdmin }: { pathname: string; isAdmin: boolean 
 function QuickAddButton() {
   return (
     <div className="relative flex justify-center">
-      <div className="-mt-7 rounded-full bg-[var(--background)] p-1.5 shadow-[0_0_0_1px_rgba(148,163,184,0.12)] [&>button]:size-[72px] [&>button]:min-h-[72px] [&>button]:rounded-full [&>button]:px-0 [&>button]:shadow-[0_18px_42px_rgba(45,212,163,0.26),inset_0_1px_0_rgba(255,255,255,0.22)] [&_span]:hidden">
+      <div className="-mt-5 rounded-full bg-[var(--background)] p-1.5 shadow-[0_0_0_1px_rgba(148,163,184,0.12)] [&>button]:size-[60px] [&>button]:min-h-[60px] [&>button]:rounded-full [&>button]:px-0 [&>button]:shadow-[0_18px_42px_rgba(45,212,163,0.26),inset_0_1px_0_rgba(255,255,255,0.22)] [&_span]:hidden">
         <QuickAdd />
       </div>
     </div>

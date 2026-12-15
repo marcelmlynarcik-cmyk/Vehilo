@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle2, AlertTriangle } from "lucide-react";
 
 const messages = {
+  preferences: "Nastavení bylo uloženo.",
   changed: "Připomínku nelze potvrdit. Zkontrolujte aktuální záznamy.",
   failed: "Další připomínku se nepodařilo uložit. Zkontrolujte původní termín.",
   renewed: "Připomínka splněna a další termín uložen.",

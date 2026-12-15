@@ -91,6 +91,7 @@ export function PredictionDetails({ data }: { data: GarageData }) {
         {vehicle.name}{" "}
         <span className="text-sm font-normal text-muted-foreground">· {distance(mileage)}</span>
       </h2>
+      <a href={"#finance-"+vehicle.id} className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-300 hover:underline">Finanční kalendář ↓</a>
       <Card className="bg-gradient-to-br from-teal-500/10 to-transparent">
         <CardContent className="space-y-4">
           <div className="flex flex-wrap justify-between gap-2">
@@ -341,7 +342,7 @@ export function PredictionDetails({ data }: { data: GarageData }) {
           </CardContent>
         </Card>
       </div>
-      <FinancialCalendar budget={budget} />
+      <div id={"finance-"+vehicle.id}><FinancialCalendar budget={budget} /></div>
     </section>
   ));
 }

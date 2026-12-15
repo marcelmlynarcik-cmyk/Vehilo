@@ -1,6 +1,12 @@
 # Vehilo Project Plan
 
-Last updated: 2026-08-29
+## Current release order
+
+1. Complete the [visual and usability audit](UX_AUDIT.md), deploy priority fixes and verify the main mobile and desktop workflows. Resolve outstanding usability issues before acquisition work.
+2. SEO and organic adoption. Review public search intent, titles, canonical URLs, crawlability, internal links, performance and the path from search result to first vehicle. Verify indexing and measure search clicks and sign-ups with privacy in mind. Keep private garage data out of search results.
+3. Resume feature development after SEO. Start with opt-in alerts for sustained consumption increases, unusually high spending and expensive upcoming service. Show the comparison period and sample size, prevent repeated notifications and support dismissal. Then revisit tire sets and vehicle valuation.
+
+The following original scope is historical where it conflicts with the release order above.
 
 ## Project Summary
 

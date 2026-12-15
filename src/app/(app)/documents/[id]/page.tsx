@@ -44,7 +44,7 @@ export default async function DocumentDetailPage({
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 min-[380px]:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="Vozidlo" value={vehicle?.name ?? "Vozidlo"} description={vehicle ? `${vehicle.brand} ${vehicle.model}` : "Bez detailu"} icon={Car} />
         <MetricCard title="Kategorie" value={document.category} description="Typ dokumentu" icon={FileText} />
         <MetricCard title="Platí do" value={document.expiration_date ? formatDisplayDate(document.expiration_date) : "-"} description="Konec platnosti" icon={CalendarClock} />

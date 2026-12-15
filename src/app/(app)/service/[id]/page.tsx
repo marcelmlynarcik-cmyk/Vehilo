@@ -48,7 +48,7 @@ export default async function ServiceDetailPage({
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 min-[380px]:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="Celkem" value={formatCurrency(entry.total_cost, entry.currency)} description="Cena servisu" icon={Wrench} />
         <MetricCard title="Práce" value={formatCurrency(entry.labor_cost ?? 0, entry.currency)} description="Cena práce" icon={Wrench} />
         <MetricCard title="Díly" value={formatCurrency(entry.parts_cost ?? 0, entry.currency)} description="Cena dílů" icon={Wrench} />

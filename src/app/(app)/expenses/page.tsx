@@ -12,7 +12,7 @@ import { ChartCard } from "@/components/charts/basic-charts";
 import { ExpenseForm } from "@/components/forms/expense-form";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MetricCard } from "@/components/shared/metric-card";
-import { PageHeader } from "@/components/shared/page-header";
+import { FirstVehicleHeader, PageHeader } from "@/components/shared/page-header";
 import { formatCurrency, sumExpenses } from "@/lib/calculations/costs";
 import { loadGarageData } from "@/lib/data/garage";
 import type { Expense, Vehicle } from "@/types/domain";
@@ -23,7 +23,8 @@ type ExpensesPageProps = {
 };
 
 export default async function ExpensesPage({ searchParams }: ExpensesPageProps) {
-  const { data } = await loadGarageData();
+  const { data, error } = await loadGarageData();
+  if (!error && !data.vehicles.length) return <FirstVehicleHeader title="Výdaje" />;
   const query = await searchParams;
   const result = typeof query.result === "string" ? query.result : undefined;
   const currency = data.profile?.currency ?? "CZK";
@@ -51,15 +52,14 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
       {result && <RecordNotice result={result} />}
       <PageHeader
         title="Výdaje"
-        description="Sledujte servis, pojištění, dálniční známky, opravy, parkování, mýto a další náklady."
+        description="Pojištění, známky, STK a parkování. Údržbu a opravy zapisujte pouze do servisu."
         actions={<ExpenseDialog vehicles={data.vehicles} defaultDate={defaultDate} defaultOpen={openExpenseDialog} />}
       />
-      <Card>
-        <CardHeader>
-          <CardTitle>Filtry</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form action="/expenses" className="grid min-w-0 gap-3 md:grid-cols-6">
+      {data.expenses.length > 0 && (
+        <details className="rounded-2xl border bg-card px-4" open={Object.values(filters).some(v => v && v !== "all")}>
+          <summary className="cursor-pointer py-4 font-semibold text-teal-300">Filtry · {filteredExpenses.length} z {data.expenses.length}</summary>
+          <div className="pb-4">
+          <form action="/expenses" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <FilterInput name="q" label="Hledání" placeholder="Popis, kategorie, poznámka" defaultValue={filters.q} />
             <FilterSelect name="vehicle" label="Vozidlo" value={filters.vehicle} allLabel="Všechna vozidla" options={data.vehicles.map((vehicle): [string, string] => [vehicle.id, vehicle.name])} />
             <FilterSelect name="category" label="Kategorie" value={filters.category} options={expenseCategories.map((category): [string, string] => [category, category])} />
@@ -68,23 +68,13 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
             <div className="flex gap-2">
               <Button type="submit" className="flex-1">Filtrovat</Button>
               <Button asChild variant="outline" className="flex-1">
-                <Link href="/expenses">Reset</Link>
+                <Link href="/expenses">Zrušit</Link>
               </Button>
             </div>
           </form>
-        </CardContent>
-      </Card>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <ChartCard title="Výdaje po měsících" type="bar" data={monthlyExpenses} valueLabel="Náklady" />
-        <ChartCard title="Výdaje podle kategorií" type="pie" data={categoryExpenses} valueLabel="Náklady" />
-        <ChartCard title="Kumulativní náklady" type="area" data={cumulativeExpenses} valueLabel="Náklady" />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard title="Výdaje celkem" value={formatCurrency(total, currency)} description="Ze skutečných záznamů" icon={ReceiptText} />
-        <MetricCard title="Tento měsíc" value={formatCurrency(currentMonthTotal, currency)} description="Podle data výdaje" icon={ReceiptText} />
-        <MetricCard title="Největší výdaj" value={formatCurrency(largestExpense?.amount ?? 0, currency)} description={largestExpense?.description ?? "Zatím bez dat"} icon={ReceiptText} />
-        <MetricCard title="Náklad na km" value={`${formatCurrency(costPerKm, currency, 2)}/km`} description="Jen vozidla ve filtrovaných výdajích" icon={ReceiptText} />
-      </div>
+          </div>
+        </details>
+      )}
       {data.expenses.length === 0 ? (
         <EmptyState icon={ReceiptText} title="Zatím žádné výdaje" description="Pro první záznam použijte tlačítko Přidat výdaj nahoře na stránce." />
       ) : filteredExpenses.length === 0 ? (
@@ -192,6 +182,25 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
             ) : null}
           </CardContent>
         </Card>
+      )}
+      {filteredExpenses.length > 0 && (
+        <details className="rounded-2xl border bg-card/40 p-4">
+          <summary className="cursor-pointer py-1 font-semibold text-teal-300">Souhrn a grafy</summary>
+          <div className="mt-4 space-y-4">
+
+      <div className="grid gap-4 xl:grid-cols-3">
+        <ChartCard title="Výdaje po měsících" type="bar" data={monthlyExpenses} valueLabel="Náklady" />
+        <ChartCard title="Výdaje podle kategorií" type="pie" data={categoryExpenses} valueLabel="Náklady" />
+        <ChartCard title="Kumulativní náklady" type="area" data={cumulativeExpenses} valueLabel="Náklady" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard title="Výdaje celkem" value={formatCurrency(total, currency)} description="Ze skutečných záznamů" icon={ReceiptText} />
+        <MetricCard title="Tento měsíc" value={formatCurrency(currentMonthTotal, currency)} description="Podle data výdaje" icon={ReceiptText} />
+        <MetricCard title="Největší výdaj" value={formatCurrency(largestExpense?.amount ?? 0, currency)} description={largestExpense?.description ?? "Zatím bez dat"} icon={ReceiptText} />
+        <MetricCard title="Náklad na km" value={`${formatCurrency(costPerKm, currency, 2)}/km`} description="Jen vozidla ve filtrovaných výdajích" icon={ReceiptText} />
+      </div>
+          </div>
+        </details>
       )}
     </div>
   );

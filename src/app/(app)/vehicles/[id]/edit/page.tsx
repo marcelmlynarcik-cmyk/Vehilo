@@ -20,7 +20,7 @@ export default async function EditVehiclePage({
     <div className="space-y-6">
       <PageHeader
         title={`Upravit ${vehicle.name}`}
-        description="Změny se ukládají do vašeho účtu a ovlivní dashboard, statistiky i detail vozidla."
+        description="Změny se ukládají do vašeho účtu a ovlivní přehled, statistiky i detail vozidla."
       />
       <VehicleForm
         action={updateVehicle}

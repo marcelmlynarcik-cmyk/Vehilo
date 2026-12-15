@@ -20,14 +20,14 @@ export function Sidebar({ profile, isAdmin = false }: { profile: Profile | null;
   const visibleNavigationItems = isAdmin ? [...navigationItems, adminNavigationItem] : navigationItems;
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[272px] shrink-0 border-r border-sidebar-border bg-sidebar px-4 py-5 backdrop-blur-[22px] lg:flex lg:flex-col">
-      <Link href="/dashboard" aria-label="Vehilo dashboard">
+    <aside className="sticky top-0 hidden h-dvh w-[248px] overflow-y-auto shrink-0 border-r border-sidebar-border bg-sidebar px-4 py-5 backdrop-blur-[22px] lg:flex lg:flex-col">
+      <Link href="/dashboard" aria-label="Přehled garáže">
         <VehiloLogo />
       </Link>
-      <div className="mt-6">
+      <div className="mt-4">
         <QuickAdd />
       </div>
-      <nav className="mt-6 grid gap-1">
+      <nav className="my-3 grid gap-1 [@media(max-height:820px)]:gap-0">
         {visibleNavigationItems.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -38,12 +38,12 @@ export function Sidebar({ profile, isAdmin = false }: { profile: Profile | null;
               asChild
               variant="ghost"
               className={cn(
-                "h-11 justify-start gap-3 rounded-[15px] px-3 text-muted-foreground hover:text-foreground",
+                "h-11 [@media(max-height:820px)]:h-10 [@media(max-height:820px)]:min-h-10 justify-start gap-3 rounded-[15px] px-3 text-muted-foreground hover:text-foreground",
                 active &&
                   "border border-[rgba(45,212,163,0.22)] bg-[rgba(39,211,162,0.12)] text-foreground shadow-[inset_3px_0_0_rgba(45,212,163,0.9)]"
               )}
             >
-              <Link href={item.href}>
+              <Link href={item.href} aria-current={active ? "page" : undefined}>
                 <Icon className={cn("size-4", active && "text-[var(--accent)]")} aria-hidden="true" />
                 {item.label}
               </Link>

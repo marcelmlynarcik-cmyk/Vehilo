@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { DocumentForm } from "@/components/forms/document-form";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MetricCard } from "@/components/shared/metric-card";
-import { PageHeader } from "@/components/shared/page-header";
+import { FirstVehicleHeader, PageHeader } from "@/components/shared/page-header";
 import { loadGarageData } from "@/lib/data/garage";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { Vehicle, VehicleDocument } from "@/types/domain";
@@ -21,7 +21,8 @@ type DocumentsPageProps = {
 };
 
 export default async function DocumentsPage({ searchParams }: DocumentsPageProps) {
-  const { data } = await loadGarageData();
+  const { data, error } = await loadGarageData();
+  if (!error && !data.vehicles.length) return <FirstVehicleHeader title="Dokumenty" />;
   const query = await searchParams;
   const result = typeof query.result === "string" ? query.result : undefined;
   const openDocumentDialog = query.add === "document";
@@ -55,11 +56,13 @@ export default async function DocumentsPage({ searchParams }: DocumentsPageProps
           </CardContent>
         </Card>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-3">
+      {documents.length > 0 && (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <MetricCard title="Platné" value={String(documents.filter((item) => item.status === "valid").length)} description="Bez blížícího se konce" icon={FileText} />
         <MetricCard title="Brzy vyprší" value={String(documents.filter((item) => item.status === "expiring_soon").length)} description="Do 30 dní" icon={CalendarClock} />
         <MetricCard title="Prošlé" value={String(documents.filter((item) => item.status === "expired").length)} description="Vyžaduje pozornost" icon={FileText} />
       </div>
+      )}
       {data.documents.length === 0 ? (
         <EmptyState icon={FileText} title="Zatím žádné dokumenty" description="Pro první doklad, smlouvu nebo pojištění použijte tlačítko Přidat dokument nahoře na stránce." />
       ) : documents.length === 0 ? (
@@ -108,14 +111,7 @@ export default async function DocumentsPage({ searchParams }: DocumentsPageProps
           </CardContent>
         </Card>
       )}
-      <Card>
-        <CardHeader><CardTitle>Kategorie dokumentů</CardTitle></CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          {["Technický průkaz", "Pojištění", "STK/MOT", "Emise", "Servisní faktura", "Kupní smlouva", "Leasing", "Dálniční známka", "Parkovací povolení"].map((item) => (
-            <Badge key={item} variant="secondary">{item}</Badge>
-          ))}
-        </CardContent>
-      </Card>
+
     </div>
   );
 }

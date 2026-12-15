@@ -100,7 +100,7 @@ export default async function VehicleDetailPage({
         </div>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 min-[380px]:grid-cols-2 xl:grid-cols-4">
         <Link href={`/expenses?vehicle=${vehicle.id}`}>
           <MetricCard title="Výdaje" value={formatCurrency(expenseTotal, vehicle.currency)} description={`${expenses.length} záznamů`} icon={ReceiptText} />
         </Link>

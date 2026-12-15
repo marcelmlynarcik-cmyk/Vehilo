@@ -25,8 +25,8 @@ import type { GarageData, Vehicle } from "@/types/domain";
 
 export default async function VehiclesPage() {
   const data = await loadVehicleListData();
-  const activeVehicles = data.vehicles.filter((vehicle) => vehicle.status !== "archived");
-  const archivedVehicles = data.vehicles.length - activeVehicles.length;
+  const activeVehicles = data.vehicles.filter((vehicle) => vehicle.status === "active");
+  const archivedVehicles = data.vehicles.filter(vehicle => vehicle.status === "archived").length;
   const totalMileage = data.vehicles.reduce((total, vehicle) => total + vehicle.current_mileage, 0);
 
   return (
@@ -64,7 +64,7 @@ function VehiclesHero({
   totalMileage: number;
 }) {
   return (
-    <section className="relative min-h-[500px] overflow-hidden rounded-[32px] border border-border bg-[var(--surface-solid)] shadow-[0_32px_90px_rgba(0,0,0,0.36)] md:min-h-[430px] lg:min-h-[470px]">
+    <section className="relative min-h-[240px] overflow-hidden rounded-[32px] border border-border bg-[var(--surface-solid)] shadow-[0_32px_90px_rgba(0,0,0,0.36)] md:min-h-[280px]">
       <div
         className="absolute inset-0 bg-cover bg-[position:16%_center] md:bg-[position:12%_center] lg:bg-left"
         style={{ backgroundImage: "url('/pozadie/vehilo-garage-hero.png')" }}
@@ -79,25 +79,25 @@ function VehiclesHero({
         className="absolute inset-0 bg-[linear-gradient(to_right,rgba(5,11,16,0.12),rgba(5,11,16,0.50))]"
         aria-hidden="true"
       />
-      <div className="relative z-10 flex min-h-[500px] flex-col justify-between gap-8 p-5 md:min-h-[430px] md:p-7 lg:min-h-[470px] lg:items-end lg:p-9">
-        <div className="max-w-xl self-end pt-20 text-right md:pt-12 lg:pt-6">
+      <div className="relative z-10 flex min-h-[240px] flex-col justify-between gap-4 p-4 md:min-h-[430px] md:p-7 lg:min-h-[470px] lg:items-end lg:p-9">
+        <div className="max-w-xl self-end text-right">
           <Badge variant="outline" className="mb-4 border-[rgba(45,212,163,0.3)] bg-[rgba(45,212,163,0.1)] text-[#9ff5dc]">
             Osobní garáž
           </Badge>
-          <h1 className="text-[42px] font-extrabold leading-[1.02] tracking-[-0.04em] text-white md:text-6xl lg:text-7xl">
+          <h1 className="text-3xl font-extrabold leading-[1.02] tracking-[-0.04em] text-white md:text-4xl">
             Vozidla
           </h1>
-          <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground md:text-base">
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
             Spravujte auta, elektromobily, LPG, CNG i hybridy ve své osobní garáži.
           </p>
-          <Button asChild size="lg" className="mt-6">
+          <Button asChild size="lg" className="mt-3">
             <Link href="/vehicles/new">
               <Plus className="size-5" aria-hidden="true" />
               Přidat vozidlo
             </Link>
           </Button>
         </div>
-        <div className="grid w-full gap-3 min-[430px]:grid-cols-3 lg:max-w-3xl">
+        <div className="grid w-full gap-3 sm:grid-cols-3 lg:max-w-3xl">
           <SummaryTile label="Aktivní vozidla" value={String(activeVehicles)} icon={CarFront} tone="green" />
           <SummaryTile label="Celkový nájezd" value={`${formatNumber(totalMileage)} km`} icon={Gauge} tone="blue" />
           <SummaryTile label="Archivováno" value={String(archivedVehicles)} icon={Archive} tone="amber" />

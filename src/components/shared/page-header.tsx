@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import type { ReactNode } from "react";
 
 interface PageHeaderProps {
@@ -8,14 +10,30 @@ interface PageHeaderProps {
 
 export function PageHeader({ title, description, actions }: PageHeaderProps) {
   return (
-    <div className="flex flex-col gap-4 rounded-[24px] border border-border bg-[rgba(8,17,23,0.56)] p-5 shadow-[var(--shadow-card)] backdrop-blur-[18px] md:flex-row md:items-start md:justify-between md:p-6">
-      <div className="max-w-3xl">
-        <h1 className="text-[clamp(2rem,7vw,3.25rem)] font-extrabold leading-[1.04] tracking-[-0.04em] text-balance text-white md:text-5xl">
+    <div className="flex flex-col gap-4 rounded-[24px] border border-border bg-[rgba(8,17,23,0.56)] p-4 shadow-[var(--shadow-card)] backdrop-blur-[18px] md:flex-row md:items-start md:justify-between md:p-6">
+      <div className="min-w-0 max-w-3xl [overflow-wrap:anywhere]">
+        <h1 className="text-[clamp(1.75rem,7vw,3.25rem)] font-extrabold leading-[1.04] tracking-[-0.04em] text-balance text-white md:text-4xl">
           {title}
         </h1>
-        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted-foreground md:text-base">{description}</p>
+        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-base">
+          {description}
+        </p>
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap gap-2 md:justify-end">{actions}</div> : null}
+      {actions ? <div className="flex min-w-0 flex-wrap gap-2 md:justify-end">{actions}</div> : null}
     </div>
+  );
+}
+
+export function FirstVehicleHeader({ title }: { title: string }) {
+  return (
+    <PageHeader
+      title={title}
+      description="Nejdřív přidejte vozidlo. K němu pak můžete ukládat záznamy a sledovat termíny."
+      actions={
+        <Button asChild>
+          <Link href="/vehicles/new">Přidat vozidlo</Link>
+        </Button>
+      }
+    />
   );
 }

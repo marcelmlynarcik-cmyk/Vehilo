@@ -70,28 +70,7 @@ export function VehicleForm({
           <InputWithLabel label="Název vozidla" name="name" defaultValue={vehicle?.name} required />
           <InputWithLabel label="Značka" name="brand" defaultValue={vehicle?.brand} required />
           <InputWithLabel label="Model" name="model" defaultValue={vehicle?.model} required />
-          <InputWithLabel label="Generace" name="generation" defaultValue={vehicle?.generation} />
-          <InputWithLabel label="Výbava" name="trim" defaultValue={vehicle?.trim} />
-          <InputWithLabel label="Rok výroby" name="year" type="number" defaultValue={vehicle?.year} />
-          <InputWithLabel label="VIN" name="vin" defaultValue={vehicle?.vin} />
-          <InputWithLabel label="SPZ" name="license_plate" defaultValue={vehicle?.license_plate} />
-          <SelectWithLabel
-            label="Stav"
-            name="status"
-            value={status}
-            onValueChange={setStatus}
-            placeholder="Vyberte stav"
-            items={[
-              ["active", "Aktivní"],
-              ["sold", "Prodané"],
-              ["archived", "Archivované"],
-            ]}
-          />
-        </div>
-      </FormSection>
-
-      <FormSection title="Typ vozidla">
-        <div className="grid gap-4 md:grid-cols-2">
+          <InputWithLabel label="Aktuální nájezd (km)" name="current_mileage" type="number" defaultValue={vehicle?.current_mileage} required />
           <div className="space-y-2">
             <Label htmlFor="powertrain_type">Typ pohonu</Label>
             <input type="hidden" name="powertrain_type" value={powertrain} />
@@ -115,6 +94,28 @@ export function VehicleForm({
               </SelectContent>
             </Select>
           </div>
+          <InputWithLabel label="Generace" name="generation" defaultValue={vehicle?.generation} />
+          <InputWithLabel label="Výbava" name="trim" defaultValue={vehicle?.trim} />
+          <InputWithLabel label="Rok výroby" name="year" type="number" defaultValue={vehicle?.year} />
+          <InputWithLabel label="VIN" name="vin" defaultValue={vehicle?.vin} />
+          <InputWithLabel label="SPZ" name="license_plate" defaultValue={vehicle?.license_plate} />
+          <SelectWithLabel
+            label="Stav"
+            name="status"
+            value={status}
+            onValueChange={setStatus}
+            placeholder="Vyberte stav"
+            items={[
+              ["active", "Aktivní"],
+              ["sold", "Prodané"],
+              ["archived", "Archivované"],
+            ]}
+          />
+        </div>
+      </FormSection>
+
+      <FormSection title="Typ vozidla">
+        <div className="grid gap-4 md:grid-cols-2">
           <SelectWithLabel
             label="Karoserie"
             name="body_type"
@@ -206,7 +207,6 @@ export function VehicleForm({
 
       <FormSection title="Aktuální údaje">
         <div className="grid gap-4 md:grid-cols-2">
-          <InputWithLabel label="Aktuální nájezd" name="current_mileage" type="number" defaultValue={vehicle?.current_mileage} required />
           <InputWithLabel label="Aktuální odhadovaná hodnota" name="current_value" type="number" step="0.01" defaultValue={vehicle?.current_value} />
           <InputWithLabel label="Pojišťovna" name="insurance_provider" defaultValue={vehicle?.insurance_provider} />
           <InputWithLabel label="Hlavní řidič" name="primary_driver" defaultValue={vehicle?.primary_driver} />
@@ -221,17 +221,12 @@ export function VehicleForm({
         <VehiclePhotoField currentPhotoUrl={vehicle?.photo_url ?? null} />
       </FormSection>
 
-      <div className="sticky bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-20 flex flex-col-reverse gap-2 rounded-[22px] border border-border bg-[rgba(8,17,23,0.9)] p-3 shadow-[0_18px_45px_rgba(0,0,0,0.35)] backdrop-blur-[18px] sm:static sm:flex-row sm:justify-between sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-0">
-        {mode === "edit" && archiveAction && vehicle?.status !== "archived" ? (
-          <Button variant="destructive" formAction={archiveAction} className="gap-2">
-            <Archive className="size-4" aria-hidden="true" />
-            Archivovat vozidlo
-          </Button>
-        ) : (
-          <div />
-        )}
+      <div className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] z-20 flex justify-end gap-2 rounded-[22px] border border-border bg-[rgba(8,17,23,0.9)] p-3 shadow-[0_18px_45px_rgba(0,0,0,0.35)] backdrop-blur-[18px] sm:static sm:flex-row sm:justify-end sm:bg-transparent sm:p-0 sm:shadow-none sm:backdrop-blur-0">
         <SubmitButton mode={mode} />
       </div>
+      {mode === "edit" && archiveAction && vehicle?.status !== "archived" && (
+        <Button type="submit" variant="destructive" formAction={archiveAction}><Archive/> Archivovat vozidlo</Button>
+      )}
     </form>
   );
 }
@@ -325,11 +320,11 @@ function VehiclePhotoField({ currentPhotoUrl }: { currentPhotoUrl: string | null
           </div>
         )}
       </div>
-      <div className="flex flex-col justify-center gap-3">
+      <div className="flex min-w-0 flex-col justify-center gap-3 [overflow-wrap:anywhere]">
         <div>
           <div className="font-semibold text-white">Fotografie vozidla</div>
           <div className="mt-1 text-sm text-muted-foreground">
-            Vyberte fotku z telefonu nebo počítače. Uloží se do privátního Supabase Storage.
+            Vyberte fotku z telefonu nebo počítače. Fotografie bude dostupná jen ve vašem účtu.
           </div>
         </div>
         {selectedFileName ? (
@@ -365,7 +360,7 @@ function VehiclePhotoField({ currentPhotoUrl }: { currentPhotoUrl: string | null
           name="photo_file"
           type="file"
           accept="image/*"
-          className="sr-only"
+          className="hidden"
           onChange={handleFileChange}
         />
       </div>
@@ -541,7 +536,7 @@ function SubmitButton({ mode }: { mode: "create" | "edit" }) {
   const { pending } = useFormStatus();
 
   return (
-    <Button type="submit" className="gap-2" disabled={pending}>
+    <Button type="submit" className="w-full gap-2 sm:w-auto" disabled={pending}>
       {mode === "create" ? (
         <Car className="size-4" aria-hidden="true" />
       ) : (

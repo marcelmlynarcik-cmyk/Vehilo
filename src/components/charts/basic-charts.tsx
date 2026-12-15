@@ -29,7 +29,7 @@ type ChartDatum = {
 
 const emptySeries: ChartDatum[] = [{ name: "Bez dat", value: 0 }];
 const chartColors = ["#2dd4a3", "#38bdf8", "#f6b93b", "#a78bfa", "#fb7185"];
-const axisStyle = { fill: "#73808c", fontSize: 12 };
+const axisStyle = { fill: "#a8b7c5", fontSize: 12 };
 
 interface ChartCardProps {
   title: string;
@@ -70,17 +70,17 @@ export function ChartCard({ title, type, data, emptyLabel = "Zatím bez dat", va
     };
   }, []);
 
+  if (!hasData) return (
+    <Card><CardHeader><CardTitle>{title}</CardTitle></CardHeader>
+      <CardContent className="text-sm text-muted-foreground">{emptyLabel}</CardContent></Card>
+  );
+
   return (
     <Card ref={cardRef}>
       <CardHeader>
         <CardTitle className="text-base">{title}</CardTitle>
       </CardHeader>
       <CardContent className="relative h-[260px] md:h-72" onPointerDownCapture={() => setTooltipDismissed(false)}>
-        {!hasData ? (
-          <div className="absolute inset-x-4 top-1/2 z-10 -translate-y-1/2 rounded-[16px] border border-dashed border-border bg-[rgba(8,17,23,0.74)] px-4 py-3 text-center text-sm text-muted-foreground">
-            {emptyLabel}
-          </div>
-        ) : null}
         {type === "pie" ? (
           <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-3">
             <ResponsiveContainer width="100%" height="100%">
@@ -103,7 +103,7 @@ export function ChartCard({ title, type, data, emptyLabel = "Zatím bez dat", va
               <XAxis dataKey="name" tickLine={false} axisLine={false} tick={axisStyle} />
               <YAxis width={54} tickLine={false} axisLine={false} tick={axisStyle} />
               <Tooltip active={tooltipActive} trigger="click" wrapperStyle={{ pointerEvents: "auto" }} content={<ChartTooltip valueLabel={valueLabel} onDismiss={() => setTooltipDismissed(true)} />} cursor={{ stroke: "rgba(45, 212, 163, 0.2)" }} position={{ x: 8, y: 8 }} />
-              <Line type="monotone" dataKey="value" name={valueLabel} stroke="#2dd4a3" strokeWidth={3} dot={false} />
+              <Line type="monotone" dataKey="value" name={valueLabel} stroke="#2dd4a3" strokeWidth={3} dot={chartData.length === 1} />
             </LineChart>
           ) : type === "bar" ? (
             <BarChart data={chartData} margin={{ left: 0, right: 12, top: 8, bottom: 0 }}>

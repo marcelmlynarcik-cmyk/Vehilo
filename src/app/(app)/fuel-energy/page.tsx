@@ -2,7 +2,6 @@ import { CreateRecordDialog } from "@/components/shared/create-record-dialog";
 import { RecordNotice } from "@/components/shared/record-notice";
 import { BatteryCharging, Fuel, Pencil, Plus, Trash2, Zap } from "lucide-react";
 import Link from "next/link";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +12,7 @@ import { ChartCard } from "@/components/charts/basic-charts";
 import { EnergyEntryForm } from "@/components/forms/energy-entry-form";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MetricCard } from "@/components/shared/metric-card";
-import { PageHeader } from "@/components/shared/page-header";
+import { FirstVehicleHeader, PageHeader } from "@/components/shared/page-header";
 import { formatCurrency, sumEnergyCost } from "@/lib/calculations/costs";
 import {
   calculateFuelEnergyAdvancedStats,
@@ -37,7 +36,8 @@ type FuelEnergyPageProps = {
 };
 
 export default async function FuelEnergyPage({ searchParams }: FuelEnergyPageProps) {
-  const { data } = await loadGarageData();
+  const { data, error } = await loadGarageData();
+  if (!error && !data.vehicles.length) return <FirstVehicleHeader title="Palivo a energie" />;
   const query = await searchParams;
   const result = typeof query.result === "string" ? query.result : undefined;
   const currency = data.profile?.currency ?? "CZK";
@@ -63,20 +63,14 @@ export default async function FuelEnergyPage({ searchParams }: FuelEnergyPagePro
       {result && <RecordNotice result={result} />}
       <PageHeader
         title="Palivo a energie"
-        description="Vehilo se přizpůsobí benzínu, naftě, hybridům, plug-in hybridům, elektromobilům, LPG i CNG."
+        description="Spotřebu počítáme mezi plnými tankováními nebo nabitími. Započítáme i částečná doplnění mezi nimi."
         actions={<EnergyEntryDialog vehicles={data.vehicles} defaultDate={defaultDate} defaultOpen={openEnergyDialog} />}
       />
-      <Alert>
-        <Zap className="size-4" aria-hidden="true" />
-        <AlertTitle>Vehilo přizpůsobuje sledování podle typu pohonu.</AlertTitle>
-        <AlertDescription>Spotřeba se pro vyšší přesnost počítá pouze mezi plnými tankováními nebo plnými nabitími.</AlertDescription>
-      </Alert>
-      <Card>
-        <CardHeader>
-          <CardTitle>Filtry</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form action="/fuel-energy" className="grid min-w-0 gap-3 md:grid-cols-4">
+      {data.energyEntries.length > 0 && (
+        <details className="rounded-2xl border bg-card px-4" open={Object.values(filters).some(v => v && v !== "all")}>
+          <summary className="cursor-pointer py-4 font-semibold text-teal-300">Filtry · {filteredEnergyEntries.length} z {data.energyEntries.length}</summary>
+          <div className="pb-4">
+          <form action="/fuel-energy" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <FilterSelect
               name="vehicle"
               label="Vozidlo"
@@ -99,12 +93,29 @@ export default async function FuelEnergyPage({ searchParams }: FuelEnergyPagePro
             <div className="flex items-end gap-2">
               <Button type="submit" className="flex-1">Filtrovat</Button>
               <Button asChild variant="outline" className="flex-1">
-                <Link href="/fuel-energy">Reset</Link>
+                <Link href="/fuel-energy">Zrušit</Link>
               </Button>
             </div>
           </form>
-        </CardContent>
-      </Card>
+          </div>
+        </details>
+      )}
+      {data.energyEntries.length === 0 ? (
+        <div id="records">
+          <EmptyState icon={Fuel} title="Zatím žádné záznamy paliva ani energie" description="Pro první tankování nebo nabíjení použijte tlačítko Přidat tankování / nabíjení nahoře na stránce." />
+        </div>
+      ) : filteredEnergyEntries.length === 0 ? (
+        <div id="records">
+          <EmptyState icon={Fuel} title="Žádné záznamy pro toto vozidlo" description="Změňte filtr nebo přidejte tankování či nabíjení." />
+        </div>
+      ) : (
+        <EnergyEntriesTable entries={filteredEnergyEntries} vehicles={data.vehicles} currency={currency} />
+      )}
+      {filteredEnergyEntries.length > 0 && (
+        <details className="rounded-2xl border bg-card/40 p-4">
+          <summary className="cursor-pointer py-1 font-semibold text-teal-300">Souhrn a grafy</summary>
+          <div className="mt-4 space-y-4">
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="Celkové náklady" value={formatCurrency(sumEnergyCost(filteredEnergyEntries), currency)} description="Palivo, LPG, CNG a nabíjení" icon={Fuel} />
         <MetricCard title="Průměrná spotřeba" value={formatConsumptionSummaries(consumptionSummaries)} description="Mezi plnými záznamy" icon={Zap} />
@@ -112,7 +123,7 @@ export default async function FuelEnergyPage({ searchParams }: FuelEnergyPagePro
         <MetricCard title="Záznamy" value={String(filteredEnergyEntries.length)} description="Tankování a nabíjení" icon={Fuel} />
       </div>
       <FuelEnergyStatsPanel stats={advancedStats} currency={currency} />
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 xl:grid-cols-3">
         <ChartCard
           title="Spotřeba mezi plnými záznamy"
           type="line"
@@ -136,31 +147,14 @@ export default async function FuelEnergyPage({ searchParams }: FuelEnergyPagePro
           valueLabel="Cena za jednotku"
         />
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className="grid gap-4 xl:grid-cols-3">
         <ChartCard title="Náklady podle roku" type="bar" data={yearlyCosts} valueLabel="Náklady" />
         <ChartCard title="Náklady podle typu" type="pie" data={typeCosts} valueLabel="Náklady" />
         <ChartCard title="Náklady podle vozidla" type="bar" data={vehicleCosts} valueLabel="Náklady" />
       </div>
-      {data.energyEntries.length === 0 ? (
-        <div id="records">
-          <EmptyState icon={Fuel} title="Zatím žádné záznamy paliva ani energie" description="Pro první tankování nebo nabíjení použijte tlačítko Přidat tankování / nabíjení nahoře na stránce." />
-        </div>
-      ) : filteredEnergyEntries.length === 0 ? (
-        <div id="records">
-          <EmptyState icon={Fuel} title="Žádné záznamy pro toto vozidlo" description="Změňte filtr nebo přidejte tankování či nabíjení." />
-        </div>
-      ) : (
-        <EnergyEntriesTable entries={filteredEnergyEntries} vehicles={data.vehicles} currency={currency} />
+          </div>
+        </details>
       )}
-      <Card>
-        <CardHeader><CardTitle>Formulář podle pohonu</CardTitle></CardHeader>
-        <CardContent className="grid gap-3 text-sm text-muted-foreground md:grid-cols-2">
-          <p>Benzín/nafta: litry, cena za litr, plná nádrž, čerpací stanice a typ jízdy.</p>
-          <p>Elektro: kWh, cena za kWh, domácí/pracovní/AC/DC nabíjení a stav baterie.</p>
-          <p>Plug-in hybrid: samostatné tankování i nabíjení a kombinovaná cena na km.</p>
-          <p>CNG: kg, cena za kg, kg/100 km a cena na 100 km.</p>
-        </CardContent>
-      </Card>
     </div>
   );
 }
@@ -294,14 +288,10 @@ function EnergyEntriesTable({
   const visibleEntries = entries.slice(0, 10);
   const hiddenEntries = entries.slice(10);
 
-  return (
-    <Card id="records">
-      <CardHeader>
-        <CardTitle>Poslední tankování a nabíjení</CardTitle>
-      </CardHeader>
-      <CardContent className="p-0">
-        <Table>
-          <TableHeader>
+  function renderEntries(rows:EnergyEntry[]) {
+    return (
+        <Table className="max-lg:block">
+          <TableHeader className="max-lg:sr-only">
             <TableRow>
               <TableHead>Datum</TableHead>
               <TableHead>Vozidlo</TableHead>
@@ -312,26 +302,26 @@ function EnergyEntriesTable({
               <TableHead className="text-right">Akce</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>
-            {visibleEntries.map((entry) => (
-              <TableRow key={entry.id}>
+          <TableBody className="max-lg:block">
+            {rows.map((entry) => (
+              <TableRow key={entry.id} className="max-lg:grid max-lg:grid-cols-2 max-lg:gap-2 max-lg:p-4 max-lg:[&_td]:p-0 max-lg:[&_td]:whitespace-normal max-lg:[&_td]:[overflow-wrap:anywhere]">
                 <TableCell>
                   <Link href={`/fuel-energy/${entry.id}`} className="text-[var(--accent)] hover:underline">
                     {formatDisplayDate(entry.date)}
                   </Link>
                 </TableCell>
-                <TableCell>{vehicleNames.get(entry.vehicle_id) ?? "Vozidlo"}</TableCell>
+                <TableCell className="max-lg:text-right">{vehicleNames.get(entry.vehicle_id) ?? "Vozidlo"}</TableCell>
                 <TableCell>
                   <Link href={`/fuel-energy/${entry.id}`} className="hover:text-[var(--accent)]">
-                    <Badge variant="outline">{formatEntryType(entry)}</Badge>
+                    <Badge variant="outline" className="lg:whitespace-nowrap">{formatEntryType(entry)}</Badge>
                   </Link>
                 </TableCell>
                 <TableCell className="text-right">
                   {formatNumber(entry.quantity)} {formatUnit(entry.quantity_unit)}
                 </TableCell>
-                <TableCell className="text-right">{formatCurrency(entry.total_price, currency)}</TableCell>
+                <TableCell className="text-right max-lg:text-left max-lg:font-bold">{formatCurrency(entry.total_price, currency)}</TableCell>
                 <TableCell className="text-right">{formatNumber(entry.mileage)} km</TableCell>
-                <TableCell className="flex justify-end gap-2">
+                <TableCell className="flex flex-wrap justify-end gap-2 max-lg:col-span-2 max-lg:mt-1">
                   <EditEnergyEntryDialog entry={entry} vehicles={vehicles} />
                   <DeleteEnergyEntryDialog entry={entry} />
                 </TableCell>
@@ -339,50 +329,22 @@ function EnergyEntriesTable({
             ))}
           </TableBody>
         </Table>
+    );
+  }
+
+  return (
+    <Card id="records">
+      <CardHeader>
+        <CardTitle>Poslední tankování a nabíjení</CardTitle>
+      </CardHeader>
+      <CardContent className="p-0">
+        {renderEntries(visibleEntries)}
         {hiddenEntries.length > 0 ? (
           <details className="group border-t border-border">
             <summary className="cursor-pointer list-none px-4 py-4 text-sm font-semibold text-[var(--accent)]">
               Zobrazit dalších {hiddenEntries.length} záznamů
             </summary>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Datum</TableHead>
-                  <TableHead>Vozidlo</TableHead>
-                  <TableHead>Typ</TableHead>
-                  <TableHead className="text-right">Množství</TableHead>
-                  <TableHead className="text-right">Cena</TableHead>
-                  <TableHead className="text-right">Nájezd</TableHead>
-                  <TableHead className="text-right">Akce</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {hiddenEntries.map((entry) => (
-                  <TableRow key={entry.id}>
-                    <TableCell>
-                      <Link href={`/fuel-energy/${entry.id}`} className="text-[var(--accent)] hover:underline">
-                        {formatDisplayDate(entry.date)}
-                      </Link>
-                    </TableCell>
-                    <TableCell>{vehicleNames.get(entry.vehicle_id) ?? "Vozidlo"}</TableCell>
-                    <TableCell>
-                        <Link href={`/fuel-energy/${entry.id}`} className="hover:text-[var(--accent)]">
-                          <Badge variant="outline">{formatEntryType(entry)}</Badge>
-                        </Link>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {formatNumber(entry.quantity)} {formatUnit(entry.quantity_unit)}
-                    </TableCell>
-                    <TableCell className="text-right">{formatCurrency(entry.total_price, currency)}</TableCell>
-                    <TableCell className="text-right">{formatNumber(entry.mileage)} km</TableCell>
-                    <TableCell className="flex justify-end gap-2">
-                      <EditEnergyEntryDialog entry={entry} vehicles={vehicles} />
-                      <DeleteEnergyEntryDialog entry={entry} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            {renderEntries(hiddenEntries)}
           </details>
         ) : null}
       </CardContent>

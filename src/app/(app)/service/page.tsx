@@ -12,7 +12,7 @@ import { ChartCard } from "@/components/charts/basic-charts";
 import { ServiceEntryForm } from "@/components/forms/service-entry-form";
 import { EmptyState } from "@/components/shared/empty-state";
 import { MetricCard } from "@/components/shared/metric-card";
-import { PageHeader } from "@/components/shared/page-header";
+import { FirstVehicleHeader, PageHeader } from "@/components/shared/page-header";
 import { formatCurrency } from "@/lib/calculations/costs";
 import { loadGarageData } from "@/lib/data/garage";
 import type { ServiceEntry, Vehicle } from "@/types/domain";
@@ -23,7 +23,8 @@ type ServicePageProps = {
 };
 
 export default async function ServicePage({ searchParams }: ServicePageProps) {
-  const { data } = await loadGarageData();
+  const { data, error } = await loadGarageData();
+  if (!error && !data.vehicles.length) return <FirstVehicleHeader title="Servis a údržba" />;
   const query = await searchParams;
   const result = typeof query.result === "string" ? query.result : undefined;
   const currency = data.profile?.currency ?? "CZK";
@@ -55,12 +56,11 @@ export default async function ServicePage({ searchParams }: ServicePageProps) {
         description="Kompletní servisní historie, práce, díly, záruky, faktury a plánované úkony."
         actions={<ServiceDialog vehicles={data.vehicles} defaultDate={defaultDate} defaultOpen={openServiceDialog} />}
       />
-      <Card>
-        <CardHeader>
-          <CardTitle>Filtry</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form action="/service" className="grid min-w-0 gap-3 md:grid-cols-5">
+      {data.serviceEntries.length > 0 && (
+        <details className="rounded-2xl border bg-card px-4" open={Object.values(filters).some(v => v && v !== "all")}>
+          <summary className="cursor-pointer py-4 font-semibold text-teal-300">Filtry · {filteredServiceEntries.length} z {data.serviceEntries.length}</summary>
+          <div className="pb-4">
+          <form action="/service" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <FilterInput name="q" label="Hledání" placeholder="Popis, typ, servis" defaultValue={filters.q} />
             <FilterSelect name="vehicle" label="Vozidlo" value={filters.vehicle} allLabel="Všechna vozidla" options={data.vehicles.map((vehicle): [string, string] => [vehicle.id, vehicle.name])} />
             <FilterSelect name="type" label="Typ servisu" value={filters.type} options={serviceTypes.map((type): [string, string] => [type, type])} />
@@ -68,24 +68,13 @@ export default async function ServicePage({ searchParams }: ServicePageProps) {
             <div className="flex items-end gap-2">
               <Button type="submit" className="flex-1">Filtrovat</Button>
               <Button asChild variant="outline" className="flex-1">
-                <Link href="/service">Reset</Link>
+                <Link href="/service">Zrušit</Link>
               </Button>
             </div>
           </form>
-        </CardContent>
-      </Card>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard title="Servis letos" value={formatCurrency(thisYearTotal, currency)} description="Podle data servisu" icon={Wrench} />
-        <MetricCard title="Celkem servis" value={formatCurrency(serviceTotal, currency)} description="Všechny servisní záznamy" icon={Wrench} />
-        <MetricCard title="Poslední servis" value={latestService ? formatDisplayDate(latestService.date) : "-"} description={latestService?.description ?? "Zatím bez záznamu"} icon={CalendarClock} />
-        <MetricCard title="Další servis" value="-" description="Dle připomínek" icon={Wrench} />
-        <MetricCard title="Nejdražší servis" value={formatCurrency(largestService?.total_cost ?? 0, currency)} description={largestService?.description ?? "Zatím bez dat"} icon={Wrench} />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title="Servisní náklady podle roku" type="bar" data={yearlyServiceCosts} valueLabel="Náklady" />
-        <ChartCard title="Servisní náklady podle typu" type="pie" data={serviceTypeCosts} valueLabel="Náklady" />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[1fr_360px]">
+          </div>
+        </details>
+      )}
         {data.serviceEntries.length === 0 ? (
           <EmptyState icon={Wrench} title="Servisní historie je prázdná" description="Pro první servisní záznam použijte tlačítko Přidat servis nahoře na stránce." />
         ) : filteredServiceEntries.length === 0 ? (
@@ -114,15 +103,24 @@ export default async function ServicePage({ searchParams }: ServicePageProps) {
             </CardContent>
           </Card>
         )}
-        <Card>
-          <CardHeader><CardTitle>Chytré servisní skupiny</CardTitle></CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            {["Olej", "Filtry", "Brzdy", "Rozvody", "Pneumatiky", "EV baterie", "Nabíjecí systém"].map((item) => (
-              <Badge key={item} variant="secondary">{item}</Badge>
-            ))}
-          </CardContent>
-        </Card>
+      {filteredServiceEntries.length > 0 && (
+        <details className="rounded-2xl border bg-card/40 p-4">
+          <summary className="cursor-pointer py-1 font-semibold text-teal-300">Souhrn a grafy</summary>
+          <div className="mt-4 space-y-4">
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <MetricCard title="Servis letos" value={formatCurrency(thisYearTotal, currency)} description="Podle data servisu" icon={Wrench} />
+        <MetricCard title="Celkem servis" value={formatCurrency(serviceTotal, currency)} description="Všechny servisní záznamy" icon={Wrench} />
+        <MetricCard title="Poslední servis" value={latestService ? formatDisplayDate(latestService.date) : "-"} description={latestService?.description ?? "Zatím bez záznamu"} icon={CalendarClock} />
+        <MetricCard title="Nejdražší servis" value={formatCurrency(largestService?.total_cost ?? 0, currency)} description={largestService?.description ?? "Zatím bez dat"} icon={Wrench} />
       </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ChartCard title="Servisní náklady podle roku" type="bar" data={yearlyServiceCosts} valueLabel="Náklady" />
+        <ChartCard title="Servisní náklady podle typu" type="pie" data={serviceTypeCosts} valueLabel="Náklady" />
+      </div>
+          </div>
+        </details>
+      )}
     </div>
   );
 }
@@ -159,7 +157,7 @@ function ServiceRow({ entry, vehicles, currency }: { entry: ServiceEntry; vehicl
       <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <Link href={`/service/${entry.id}`} className="min-w-0 hover:text-[var(--accent)]">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <div className="truncate text-sm font-semibold">{entry.description}</div>
+            <div className="[overflow-wrap:anywhere] text-sm font-semibold">{entry.description}</div>
             <Badge variant="outline">{entry.service_type}</Badge>
           </div>
           <div className="mt-1 text-xs text-muted-foreground">
@@ -167,7 +165,7 @@ function ServiceRow({ entry, vehicles, currency }: { entry: ServiceEntry; vehicl
           </div>
           {entry.notes ? <div className="mt-2 text-sm text-muted-foreground">{entry.notes}</div> : null}
         </Link>
-        <div className="flex shrink-0 items-center justify-between gap-3 md:flex-col md:items-end">
+        <div className="flex flex-wrap items-center justify-between gap-3 md:flex-col md:items-end">
           <div className="text-sm font-semibold">{formatCurrency(entry.total_cost, currency)}</div>
           <div className="flex gap-2">
             <EditServiceDialog entry={entry} vehicles={vehicles} />
