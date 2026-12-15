@@ -24,12 +24,12 @@ export interface AdminOverview {
 }
 
 const tableMetrics = [
-  { key: "profiles", label: "Registrovaní uživatelé", description: "Počet profilů v aplikaci" },
-  { key: "vehicles", label: "Vozidla", description: "Všechna evidovaná vozidla" },
+  { key: "profiles", label: "Uživatelé", description: "Celkem profilů" },
+  { key: "vehicles", label: "Vozidla", description: "Celkem v garážích" },
   { key: "expenses", label: "Výdaje", description: "Záznamy ostatních výdajů" },
   { key: "energy_entries", label: "Palivo a energie", description: "Tankování, nabíjení, LPG a CNG" },
   { key: "service_entries", label: "Servis", description: "Servisní a údržbové záznamy" },
-  { key: "reminders", label: "Připomínky", description: "Servisní, kilometrové a datumové připomínky" },
+  { key: "reminders", label: "Připomínky", description: "Podle data i km" },
   { key: "documents", label: "Dokumenty", description: "Evidované doklady a soubory" },
 ] as const;
 
@@ -63,9 +63,10 @@ export async function loadAdminOverview(): Promise<AdminOverview> {
   }
 
   const since = new Date(Date.now() - 86_400_000).toISOString();
+  const startDay = buildRecentDayKeys(30)[0];
   const recentPush = () => supabase.from("reminder_push_notifications")
     .select("id", { count: "exact", head: true }).gte("sent_at", since);
-  const [metricResults, profilesResult, devices, accepted, failed, pending] = await Promise.all([
+  const [metricResults, profilesResult, registrations, devices, accepted, failed, pending] = await Promise.all([
     Promise.all(tableMetrics.map(async (metric) => {
       const { count, error } = await supabase
         .from(metric.key)
@@ -81,6 +82,7 @@ export async function loadAdminOverview(): Promise<AdminOverview> {
       .from("profiles")
       .select("id, created_at")
       .order("created_at", { ascending: true }),
+    supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", startDay + "T00:00:00Z"),
     supabase.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("enabled", true),
     recentPush().eq("success", true),
     recentPush().eq("success", false).not("error", "is", null),
@@ -91,17 +93,18 @@ export async function loadAdminOverview(): Promise<AdminOverview> {
     hasAdminDataSource: true,
     metrics: [
       ...metricResults.map(({ key, label, value, description }) => ({ key, label, value, description })),
-      { key: "devices", label: "Aktivní odběry", value: devices.count, description: "Zapnuté odběry push připomínek" },
-      { key: "accepted", label: "Přijaté službou", value: accepted.count, description: "Za 24 h · zobrazení na zařízení není potvrzené" },
-      { key: "failed", label: "Chyby odeslání", value: failed.count, description: "Za 24 h · poslední pokus selhal" },
-      { key: "pending", label: "Bez výsledku", value: pending.count, description: "Za 24 h · čeká se na výsledek odeslání" },
+      { key: "registrations", label: "Noví uživatelé", value: registrations.count, description: "Za posledních 30 dní" },
+      { key: "devices", label: "Aktivní odběry", value: devices.count, description: "Aktuální počet" },
+      { key: "accepted", label: "Přijaté službou", value: accepted.count, description: "Za posledních 24 h" },
+      { key: "failed", label: "Chyby odeslání", value: failed.count, description: "Za posledních 24 h" },
+      { key: "pending", label: "Bez výsledku", value: pending.count, description: "Za posledních 24 h" },
     ],
-    newUsersByDay: buildNewUsersByDaySeries(profilesResult.data ?? []),
-    newUsersByMonth: buildNewUsersByMonthSeries(profilesResult.data ?? []),
+    newUsersByDay: profilesResult.error ? [] : buildNewUsersByDaySeries(profilesResult.data ?? []),
+    newUsersByMonth: profilesResult.error ? [] : buildNewUsersByMonthSeries(profilesResult.data ?? []),
     errors: [
       ...metricResults.map((result) => result.error),
       profilesResult.error?.message,
-      ...[devices, accepted, failed, pending].map((result) => result.error?.message),
+      ...[registrations, devices, accepted, failed, pending].map((result) => result.error?.message),
     ].filter((error): error is string => Boolean(error)),
   };
 }
