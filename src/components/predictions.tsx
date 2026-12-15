@@ -224,6 +224,13 @@ export function PredictionDetails({ data }: { data: GarageData }) {
                       ? "Odhadovaný nájezd dosažen"
                       : "Odhad překročen o " + distance(-s.remaining)}
                 </p>
+                {s.remaining > 0 && (
+                  <p>
+                    {s.estimated != null && drive.daily
+                      ? "Přibližně " + date(s.estimated) + " při nájezdu " + number(drive.daily) + " km denně"
+                      : "Termín nelze spolehlivě odhadnout. " + (drive.reason ?? "")}
+                  </p>
+                )}
                 <p>
                   Poslední výměna ·{" "}
                   <Link className={accent} href={"/service/" + s.id}>

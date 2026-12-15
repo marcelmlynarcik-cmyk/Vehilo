@@ -278,6 +278,7 @@ export function predictions(data: GarageData, now = new Date()) {
             count: rows.length,
             average: Math.round(gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length),
             remaining,
+            estimated: remaining > 0 ? estimatedDate(remaining) : null,
             target: latest.mileage + interval,
             price: servicePrice(rows),
           },

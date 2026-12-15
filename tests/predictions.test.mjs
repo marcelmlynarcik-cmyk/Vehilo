@@ -115,3 +115,15 @@ test("explicit oil and filter service counts with a custom description and keeps
   assert.equal(s.target,40000);
   assert.equal(forecast({serviceEntries,reminders:[{vehicle_id:"a",title:"Výměna oleje a filtrů"}]}).suggestions.length,0);
 });
+
+test("service date uses the same daily rate as reminders and requires a future target and recent readings", () => {
+  const serviceEntries = [-60,-30,0].map((day,i)=>({
+    ...row(day,10000+300*i), service_type:"Vzduchový filtr",description:"Výměna vzduchového filtru",
+  }));
+  const [s] = forecast({serviceEntries,expenses:[row(0,10615)]}).suggestions;
+  assert.equal(s.estimated,Date.parse(date(28)));
+  const stale = serviceEntries.map((r,i)=>({...r,date:date(-150+i*30)}));
+  assert.equal(forecast({serviceEntries:stale}).suggestions[0].estimated,null);
+  const oil = serviceEntries.map(r=>({...r,service_type:"Výměna oleje a filtrů"}));
+  assert.equal(forecast({serviceEntries:oil,expenses:[row(0,10900)]}).suggestions[0].estimated,null);
+});
