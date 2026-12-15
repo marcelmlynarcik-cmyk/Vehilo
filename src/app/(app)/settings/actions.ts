@@ -81,6 +81,7 @@ export async function updatePreferences(formData: FormData) {
 
   revalidatePath("/settings");
   revalidatePath("/dashboard");
+  revalidatePath("/predictions");
   revalidatePath("/statistics");
   revalidatePath("/expenses");
   revalidatePath("/fuel-energy");

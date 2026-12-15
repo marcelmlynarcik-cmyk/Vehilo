@@ -279,6 +279,7 @@ function revalidateDocumentPaths(vehicleId: string) {
   revalidatePath(`/vehicles/${vehicleId}`);
   revalidatePath("/vehicles");
   revalidatePath("/dashboard");
+  revalidatePath("/predictions");
 }
 
 function optionalDocumentFile(formData: FormData, key: string) {

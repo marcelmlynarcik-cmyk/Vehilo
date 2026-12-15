@@ -48,6 +48,7 @@ export async function createEnergyEntry(formData: FormData) {
   revalidatePath(`/vehicles/${vehicle.id}`);
   revalidatePath("/vehicles");
   revalidatePath("/dashboard");
+  revalidatePath("/predictions");
   revalidatePath("/statistics");
   deliverReminderPushNotificationsSoon({ userId, vehicleId: vehicle.id });
   redirectToRecords("/fuel-energy", "saved");
@@ -108,6 +109,7 @@ export async function updateEnergyEntry(formData: FormData) {
   revalidatePath(`/vehicles/${currentEntry.vehicle_id}`);
   revalidatePath("/vehicles");
   revalidatePath("/dashboard");
+  revalidatePath("/predictions");
   revalidatePath("/statistics");
   deliverReminderPushNotificationsSoon({ userId, vehicleId: vehicle.id });
   redirectToRecords("/fuel-energy", "saved");
@@ -142,6 +144,7 @@ export async function deleteEnergyEntry(formData: FormData) {
   revalidatePath(`/vehicles/${currentEntry.vehicle_id}`);
   revalidatePath("/vehicles");
   revalidatePath("/dashboard");
+  revalidatePath("/predictions");
   revalidatePath("/statistics");
   redirectToRecords("/fuel-energy", "deleted");
 }

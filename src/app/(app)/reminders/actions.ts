@@ -311,6 +311,7 @@ function revalidateReminderPaths(vehicleId: string) {
   revalidatePath(`/vehicles/${vehicleId}`);
   revalidatePath("/vehicles");
   revalidatePath("/dashboard");
+  revalidatePath("/predictions");
 }
 
 function requiredReminderType(formData: FormData) {

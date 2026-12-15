@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  TrendingUp,
   Bell,
   Car,
   FileText,
@@ -20,6 +21,7 @@ export const navigationItems = [
   { href: "/reminders", label: "Připomínky", icon: Bell },
   { href: "/documents", label: "Dokumenty", icon: FileText },
   { href: "/statistics", label: "Statistiky", icon: BarChart3 },
+  { href: "/predictions", label: "Predikce", icon: TrendingUp },
   { href: "/settings", label: "Nastavení", icon: Settings },
 ];
 

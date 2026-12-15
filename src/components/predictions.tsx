@@ -1,0 +1,261 @@
+import Link from "next/link";
+import { ArrowUpRight, CalendarClock, Fuel, TrendingUp } from "lucide-react";
+import { createReminder } from "@/app/(app)/reminders/actions";
+import { ReminderForm } from "@/components/forms/reminder-form";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { formatCurrency } from "@/lib/calculations/costs";
+import { predictions } from "@/lib/calculations/predictions";
+import type { GarageData } from "@/types/domain";
+
+type Forecast = ReturnType<typeof predictions>[number];
+const names = { fuel: "Palivo", charging: "Nabíjení", lpg: "LPG", cng: "CNG" };
+const units = { liters: "l", gallons: "gal", kWh: "kWh", kg: "kg" };
+const number = (n: number) => n.toLocaleString("cs-CZ", { maximumFractionDigits: 2 });
+const distance = (n: number) => number(Math.round(n)) + " km";
+const date = (time: number) => new Date(time).toLocaleDateString("cs-CZ", { timeZone: "UTC" });
+const accent = "text-teal-300 hover:underline";
+
+function deadline(item: Forecast["deadlines"][number]) {
+  if (item.km != null && item.km <= 0) return "Dosažen limit km";
+  if (item.time == null) return item.km == null ? "Bez termínu" : "Zbývá " + distance(item.km);
+  return (item.byMileage ? "Odhad " : "") + date(item.time);
+}
+
+export function PredictionSummary({ data }: { data: GarageData }) {
+  const forecasts = predictions(data);
+  if (!forecasts.length) return null;
+  return (
+    <Card className="border-teal-400/25 bg-gradient-to-r from-teal-500/10 to-transparent">
+      <CardContent>
+        <Link href="/predictions" className="flex items-center justify-between gap-2 font-semibold">
+          <span className="flex items-center gap-2 text-lg">
+            <TrendingUp className="text-teal-300" />
+            Co vás čeká
+          </span>
+          <span className={accent}>
+            Predikce <ArrowUpRight className="inline size-4" />
+          </span>
+        </Link>
+        {forecasts.slice(0, 3).map(({ vehicle, drive, deadlines, energy }) => (
+          <Link
+            key={vehicle.id}
+            href={"/predictions#" + vehicle.id}
+            className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 border-t pt-3 hover:text-teal-300"
+          >
+            <strong className="break-all">{vehicle.name}</strong>
+            <span>
+              {drive.daily ? "Za 30 dní asi " + distance(drive.daily * 30) : "Doplnit historii nájezdu"}
+            </span>
+            {energy.map(
+              (e) =>
+                e.cost != null && (
+                  <span key={e.type + e.unit}>
+                    {names[e.type]} ≈ {formatCurrency(e.cost, data.profile?.currency ?? "CZK")}
+                  </span>
+                ),
+            )}
+            {deadlines[0] && (
+              <span className="text-muted-foreground">
+                {deadlines[0].title} · {deadline(deadlines[0])}
+              </span>
+            )}
+          </Link>
+        ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function PredictionDetails({ data }: { data: GarageData }) {
+  const forecasts = predictions(data);
+  const currency = data.profile?.currency ?? "CZK";
+  if (!forecasts.length)
+    return (
+      <Link className={accent} href="/vehicles">
+        Přidejte aktivní vozidlo do garáže →
+      </Link>
+    );
+  return forecasts.map(({ vehicle, mileage, drive, energy, deadlines, suggestions }) => (
+    <section key={vehicle.id} id={vehicle.id} className="scroll-mt-32 space-y-4 break-words">
+      <h2 className="text-2xl font-bold">
+        {vehicle.name}{" "}
+        <span className="text-sm font-normal text-muted-foreground">· {distance(mileage)}</span>
+      </h2>
+      <Card className="bg-gradient-to-br from-teal-500/10 to-transparent">
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap justify-between gap-2">
+            <h3 className="flex items-center gap-2 font-semibold">
+              <TrendingUp className="size-5 text-teal-300" />
+              Odhad nájezdu
+            </h3>
+            <span>Jistota odhadu · {drive.confidence}</span>
+          </div>
+          {drive.daily ? (
+            <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
+              {Object.entries({
+                "7 dní": drive.daily * 7,
+                "30 dní": drive.daily * 30,
+                "365 dní": drive.daily * 365,
+                "Tachometr za rok": mileage + drive.daily * 365,
+              }).map(([label, km]) => (
+                <div key={label}>
+                  <dt className="text-muted-foreground">{label}</dt>
+                  <dd className="text-xl font-bold">{distance(km)}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p>{drive.reason}</p>
+          )}
+          <details className="text-muted-foreground">
+            <summary className="cursor-pointer text-teal-300">Jak jsme to vypočítali?</summary>
+            <p className="mt-2">
+              Počet úseků mezi odečty při koupi, tankování, nabíjení, servisu a výdajích je {drive.intervals}.
+              Pokrývají {drive.days} dní. Jistota vychází z počtu úseků, délky historie a stáří záznamů.
+            </p>
+            <p>
+              Průměr km za den má za posledních 30 dní váhu 50 %, předchozích 60 dní 30 % a dalších 90 dní 20
+              %. Období bez dat vynecháváme a váhy přepočítáme.{" "}
+              {drive.daily && "Výsledek je " + number(drive.daily) + " km denně."}
+            </p>
+            <p>
+              Vycházíme z posledního evidovaného stavu. Zbývající km dělíme denním nájezdem. U kombinovaných
+              připomínek ukazujeme dřívější termín. Odhady nemění upozornění.
+            </p>
+          </details>
+        </CardContent>
+      </Card>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Card>
+          <CardContent className="space-y-4">
+            <h3 className="flex items-center gap-2 text-lg font-bold">
+              <CalendarClock className="size-5 text-teal-300" />
+              Servis a termíny
+            </h3>
+            {!deadlines.length && <p>Zatím nemáte aktivní připomínky.</p>}
+            {deadlines.map((item) => (
+              <div key={item.id} className="space-y-2 border-t pt-3">
+                <div className="flex flex-wrap justify-between gap-1">
+                  <strong>{item.title}</strong>
+                  <span className="text-teal-300">{deadline(item)}</span>
+                </div>
+                {item.km != null && item.time != null && (
+                  <p>
+                    {item.km < 0 ? "Překročeno o " : "Zbývá "}
+                    {distance(Math.abs(item.km))}
+                  </p>
+                )}
+                {item.progress != null && (
+                  <div>
+                    Vyčerpáno {number(item.progress)} % intervalu
+                    <progress
+                      aria-label={item.title}
+                      className="block h-2 w-full accent-teal-400"
+                      value={item.progress}
+                      max={100}
+                    />
+                  </div>
+                )}
+                {item.price && (
+                  <p>Medián ceny servisu · {formatCurrency(item.price.cost, item.price.currency)}</p>
+                )}
+              </div>
+            ))}
+            {suggestions.map((s) => (
+              <div key={s.id} className="space-y-2 border-t pt-3">
+                <strong>
+                  {s.type} · návrh při {distance(s.target)}
+                </strong>
+                <p>
+                  Medián předchozích intervalů je {distance(s.interval)}
+                  {s.price && " · " + formatCurrency(s.price.cost, s.price.currency)}.
+                </p>
+                <Dialog>
+                  <DialogTrigger render={<Button />}>Přidat připomínku</DialogTrigger>
+                  <DialogContent className="sm:max-w-4xl">
+                    <DialogHeader>
+                      <DialogTitle>
+                        {vehicle.name} · {s.type}
+                      </DialogTitle>
+                      <DialogDescription>
+                        Ověřte navržený nájezd a opakování podle servisního plánu výrobce.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <ReminderForm
+                      vehicles={[vehicle]}
+                      defaultDate=""
+                      defaultNotifyBeforeDays={data.profile?.default_reminder_notify_before_days ?? 14}
+                      action={createReminder}
+                      draft={{ ...s.draft, interval: s.interval, target: s.target }}
+                    />
+                  </DialogContent>
+                </Dialog>
+              </div>
+            ))}
+            <Link href="/reminders" className={"block " + accent}>
+              Spravovat připomínky →
+            </Link>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="space-y-4">
+            <h3 className="flex items-center gap-2 text-lg font-bold">
+              <Fuel className="size-5 text-teal-300" />
+              Palivo a energie · 30 dní
+            </h3>
+            {!energy.length && (
+              <p>
+                {drive.conflict ? drive.reason : "Pro výpočet zaznamenejte dvě plná tankování nebo nabití."}
+              </p>
+            )}
+            {energy.map(({ type, unit, summary, price, amount, cost, range, refill }) => (
+              <div key={type + unit} className="space-y-2 border-t pt-3">
+                <strong>
+                  {names[type]} · {units[unit]}
+                </strong>
+                {summary ? (
+                  <>
+                    {amount != null && (
+                      <p className="text-xl font-bold text-teal-300">
+                        {number(amount)} {units[unit]} {cost != null && "· " + formatCurrency(cost, currency)}
+                      </p>
+                    )}
+                    <p>
+                      {number(summary.value)} {units[unit]}/100 km{" "}
+                      {price != null && "· " + formatCurrency(price, currency, 2) + "/" + units[unit]}
+                    </p>
+                    <p className="text-muted-foreground">
+                      Spotřeba mezi plnými doplněními včetně částečných × odhad nájezdu / 100. Počet úseků je{" "}
+                      {summary.segmentCount}. Cena vychází z mediánu až pěti posledních jednotkových cen.
+                    </p>
+                    {range != null && (
+                      <p>
+                        Do 10% rezervy přibližně {distance(range)}
+                        {refill && " · " + date(refill)}. Odhad z objemu nádrže a km od posledního plného
+                        tankování. Řiďte se palivoměrem.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p>Potřebujeme dvě plná doplnění s různým stavem tachometru.</p>
+                )}
+              </div>
+            ))}
+            <Link href="/fuel-energy" className={"block " + accent}>
+              Palivo a energie →
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    </section>
+  ));
+}

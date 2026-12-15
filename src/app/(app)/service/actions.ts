@@ -233,6 +233,7 @@ function revalidateServicePaths(vehicleId: string) {
   revalidatePath(`/vehicles/${vehicleId}`);
   revalidatePath("/vehicles");
   revalidatePath("/dashboard");
+  revalidatePath("/predictions");
   revalidatePath("/statistics");
 }
 

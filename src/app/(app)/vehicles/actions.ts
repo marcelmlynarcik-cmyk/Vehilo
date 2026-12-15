@@ -365,5 +365,6 @@ function revalidateVehicleRoutes(vehicleId: string) {
   revalidatePath(`/vehicles/${vehicleId}`);
   revalidatePath(`/vehicles/${vehicleId}/edit`);
   revalidatePath("/dashboard");
+  revalidatePath("/predictions");
   revalidatePath("/statistics");
 }

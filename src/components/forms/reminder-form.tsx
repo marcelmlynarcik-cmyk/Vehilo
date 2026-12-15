@@ -38,12 +38,12 @@ interface ReminderFormProps {
   defaultDate: string;
   defaultNotifyBeforeDays?: number;
   reminder?: Reminder;
-  draft?: ReturnType<typeof reminderDraft>;
+  draft?: ReturnType<typeof reminderDraft> & { target?: number; interval?: number };
 }
 
 export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBeforeDays = 14, reminder, draft }: ReminderFormProps) {
   const [vehicleId, setVehicleId] = useState(reminder?.vehicle_id ?? vehicles[0]?.id ?? "");
-  const [type, setType] = useState<ReminderType>(reminder?.type ?? "date");
+  const [type, setType] = useState<ReminderType>(reminder?.type ?? (draft?.target ? "mileage" : "date"));
   const selectedVehicle = vehicles.find((vehicle) => vehicle.id === vehicleId) ?? vehicles[0] ?? null;
   const showDateFields = type === "date" || type === "combined";
   const showMileageFields = type === "mileage" || type === "combined";
@@ -117,7 +117,7 @@ export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBefor
               label="Další km"
               name="next_due_mileage"
               type="number"
-              defaultValue={reminder?.next_due_mileage ?? (draft ? undefined : selectedVehicle?.current_mileage)}
+              defaultValue={reminder?.next_due_mileage ?? (draft ? draft.target : selectedVehicle?.current_mileage)}
               required
             />
             <InputWithLabel
@@ -134,7 +134,7 @@ export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBefor
         <InputWithLabel label="Opakovat po dnech" name="interval_days" type="number" defaultValue={reminder?.interval_days} />
         <InputWithLabel label="Opakovat po měsících" name="interval_months" type="number" defaultValue={reminder?.interval_months} />
         <InputWithLabel label="Opakovat po letech" name="interval_years" type="number" defaultValue={reminder?.interval_years} />
-        <InputWithLabel label="Opakovat po km" name="interval_km" type="number" defaultValue={reminder?.interval_km} />
+        <InputWithLabel label="Opakovat po km" name="interval_km" type="number" defaultValue={reminder?.interval_km ?? draft?.interval} />
       </div>
 
       <div className="grid min-w-0 gap-4 md:grid-cols-2">

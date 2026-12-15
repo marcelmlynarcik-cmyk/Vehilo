@@ -1,3 +1,4 @@
+import { PredictionSummary } from "@/components/predictions";
 import Link from "next/link";
 import {
   Bell,
@@ -35,7 +36,7 @@ import {
 } from "@/lib/calculations/costs";
 
 export default async function DashboardPage() {
-  const { data } = await loadGarageData();
+  const { data, error } = await loadGarageData();
   const currency = data.profile?.currency ?? "CZK";
   const totalCost = calculateTotalOwnershipCost(data);
   const recordedCost = calculateRecordedCost(data);
@@ -59,6 +60,8 @@ export default async function DashboardPage() {
         mileage={`${formatNumber(garageMileage)} km`}
         vehicles={data.vehicles.map((vehicle) => ({ id: vehicle.id, name: vehicle.name }))}
       />
+
+      {!error && <PredictionSummary data={data} />}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard title="Vozidla celkem" value={String(data.vehicles.length)} description="Aktivní záznamy v garáži" icon={Car} />
