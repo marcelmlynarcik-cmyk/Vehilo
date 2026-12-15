@@ -38,7 +38,7 @@ interface ReminderFormProps {
   defaultDate: string;
   defaultNotifyBeforeDays?: number;
   reminder?: Reminder;
-  draft?: ReturnType<typeof reminderDraft> & { target?: number; interval?: number };
+  draft?: ReturnType<typeof reminderDraft> & { target?: number; interval?: number; years?: number };
 }
 
 export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBeforeDays = 14, reminder, draft }: ReminderFormProps) {
@@ -133,7 +133,7 @@ export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBefor
       <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <InputWithLabel label="Opakovat po dnech" name="interval_days" type="number" defaultValue={reminder?.interval_days} />
         <InputWithLabel label="Opakovat po měsících" name="interval_months" type="number" defaultValue={reminder?.interval_months} />
-        <InputWithLabel label="Opakovat po letech" name="interval_years" type="number" defaultValue={reminder?.interval_years} />
+        <InputWithLabel label="Opakovat po letech" name="interval_years" type="number" defaultValue={reminder?.interval_years ?? draft?.years} />
         <InputWithLabel label="Opakovat po km" name="interval_km" type="number" defaultValue={reminder?.interval_km ?? draft?.interval} />
       </div>
 

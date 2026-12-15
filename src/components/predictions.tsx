@@ -84,7 +84,7 @@ export function PredictionDetails({ data }: { data: GarageData }) {
         Přidejte aktivní vozidlo do garáže →
       </Link>
     );
-  return forecasts.map(({ vehicle, mileage, drive, energy, deadlines, suggestions }) => (
+  return forecasts.map(({ vehicle, mileage, drive, energy, deadlines, suggestions, seasons }) => (
     <section key={vehicle.id} id={vehicle.id} className="scroll-mt-32 space-y-4 break-words">
       <h2 className="text-2xl font-bold">
         {vehicle.name}{" "}
@@ -170,6 +170,48 @@ export function PredictionDetails({ data }: { data: GarageData }) {
                 )}
               </div>
             ))}
+            {seasons.length > 0 && (
+              <div className="space-y-3 border-t pt-3">
+                <strong>Sezónní přezutí</strong>
+                <p className="text-muted-foreground">
+                  Orientační termíny pro objednání do pneuservisu. Datum upravte podle počasí a místních
+                  předpisů.
+                </p>
+                {seasons.map(({ title, time }) => (
+                  <div key={title} className="space-y-2 rounded-xl border p-3">
+                    <p className="font-semibold">{title}</p>
+                    <p className="text-teal-300">{date(time)} · každý rok</p>
+                    <Dialog>
+                      <DialogTrigger render={<Button />}>Přidat připomínku</DialogTrigger>
+                      <DialogContent className="sm:max-w-4xl">
+                        <DialogHeader>
+                          <DialogTitle>
+                            {vehicle.name} · {title}
+                          </DialogTitle>
+                          <DialogDescription>
+                            Upravte datum a roční opakování podle potřeby.
+                          </DialogDescription>
+                        </DialogHeader>
+                        <ReminderForm
+                          vehicles={[vehicle]}
+                          defaultDate={new Date(time).toISOString().slice(0, 10)}
+                          defaultNotifyBeforeDays={data.profile?.default_reminder_notify_before_days ?? 14}
+                          action={createReminder}
+                          draft={{
+                            title,
+                            category: "Pneumatiky",
+                            dueDate: "",
+                            lastDate: "",
+                            lastMileage: null,
+                            years: 1,
+                          }}
+                        />
+                      </DialogContent>
+                    </Dialog>
+                  </div>
+                ))}
+              </div>
+            )}
             {suggestions.map((s) => (
               <div key={s.id} className="space-y-2 border-t pt-3">
                 <strong>

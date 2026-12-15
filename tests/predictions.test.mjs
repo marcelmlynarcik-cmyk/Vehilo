@@ -59,10 +59,28 @@ test("partial fills count, prices use the median and range stops after a partial
 
 test("suggestions require repeated service, avoid duplicate reminders and separate currencies", () => {
   const serviceEntries = [row(-60,100),row(-30,500),row(0,1100)].map((s,i)=>({
-    ...s,service_type:"Brzdy",currency:i ? "CZK":"EUR",total_cost:i ? 500 : 20,
+    ...s,service_type:"Motor",description:"Výmena motorového oleja",currency:i ? "CZK":"EUR",total_cost:i ? 500 : 20,
   }));
   const [s] = forecast({serviceEntries}).suggestions;
   assert.equal(s.target,1600);
   assert.equal(s.price.cost,500);
-  assert.equal(forecast({serviceEntries,reminders:[{vehicle_id:"a",title:"Brzdy"}]}).suggestions.length,0);
+  assert.equal(forecast({serviceEntries,reminders:[{vehicle_id:"a",title:"Výměna motorového oleje"}]}).suggestions.length,0);
+});
+
+test("broad categories and mixed tasks never trigger mileage advice", () => {
+  for (const service_type of ["Motor", "Karoserie a skla", "Brzdy", "Pneumatiky"]) {
+    const serviceEntries = [row(-60,100),row(-30,500),row(0,1100)].map(s=>({...s,service_type}));
+    assert.deepEqual(forecast({serviceEntries}).suggestions,[]);
+    const descriptions = ["Výmena rozvodov","Výmena motorového oleja","Výmena rozvodov"];
+    assert.deepEqual(forecast({serviceEntries:serviceEntries.map((s,i)=>({...s,description:descriptions[i]}))}).suggestions,[]);
+  }
+});
+
+test("tire seasons roll forward independently and respect existing reminders", () => {
+  const expenses = [{...row(-30,100),category:"Pneumatiky"}];
+  assert.deepEqual(forecast({expenses}).seasons.map(s=>s.time),["2026-04-01","2026-10-15"].map(Date.parse));
+  const reminders = [{vehicle_id:"a",title:"Přezutí na letní pneumatiky",category:"Pneumatiky"}];
+  assert.deepEqual(forecast({expenses,reminders}).seasons.map(s=>s.time),[Date.parse("2026-10-15")]);
+  const [later] = predictions({vehicles:[vehicle],expenses,serviceEntries:[],energyEntries:[],reminders:[]},new Date("2026-12-01"));
+  assert.equal(later.seasons[0].time,Date.parse("2027-04-01"));
 });

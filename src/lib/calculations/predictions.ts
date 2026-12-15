@@ -79,6 +79,27 @@ function driving(readings: Reading[], today: number) {
   return { daily, confidence, reason, days, intervals, last: latest?.[1] ?? 0, conflict };
 }
 
+function normalize(text: string) {
+  return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim().replace(/\s+/g, " ");
+}
+
+// Match the whole description so a bundled repair doesn't set a maintenance interval or price.
+function maintenanceTask(row: ServiceEntry) {
+  if (row.service_type === "Pneumatiky") return null;
+  const text = normalize(row.description || row.service_type);
+  if (/^vymena (motoroveho olej[ae]|olej[ae] v motor[ue])$/.test(text)) return "Výměna motorového oleje";
+  if (/^vymena (motoroveho )?olej[ae] (a|[+]) (olejoveho )?filtr[ua]$/.test(text))
+    return "Výměna oleje a filtru";
+  if (/^(vymena )?rozvod(ov|u|y)$/.test(text)) return "Výměna rozvodů";
+  for (const kind of ["Palivový", "Vzduchový", "Kabinový"]) {
+    const stem = normalize(kind).slice(0, -1);
+    if ([stem + "y filtr", "vymena " + stem + "eho filtru", "vymena " + stem + "eho filtra"].includes(text)) {
+      return "Výměna " + kind.toLowerCase().slice(0, -1) + "ého filtru";
+    }
+  }
+  return null;
+}
+
 function servicePrice(rows: ServiceEntry[]) {
   const currency = rows[0]?.currency;
   const cost = median(
@@ -148,6 +169,38 @@ export function predictions(data: GarageData, now = new Date()) {
         return days <= 36500 ? today + days * day : null;
       }
       const active = data.reminders.filter((r) => r.vehicle_id === vehicle.id && r.status !== "done");
+      const tasks = new Map<string, ServiceEntry[]>();
+      for (const row of services) {
+        const task = maintenanceTask(row);
+        if (!task) continue;
+        if (!tasks.has(task)) tasks.set(task, []);
+        tasks.get(task)!.push(row);
+      }
+      const hasTires =
+        services.some((s) => s.service_type === "Pneumatiky") ||
+        data.expenses.some((e) => belongs(e) && e.category === "Pneumatiky");
+      const seasons = hasTires
+        ? [
+            { title: "Přezutí na letní pneumatiky", month: 4, day: 1, match: /letni|letne|jar/ },
+            { title: "Přezutí na zimní pneumatiky", month: 10, day: 15, match: /zimn|podzim|jesen/ },
+          ]
+            .flatMap(({ title, month, day, match }) => {
+              const year = new Date(today).getUTCFullYear();
+              let time = Date.UTC(year, month - 1, day);
+              if (time < today) time = Date.UTC(year + 1, month - 1, day);
+              const duplicate = active.some((r) => {
+                const label = normalize(r.title);
+                if (r.category !== "Pneumatiky" && !/prezut|prezuv|pneu/.test(label)) return false;
+                if (/letni|letne|jar|zimn|podzim|jesen/.test(label)) return match.test(label);
+                const due = r.next_due_date ?? r.due_date;
+                if (!due) return false;
+                const m = Number(due.slice(5, 7));
+                return (m >= 2 && m <= 7) === (month === 4);
+              });
+              return duplicate ? [] : [{ title, time }];
+            })
+            .sort((a, b) => a.time - b.time)
+        : [];
       const deadlines = active
         .map((r) => {
           const date = r.next_due_date ?? r.due_date;
@@ -161,7 +214,7 @@ export function predictions(data: GarageData, now = new Date()) {
             r.next_due_mileage > r.last_done_mileage
               ? getMileageProgress(r, mileage)
               : null;
-          const price = servicePrice(services.filter((s) => reminderDraft(s).title === r.title));
+          const price = servicePrice(tasks.get(r.title) ?? []);
           return {
             id: r.id,
             title: r.title,
@@ -173,14 +226,19 @@ export function predictions(data: GarageData, now = new Date()) {
           };
         })
         .sort((a, b) => (a.time ?? Infinity) - (b.time ?? Infinity));
-      const suggestions = [...new Set(services.map((s) => s.service_type))].flatMap((type) => {
-        const rows = services.filter((s) => s.service_type === type);
+      const suggestions = [...tasks].flatMap(([type, rows]) => {
         const latest = rows[0];
-        const draft = reminderDraft(latest);
-        if (rows.length < 3 || draft.dueDate || active.some((r) => r.title === draft.title)) return [];
+        const draft = { ...reminderDraft(latest), title: type };
+        if (
+          rows.length < 3 ||
+          draft.dueDate ||
+          active.some((r) => normalize(r.title) === normalize(type) || r.title === latest.service_type)
+        )
+          return [];
         const gaps = rows.slice(1).map((row, i) => rows[i].mileage - row.mileage);
-        if (gaps.some((gap) => gap <= 0)) return [];
+        if (gaps.some((gap, i) => gap <= 0 || rows[i].date === rows[i + 1].date)) return [];
         const interval = Math.round(median(gaps)!);
+        if (latest.mileage + interval <= mileage) return [];
         return [
           {
             id: latest.id,
@@ -198,6 +256,6 @@ export function predictions(data: GarageData, now = new Date()) {
             ...item,
             refill: item.range == null ? null : estimatedDate(item.range),
           }));
-      return { vehicle, drive, mileage, deadlines, suggestions, energy };
+      return { vehicle, drive, mileage, deadlines, suggestions, seasons, energy };
     });
 }
