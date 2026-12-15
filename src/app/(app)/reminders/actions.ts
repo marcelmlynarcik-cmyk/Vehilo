@@ -1,6 +1,7 @@
 "use server";
 
-import { addMonths } from "@/lib/calendar-date";
+import { canComplete, completionPreview, nextOccurrence, pragueToday } from "@/lib/reminder-match";
+import { recordMatches } from "@/lib/record-matches";
 import { revalidatePath } from "next/cache";
 import { redirectToRecords } from "@/lib/record-redirect";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
@@ -117,38 +118,108 @@ export async function completeReminder(formData: FormData) {
   const doneDate = todayDate();
   const doneMileage = optionalInteger(formData, "done_mileage") ?? vehicle.current_mileage;
 
+  return finishReminder(
+    supabase,
+    reminder,
+    userId,
+    doneDate,
+    doneMileage,
+    vehicle.current_mileage,
+    createNext,
+  );
+}
+
+export async function completeFromRecord(formData: FormData) {
+  const { supabase, userId } = await requireAuthenticatedUser();
+  const reminder = await requireOwnedReminder(supabase, userId, requiredText(formData, "id"));
+  const table = formData.get("source") === "service" ? "service_entries" : "expenses";
+  const { data: record, error } = await supabase
+    .from(table)
+    .select("*")
+    .eq("user_id", userId)
+    .eq("vehicle_id", reminder.vehicle_id)
+    .eq("id", requiredText(formData, "record_id"))
+    .single();
+  if (
+    error ||
+    !record ||
+    !canComplete(record, reminder, pragueToday()) ||
+    completionPreview(record, reminder) !== formData.get("preview")
+  ) {
+    redirectToRecords("/reminders", "changed");
+  }
+  const vehicle = await requireOwnedVehicle(supabase, userId, reminder.vehicle_id);
+  const repeat = formData.get("repeat") === "yes";
+  if (repeat) {
+    const matches = await recordMatches(supabase, record);
+    if (
+      !matches ||
+      matches.length !== 1 ||
+      matches[0].id !== reminder.id ||
+      (reminder.interval_km && record.mileage == null)
+    )
+      redirectToRecords("/reminders", "changed");
+  }
+  revalidatePath("/" + (table === "expenses" ? "expenses" : "service") + "/" + record.id);
+  return finishReminder(
+    supabase,
+    reminder,
+    userId,
+    record.date,
+    record.mileage,
+    vehicle.current_mileage,
+    repeat,
+  );
+}
+
+async function finishReminder(
+  supabase: SupabaseServerClient,
+  reminder: Reminder,
+  userId: string,
+  doneDate: string,
+  doneMileage: number | null,
+  currentMileage: number,
+  createNext: boolean,
+) {
+  if (reminder.status === "done") redirectToRecords("/reminders", "changed");
   const nextReminder = createNext
-    ? buildNextReminder(reminder, userId, doneDate, doneMileage, vehicle.current_mileage)
+    ? buildNextReminder(reminder, userId, doneDate, doneMileage, currentMileage)
     : null;
-  if (nextReminder && !nextReminder.next_due_date && nextReminder.next_due_mileage == null) {
-    throw new Error("Pro zopakování připomínky nastavte interval dní, měsíců, let nebo kilometrů.");
-  }
+  if (nextReminder && !nextReminder.next_due_date && nextReminder.next_due_mileage == null)
+    redirectToRecords("/reminders", "changed");
 
-  const { error } = await supabase
+  // Claim the active row once, even when two tabs submit the same confirmation.
+  const { data: claimed, error } = await supabase
     .from("reminders")
-    .update({
-      last_done_date: doneDate,
-      last_done_mileage: doneMileage,
-      status: "done",
-    })
-    .eq("id", reminderId)
-    .eq("user_id", userId);
-
-  if (error) {
-    throw new Error(error.message);
-  }
+    .update({ last_done_date: doneDate, last_done_mileage: doneMileage, status: "done" })
+    .eq("id", reminder.id)
+    .eq("user_id", userId)
+    .eq("vehicle_id", reminder.vehicle_id)
+    .eq("status", reminder.status)
+    .select("id");
+  if (error || !claimed?.length) redirectToRecords("/reminders", "changed");
 
   if (nextReminder) {
     const { error: insertError } = await supabase.from("reminders").insert(nextReminder);
-
     if (insertError) {
-      throw new Error(insertError.message);
+      // A rejected insert must not silently retire the original reminder.
+      await supabase
+        .from("reminders")
+        .update({
+          status: reminder.status,
+          last_done_date: reminder.last_done_date ?? null,
+          last_done_mileage: reminder.last_done_mileage ?? null,
+        })
+        .eq("user_id", userId)
+        .eq("id", reminder.id)
+        .eq("status", "done");
+      revalidateReminderPaths(reminder.vehicle_id);
+      redirectToRecords("/reminders", "failed");
     }
   }
-
   revalidateReminderPaths(reminder.vehicle_id);
   if (nextReminder) deliverReminderPushNotificationsSoon({ userId, vehicleId: reminder.vehicle_id });
-  redirectToRecords("/reminders", "completed");
+  redirectToRecords("/reminders", nextReminder ? "renewed" : "completed");
 }
 
 async function requireAuthenticatedUser() {
@@ -250,16 +321,15 @@ function buildNextReminder(
   reminder: Reminder,
   userId: string,
   doneDate: string,
-  doneMileage: number,
+  doneMileage: number | null,
   currentMileage: number,
 ): Database["public"]["Tables"]["reminders"]["Insert"] {
-  const nextDueDate = calculateNextDueDate(doneDate, reminder);
-  const nextDueMileage = reminder.interval_km == null ? null : doneMileage + reminder.interval_km;
+  const {nextDate:nextDueDate,nextKm:nextDueMileage}=nextOccurrence(reminder,doneDate,doneMileage);
 
   return {
     user_id: userId,
     vehicle_id: reminder.vehicle_id,
-    type: reminder.type,
+    type: nextDueDate ? (nextDueMileage==null ? "date":"combined") : "mileage",
     title: reminder.title,
     category: reminder.category,
     due_date: nextDueDate,
@@ -283,14 +353,6 @@ function buildNextReminder(
     repeat_interval: reminder.repeat_interval,
     notes: reminder.notes,
   };
-}
-
-function calculateNextDueDate(doneDate: string, reminder: Reminder) {
-  const months = (reminder.interval_years ?? 0) * 12 + (reminder.interval_months ?? 0);
-  const days = reminder.interval_days ?? 0;
-  if (!months && !days) return null;
-  const time = addMonths(Date.parse(doneDate), months) + days * 86_400_000;
-  return new Date(time).toISOString().slice(0, 10);
 }
 
 function revalidateReminderPaths(vehicleId: string) {

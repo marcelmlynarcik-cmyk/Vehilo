@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, AlertTriangle } from "lucide-react";
 
 const messages = {
+  changed: "Připomínku nelze potvrdit. Zkontrolujte aktuální záznamy.",
+  failed: "Další připomínku se nepodařilo uložit. Zkontrolujte původní termín.",
+  renewed: "Připomínka splněna a další termín uložen.",
   saved: "Záznam byl uložen.",
   deleted: "Záznam byl odstraněn.",
   postponed: "Připomínka byla odložena.",
@@ -28,7 +31,7 @@ export function RecordNotice({ result }: { result: string }) {
 
   return (
     <div role="status" className="pointer-events-none fixed inset-x-0 top-[max(1rem,env(safe-area-inset-top))] z-[100] mx-auto flex w-fit items-center gap-2 rounded-xl border bg-background px-4 py-3 text-sm font-medium shadow-lg">
-      <CheckCircle2 className="size-5 text-emerald-500" aria-hidden="true" />
+      {action === "failed" || action === "changed" ? <AlertTriangle className="size-5 text-amber-400" /> : <CheckCircle2 className="size-5 text-emerald-500" aria-hidden="true" />}
       {messages[action as keyof typeof messages]}
     </div>
   );

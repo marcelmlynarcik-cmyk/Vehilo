@@ -1,5 +1,7 @@
 "use server";
 
+import { recordMatches } from "@/lib/record-matches";
+import { canComplete, pragueToday } from "@/lib/reminder-match";
 import { redirect, RedirectType } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { redirectToRecords } from "@/lib/record-redirect";
@@ -43,7 +45,9 @@ export async function createExpense(formData: FormData) {
   await updateVehicleMileageIfNeeded(supabase, userId, vehicleId, payload.mileage ?? null);
   revalidateExpensePaths(vehicleId);
   deliverReminderPushNotificationsSoon({ userId, vehicleId });
-  if (formData.get("add_reminder") === "yes") {
+  const requested = formData.get("add_reminder") === "yes";
+  const matches = requested ? [] : await recordMatches(supabase, payload);
+  if (requested || matches?.some(r => canComplete(payload, r, pragueToday()))) {
     redirect(`/expenses/${recordId}?add=reminder`, RedirectType.replace);
   }
   redirectToRecords("/expenses", "saved");
