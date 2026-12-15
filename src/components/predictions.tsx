@@ -217,10 +217,34 @@ export function PredictionDetails({ data }: { data: GarageData }) {
                 <strong>
                   {s.type} · návrh při {distance(s.target)}
                 </strong>
-                <p>
-                  Medián předchozích intervalů je {distance(s.interval)}
-                  {s.price && " · " + formatCurrency(s.price.cost, s.price.currency)}.
+                <p className={s.remaining > 0 ? "text-teal-300" : "text-amber-300"}>
+                  {s.remaining > 0
+                    ? "Zbývá " + distance(s.remaining)
+                    : s.remaining === 0
+                      ? "Odhadovaný nájezd dosažen"
+                      : "Odhad překročen o " + distance(-s.remaining)}
                 </p>
+                <p>
+                  Poslední výměna ·{" "}
+                  <Link className={accent} href={"/service/" + s.id}>
+                    {date(Date.parse(s.draft.lastDate))} při {distance(s.draft.lastMileage!)}
+                  </Link>
+                </p>
+                <p>
+                  Rozpoznané výměny · {s.count}
+                  <br />
+                  Průměrný interval · {distance(s.average)}
+                  <br />
+                  Interval pro návrh (medián) · {distance(s.interval)}
+                </p>
+                {s.price && (
+                  <p>
+                    Odhad ceny · {formatCurrency(s.price.cost, s.price.currency)}
+                    <span className="block text-muted-foreground">
+                      Medián cen celých servisních záznamů včetně dalších prací.
+                    </span>
+                  </p>
+                )}
                 <Dialog>
                   <DialogTrigger render={<Button />}>Přidat připomínku</DialogTrigger>
                   <DialogContent className="sm:max-w-4xl">

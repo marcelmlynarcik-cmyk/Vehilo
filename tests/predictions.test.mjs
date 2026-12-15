@@ -84,3 +84,24 @@ test("tire seasons roll forward independently and respect existing reminders", (
   const [later] = predictions({vehicles:[vehicle],expenses,serviceEntries:[],energyEntries:[],reminders:[]},new Date("2026-12-01"));
   assert.equal(later.seasons[0].time,Date.parse("2027-04-01"));
 });
+
+test("Czech and Slovak oil changes share history across word order, brands and grades", () => {
+  const oil = (days,km,description) => ({...row(days,km),service_type:"Olej a filtry",description,currency:"CZK",total_cost:"2806.00"});
+  const serviceEntries = [
+    oil(-90,10000,"Výměna filtrů a oleje"),
+    oil(-60,20000,"Výmena oleja a filtrov"),
+    oil(-30,30000,"Výmena motorového oleja Castrol 5W-30 + filter"),
+    oil(-10,49000,"Olej 0W20 + filtr"),
+    ...["Olejový filtr","Výmena olejového filtra","Výměna oleje DSG","Výmena oleja v prevodovke",
+      "Doplnenie oleja 5W30","Kontrola oleje","Výměna filtrů bez oleje"].map(description=>oil(-5,49500,description)),
+  ];
+  const [s] = forecast({serviceEntries,expenses:[row(0,50000)]}).suggestions;
+  assert.equal(s.count,4);
+  assert.equal(s.average,13000);
+  assert.equal(s.interval,10000);
+  assert.equal(s.remaining,9000);
+  assert.equal(s.price.cost,2806);
+  assert.equal(s.draft.lastMileage,49000);
+  assert.equal(forecast({serviceEntries,reminders:[{vehicle_id:"a",title:"Výměna oleje a filtru"}]}).suggestions.length,0);
+  assert.equal(forecast({serviceEntries,expenses:[row(0,60000)]}).suggestions[0].remaining,-1000);
+});

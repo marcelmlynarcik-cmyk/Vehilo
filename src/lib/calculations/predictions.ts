@@ -83,13 +83,35 @@ function normalize(text: string) {
   return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim().replace(/\s+/g, " ");
 }
 
-// Match the whole description so a bundled repair doesn't set a maintenance interval or price.
+const oilTask = "Výměna motorového oleje";
+
+function engineOil(text: string) {
+  // A standalone oil noun excludes "olejový filtr" on its own.
+  return (
+    /\bolej[ae]?\b/.test(text) &&
+    !/\b(prevod\w*|dsg|atf|automat\w*|diferencial\w*|haldex\w*|servo\w*|hydraul\w*|rozvodovk\w*)\b/.test(text)
+  );
+}
+
+function isOilChange(text: string) {
+  if (
+    !engineOil(text) ||
+    /\b(dopl\w*|dol[iye]\w*|unik\w*|bez vymeny|nevymenen\w*|kontrol[ay]|bez olej[ae]|nakup|planovana|odlozena)\b/.test(
+      text,
+    )
+  )
+    return false;
+  return (
+    /\b(vymena|vymenen[ayoe]?)\b/.test(text) ||
+    /\b\d{1,2}\s*w\s*-?\s*\d{2}\b/.test(text) ||
+    /\bolej\s*(?:a|\+|,)\s*(?:olejovy )?filtr[y]?\b/.test(text)
+  );
+}
+
 function maintenanceTask(row: ServiceEntry) {
   if (row.service_type === "Pneumatiky") return null;
   const text = normalize(row.description || row.service_type);
-  if (/^vymena (motoroveho olej[ae]|olej[ae] v motor[ue])$/.test(text)) return "Výměna motorového oleje";
-  if (/^vymena (motoroveho )?olej[ae] (a|[+]) (olejoveho )?filtr[ua]$/.test(text))
-    return "Výměna oleje a filtru";
+  if (isOilChange(text) && engineOil(normalize(row.service_type) + " " + text)) return oilTask;
   if (/^(vymena )?rozvod(ov|u|y)$/.test(text)) return "Výměna rozvodů";
   for (const kind of ["Palivový", "Vzduchový", "Kabinový"]) {
     const stem = normalize(kind).slice(0, -1);
@@ -103,7 +125,9 @@ function maintenanceTask(row: ServiceEntry) {
 function servicePrice(rows: ServiceEntry[]) {
   const currency = rows[0]?.currency;
   const cost = median(
-    rows.filter((row) => row.currency === currency && row.total_cost > 0).map((row) => row.total_cost),
+    rows
+      .filter((row) => row.currency === currency && row.total_cost > 0)
+      .map((row) => Number(row.total_cost)),
   );
   return cost && currency ? { cost, currency } : null;
 }
@@ -232,19 +256,27 @@ export function predictions(data: GarageData, now = new Date()) {
         if (
           rows.length < 3 ||
           draft.dueDate ||
-          active.some((r) => normalize(r.title) === normalize(type) || r.title === latest.service_type)
+          active.some(
+            (r) =>
+              normalize(r.title) === normalize(type) ||
+              (type === oilTask ? engineOil(normalize(r.title)) : r.title === latest.service_type),
+          )
         )
           return [];
         const gaps = rows.slice(1).map((row, i) => rows[i].mileage - row.mileage);
         if (gaps.some((gap, i) => gap <= 0 || rows[i].date === rows[i + 1].date)) return [];
         const interval = Math.round(median(gaps)!);
-        if (latest.mileage + interval <= mileage) return [];
+        const remaining = latest.mileage + interval - mileage;
+        if (remaining <= 0 && type !== oilTask) return [];
         return [
           {
             id: latest.id,
             draft,
             type,
             interval,
+            count: rows.length,
+            average: Math.round(gaps.reduce((sum, gap) => sum + gap, 0) / gaps.length),
+            remaining,
             target: latest.mileage + interval,
             price: servicePrice(rows),
           },
