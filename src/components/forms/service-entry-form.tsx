@@ -1,5 +1,6 @@
 "use client";
 
+import { oilAndFilters } from "@/lib/record-reminder";
 import { ReminderOption } from "./reminder-option";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -32,6 +33,7 @@ const sharedServiceTypes = [
 ];
 
 const combustionServiceTypes = [
+  oilAndFilters,
   "Olej a filtry",
   "Palivový filtr",
   "Vzduchový filtr",
@@ -78,6 +80,18 @@ export function ServiceEntryForm({ action, vehicles, defaultDate, entry }: Servi
   const availableServiceTypes = selectedVehicle ? serviceTypesForPowertrain(selectedVehicle.powertrain_type) : sharedServiceTypes;
   const selectedServiceType = entry?.service_type ?? availableServiceTypes[0] ?? "Ostatní servis";
 
+  const [serviceType, setServiceType] = useState(selectedServiceType);
+  const [description, setDescription] = useState(entry?.description ?? "");
+
+  function selectType(type: string) {
+    setServiceType(type);
+    setDescription(current => {
+      if (!current.trim() && type === oilAndFilters) return oilAndFilters;
+      if (serviceType === oilAndFilters && type !== oilAndFilters && current === oilAndFilters) return "";
+      return current;
+    });
+  }
+
   function handleLaborCostChange(nextLaborCost: string) {
     setLaborCost(nextLaborCost);
     updateTotalCost(nextLaborCost, partsCost, setTotalCost);
@@ -106,7 +120,13 @@ export function ServiceEntryForm({ action, vehicles, defaultDate, entry }: Servi
         <SelectWithLabel
           label="Vozidlo"
           value={vehicleId}
-          onValueChange={setVehicleId}
+          onValueChange={(id) => {
+            setVehicleId(id);
+            const next = vehicles.find(vehicle => vehicle.id === id);
+            if (next && !serviceTypesForPowertrain(next.powertrain_type).includes(serviceType)) {
+              selectType(entry?.service_type ?? sharedServiceTypes[0]);
+            }
+          }}
           items={vehicles.map((vehicle): [string, string] => [
             vehicle.id,
             `${vehicle.name} - ${vehicle.brand} ${vehicle.model}`,
@@ -126,7 +146,8 @@ export function ServiceEntryForm({ action, vehicles, defaultDate, entry }: Servi
           key={vehicleId}
           label="Typ servisu"
           name="service_type"
-          value={selectedServiceType}
+          value={serviceType}
+          onValueChange={selectType}
           items={availableServiceTypes.map((type): [string, string] => [type, type])}
           allowCustom
           customPlaceholder="Například geometrie, výměna zámku nebo servis tažného zařízení"
@@ -137,7 +158,8 @@ export function ServiceEntryForm({ action, vehicles, defaultDate, entry }: Servi
         <InputWithLabel
           label="Popis"
           name="description"
-          defaultValue={entry?.description}
+          value={description}
+          onChange={setDescription}
           placeholder="Například Výměna filtrů a oleje"
           required
         />

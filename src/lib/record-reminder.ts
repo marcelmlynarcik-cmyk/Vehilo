@@ -1,5 +1,7 @@
 import type { Expense, ServiceEntry } from "@/types/domain";
 
+export const oilAndFilters = "Výměna oleje a filtrů";
+
 type Source = Pick<Expense, "date" | "description" | "mileage" | "category">
   | Pick<ServiceEntry, "date" | "description" | "mileage" | "service_type">;
 
@@ -8,6 +10,7 @@ export function reminderDraft(record: Source) {
   const kind = service ? record.service_type : record.category;
   const inspection = /\bSTK\b|technická kontrola/i.test(kind + " " + record.description);
   const category = inspection ? "STK/MOT"
+    : kind === oilAndFilters ? "Olej a filtry"
     : ["Pojištění", "Pneumatiky", "Emise", "Brzdy", "Baterie", "Olej a filtry"].includes(kind)
       ? kind : service ? "Servis" : "Ostatní";
   let dueDate = "";

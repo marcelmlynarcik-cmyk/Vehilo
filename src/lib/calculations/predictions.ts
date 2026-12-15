@@ -1,7 +1,7 @@
 import type { EnergyEntry, GarageData, ServiceEntry, Vehicle } from "@/types/domain";
 import { calculateConsumptionSummaries } from "@/lib/calculations/energy";
 import { getMileageProgress } from "@/lib/calculations/reminders";
-import { reminderDraft } from "@/lib/record-reminder";
+import { oilAndFilters, reminderDraft } from "@/lib/record-reminder";
 
 const day = 86400000;
 const calendar = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Prague" });
@@ -109,6 +109,7 @@ function isOilChange(text: string) {
 }
 
 function maintenanceTask(row: ServiceEntry) {
+  if (row.service_type === oilAndFilters) return oilTask;
   if (row.service_type === "Pneumatiky") return null;
   const text = normalize(row.description || row.service_type);
   if (isOilChange(text) && engineOil(normalize(row.service_type) + " " + text)) return oilTask;

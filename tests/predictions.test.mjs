@@ -105,3 +105,13 @@ test("Czech and Slovak oil changes share history across word order, brands and g
   assert.equal(forecast({serviceEntries,reminders:[{vehicle_id:"a",title:"Výměna oleje a filtru"}]}).suggestions.length,0);
   assert.equal(forecast({serviceEntries,expenses:[row(0,60000)]}).suggestions[0].remaining,-1000);
 });
+
+test("explicit oil and filter service counts with a custom description and keeps its reminder category", () => {
+  const serviceEntries = [-60,-30,0].map((day,i)=>({
+    ...row(day,10000*(i+1)), service_type:"Výměna oleje a filtrů", description:"Castrol",
+  }));
+  const [s] = forecast({serviceEntries}).suggestions;
+  assert.equal(s.draft.category,"Olej a filtry");
+  assert.equal(s.target,40000);
+  assert.equal(forecast({serviceEntries,reminders:[{vehicle_id:"a",title:"Výměna oleje a filtrů"}]}).suggestions.length,0);
+});
