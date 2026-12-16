@@ -52,11 +52,15 @@ export type Report = {
   totals: Row | null;
   queries: Row[];
   pages: Row[];
+  updatedAt?: string;
+  previous?: { startDate: string; endDate: string; totals: Row | null };
+  daily?: { date: string; clicks: number; impressions: number }[];
+  inspections?: { url: string; verdict: string; reason: string; crawled: string | null }[];
 };
 
 export class SiteMissing extends Error {}
 
-export async function getReport(token: string): Promise<Report> {
+export async function getReport(token: string, urls: string[] = []): Promise<Report> {
   const api = "https://www.googleapis.com/webmasters/v3/sites";
   const headers = { Authorization: "Bearer " + token, "Content-Type": "application/json" };
   const sites = await google(api, { headers });
@@ -68,13 +72,41 @@ export async function getReport(token: string): Promise<Report> {
   const now = Date.now();
   const day = (offset: number) => new Date(now - offset * 86400000).toISOString().slice(0, 10);
   const period = { startDate: day(30), endDate: day(3) };
-  async function rows(dimensions: string[]): Promise<Row[]> {
+  const previous = { startDate: day(58), endDate: day(31) };
+  async function rows(dimensions: string[], range = period): Promise<Row[]> {
     const data = await google(api + "/" + encodeURIComponent(site!) + "/searchAnalytics/query", {
       method: "POST", headers,
-      body: JSON.stringify({ ...period, dimensions, type: "web", rowLimit: 5 }),
+      body: JSON.stringify({ ...range, dimensions, type: "web", rowLimit: 100 }),
     });
     return data.rows ?? [];
   }
-  const [total, queries, pages] = await Promise.all([rows([]), rows(["query"]), rows(["page"])]);
-  return { site, ...period, totals: total[0] ?? null, queries, pages };
+  const [total, queries, pages, prior, days] = await Promise.all([
+    rows([]), rows(["query"]), rows(["page"]), rows([], previous), rows(["date"]),
+  ]);
+  const daily = Array.from({ length: 28 }, (_, i) => {
+    const date = day(30 - i);
+    const row = days.find(item => item.keys?.[0] === date);
+    return { date, clicks: row?.clicks ?? 0, impressions: row?.impressions ?? 0 };
+  });
+
+  async function inspect(url: string) {
+    try {
+      const data = await google("https://searchconsole.googleapis.com/v1/urlInspection/index:inspect", {
+        method: "POST", headers,
+        body: JSON.stringify({ inspectionUrl: url, siteUrl: site, languageCode: "cs-CZ" }),
+      });
+      const index = data.inspectionResult?.indexStatusResult;
+      return {
+        url, verdict: String(index?.verdict ?? "UNKNOWN"),
+        reason: String(index?.coverageState ?? ""), crawled: index?.lastCrawlTime ? String(index.lastCrawlTime) : null,
+      };
+    } catch {
+      return { url, verdict: "UNKNOWN", reason: "Kontrola se nezdařila", crawled: null };
+    }
+  }
+  const inspections = await Promise.all(urls.map(inspect));
+  return {
+    site, ...period, totals: total[0] ?? null, queries, pages, daily, inspections,
+    previous: { ...previous, totals: prior[0] ?? null }, updatedAt: new Date().toISOString(),
+  };
 }

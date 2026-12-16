@@ -1,6 +1,11 @@
+import { ChartCard } from "@/components/charts/basic-charts";
 import { configured, type Report } from "@/lib/gsc";
 import { Button } from "@/components/ui/button";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
+
+function isStale(timestamp: string) {
+  return Date.now() - Date.parse(timestamp) > 36 * 3600000;
+}
 
 const messages = new Map([
   ["ok", "Přehled byl aktualizován."],
@@ -14,7 +19,13 @@ export async function SearchConsole({ id, status }: { id: string; status?: strin
   const db = getSupabaseAdminClient();
   const result = await db?.from("gsc_connections").select("report").eq("admin_id", id).maybeSingle();
   const report = result?.data?.report as Report | undefined;
-  const total = report?.totals;
+  const previous = report?.previous;
+  const inspections = report?.inspections ?? [];
+  const indexed = inspections.filter(item => item.verdict === "PASS").length;
+  const metrics = [
+    ["clicks", "Kliknutí"], ["impressions", "Zobrazení"],
+    ["ctr", "CTR"], ["position", "Průměrná pozice"],
+  ] as const;
   const format = (n: number) => n.toLocaleString("cs-CZ", { maximumFractionDigits: 2 });
   const date = (value: string) => new Date(value).toLocaleDateString("cs-CZ", { timeZone: "UTC" });
   return (
@@ -23,25 +34,64 @@ export async function SearchConsole({ id, status }: { id: string; status?: strin
       {status && <p role="status">{messages.get(status)}</p>}
       {report && <>
         <p>{report.site} · {date(report.startDate)} – {date(report.endDate)}</p>
-        {total ? (
-          <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            {Object.entries({
-              Kliknutí: format(total.clicks), Zobrazení: format(total.impressions),
-              CTR: format(total.ctr * 100) + " %", "Průměrná pozice": format(total.position),
-            }).map(([label, value]) => (
-              <div key={label} className="rounded-xl bg-white/5 p-3">
+        {report.updatedAt ? (
+          <p className="text-xs text-muted-foreground">
+            Aktualizováno {new Date(report.updatedAt).toLocaleString("cs-CZ", { timeZone: "Europe/Prague" })} (Praha)
+            {isStale(report.updatedAt) && (
+              <span className="block text-amber-300">Data jsou starší než 36 hodin. Zkuste aktualizaci nebo znovu propojte účet Google.</span>
+            )}
+          </p>
+        ) : <p>Pro grafy a kontrolu indexace zvolte Aktualizovat.</p>}
+        {previous && <p className="text-muted-foreground">Předchozí období · {date(previous.startDate)} – {date(previous.endDate)}</p>}
+        <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {metrics.map(([key, label]) => {
+            const value = (row: Report["totals"]) => !row ? "—" :
+              key === "ctr" ? format(row.ctr * 100) + " %" : format(row[key]);
+            return (
+              <div key={key} className="rounded-xl bg-white/5 p-3 [overflow-wrap:anywhere]">
                 <dt className="text-muted-foreground">{label}</dt>
-                <dd className="text-xl font-bold">{value}</dd>
+                <dd className="text-xl font-bold">{value(report.totals)}</dd>
+                {previous && <dd className="text-xs text-muted-foreground">Dříve {value(previous.totals)}</dd>}
+              </div>
+            );
+          })}
+        </dl>
+        {!report.totals && <p>Za toto období zatím Google nevrátil žádná data.</p>}
+        {report.daily && report.totals && (
+          <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+            {metrics.slice(0, 2).map(([key, label]) => (
+              <ChartCard key={key} title={label + " po dnech"} type="bar" valueLabel={label}
+                data={report.daily!.map(day => ({
+                  name: date(day.date).replace(/\d{4}$/, "").trim(),
+                  value: key === "clicks" ? day.clicks : day.impressions,
+                }))} />
+            ))}
+          </div>
+        )}
+        {inspections.length > 0 && (
+          <details>
+            <summary className="cursor-pointer py-3 font-semibold">Indexace · potvrzeno {indexed} z {inspections.length} stránek</summary>
+            {inspections.map(item => (
+              <div key={item.url} className="grid gap-1 border-t py-3 sm:grid-cols-2">
+                <a className="text-teal-300 underline [overflow-wrap:anywhere]" href={item.url}>
+                  {new URL(item.url).pathname === "/" ? "Úvod" : new URL(item.url).pathname}
+                </a>
+                <div>
+                  <strong>{item.verdict === "PASS" ? "Indexováno" :
+                    item.verdict === "FAIL" || item.verdict === "NEUTRAL" ? "Neindexováno" : "Neověřeno"}</strong>
+                  {item.reason && <p className="text-muted-foreground">{item.reason}</p>}
+                  {item.crawled && <p>Google stránku prošel {date(item.crawled)}</p>}
+                </div>
               </div>
             ))}
-          </dl>
-        ) : <p>Za toto období zatím Google nevrátil žádná data.</p>}
+          </details>
+        )}
         {[report.queries, report.pages].map((rows, i) => rows.length > 0 && (
           <details key={i}>
             <summary className="cursor-pointer py-2">{i ? "Stránky" : "Vyhledávací dotazy"} podle kliknutí</summary>
             {rows.map(row => (
-              <p key={row.keys?.[0]} className="flex justify-between gap-3 border-t py-2">
-                <span className="[overflow-wrap:anywhere]">{row.keys?.[0]}</span><strong>{format(row.clicks)}</strong>
+              <p key={row.keys?.[0]} className="grid gap-1 border-t py-2 sm:grid-cols-2">
+                <span className="[overflow-wrap:anywhere]">{row.keys?.[0]}</span><span>{format(row.clicks)} kliknutí · {format(row.impressions)} zobrazení · pozice {format(row.position)}</span>
               </p>
             ))}
           </details>
@@ -49,7 +99,7 @@ export async function SearchConsole({ id, status }: { id: string; status?: strin
       </>}
       {!configured || !db ? <p>Čeká na konfiguraci serveru.</p> : result?.error ?
         <p>Úložiště přehledu není dostupné.</p> :
-        <p className="text-muted-foreground">Pouze čtení pro Vehilo. Posledních 28 dní s třídenním odstupem. Data se obnoví na vyžádání.</p>}
+        <p className="text-muted-foreground">Pouze čtení pro Vehilo. Posledních 28 dní s třídenním odstupem. Aktualizace každý den kolem 10. hodiny UTC a na vyžádání.</p>}
       <form method="post" action="/api/admin/google/callback" className="flex flex-wrap gap-2">
         {report && configured && <Button type="submit" name="action" value="refresh">Aktualizovat</Button>}
         {configured && db && !result?.error && <Button type="submit" name="action" value="connect" variant="outline">

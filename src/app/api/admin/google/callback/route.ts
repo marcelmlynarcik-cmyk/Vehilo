@@ -1,3 +1,4 @@
+import { refreshReport, inspectionUrls } from "@/lib/gsc-refresh";
 import { createHash, randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdminState } from "@/lib/admin";
@@ -46,33 +47,22 @@ async function handle(request: NextRequest) {
       return response;
     }
 
-    let access: string;
-    let encrypted: string;
-    if (!post) {
-      const params = request.nextUrl.searchParams;
-      const state = params.get("state");
-      const pending = request.cookies.get(cookie)?.value;
-      if (!pending || !state) return finish("failed");
-      const verifier = unseal(pending, id + ":" + state);
-      const code = params.get("code");
-      if (!code) return finish("cancelled");
-      const grant = await exchange({ code, code_verifier: verifier, grant_type: "authorization_code", redirect_uri: callback });
-      if (!grant.refresh_token) return finish("failed");
-      encrypted = seal(grant.refresh_token, id);
-      access = grant.access_token;
-    } else if (action === "refresh") {
-      const { data } = await table.select("encrypted_token").eq("admin_id", id).single();
-      if (!data) return finish("failed");
-      encrypted = data.encrypted_token;
-      const grant = await exchange({ grant_type: "refresh_token", refresh_token: unseal(encrypted, id) });
-      access = grant.access_token;
-      if (grant.refresh_token) encrypted = seal(grant.refresh_token, id);
-    } else return new Response(null, { status: 400 });
-
-    const report = await getReport(access);
-    const result = post
-      ? await table.update({ encrypted_token: encrypted, report }).eq("admin_id", id).select("admin_id").single()
-      : await table.upsert({ admin_id: id, encrypted_token: encrypted, report });
+    if (post) {
+      if (action !== "refresh") return new Response(null, { status: 400 });
+      await refreshReport(db, id);
+      return finish("ok");
+    }
+    const params = request.nextUrl.searchParams;
+    const state = params.get("state");
+    const pending = request.cookies.get(cookie)?.value;
+    if (!pending || !state) return finish("failed");
+    const verifier = unseal(pending, id + ":" + state);
+    const code = params.get("code");
+    if (!code) return finish("cancelled");
+    const grant = await exchange({ code, code_verifier: verifier, grant_type: "authorization_code", redirect_uri: callback });
+    if (!grant.refresh_token) return finish("failed");
+    const report = await getReport(grant.access_token, inspectionUrls());
+    const result = await table.upsert({ admin_id: id, encrypted_token: seal(grant.refresh_token, id), report });
     return finish(result.error ? "failed" : "ok");
   } catch (error) {
     return finish(error instanceof SiteMissing ? "missing" : "failed");
