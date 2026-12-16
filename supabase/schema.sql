@@ -362,3 +362,13 @@ using (
   bucket_id in ('vehicle-photos', 'receipts', 'service-invoices', 'documents')
   and (storage.foldername(name))[1] = (select auth.uid())::text
 );
+
+-- Search Console. Only the server role can access the encrypted grant and report.
+create table if not exists public.gsc_connections (
+  admin_id uuid primary key references auth.users(id) on delete cascade,
+  encrypted_token text not null,
+  report jsonb not null
+);
+alter table public.gsc_connections enable row level security;
+revoke all on public.gsc_connections from public, anon, authenticated;
+grant select, insert, update, delete on public.gsc_connections to service_role;

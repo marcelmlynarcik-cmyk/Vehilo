@@ -24,6 +24,7 @@ export async function getCurrentAdminState() {
   if (!supabase) {
     return {
       configured: false,
+      userId: null,
       authenticated: false,
       isAdmin: false,
       email: null,
@@ -38,6 +39,7 @@ export async function getCurrentAdminState() {
 
   return {
     configured: true,
+    userId: user?.id ?? null,
     authenticated: Boolean(user),
     isAdmin: isAdminEmail(email),
     email,

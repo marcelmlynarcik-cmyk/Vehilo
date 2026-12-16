@@ -19,6 +19,12 @@ export type Json =
 export interface Database {
   public: {
     Tables: {
+      gsc_connections: {
+        Row: { admin_id: string; encrypted_token: string; report: Json };
+        Insert: { admin_id: string; encrypted_token: string; report: Json };
+        Update: { encrypted_token?: string; report?: Json };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;

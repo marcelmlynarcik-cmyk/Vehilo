@@ -1,3 +1,4 @@
+import { SearchConsole } from "./search-console";
 import {
   Activity,
   AlertTriangle,
@@ -35,7 +36,7 @@ const metricIcons = {
 
 const pushKeys = new Set(["devices", "accepted", "failed", "pending"]);
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ gsc?: string }> }) {
   const adminState = await requireAdmin();
   const overview = await loadAdminOverview();
 
@@ -99,6 +100,8 @@ export default async function AdminPage() {
           />
         </div>
       )}
+
+      {adminState.userId && <SearchConsole id={adminState.userId} status={(await searchParams).gsc} />}
 
       <details className="rounded-2xl border border-border p-4 text-sm">
         <summary className="cursor-pointer font-semibold">Technické údaje</summary>
