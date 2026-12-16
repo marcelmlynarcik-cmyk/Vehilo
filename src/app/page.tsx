@@ -1,3 +1,4 @@
+import { calculators } from "@/lib/calculators";
 import { publicMetadata } from "@/lib/public-metadata";
 import Image from "next/image";
 import Link from "next/link";
@@ -273,6 +274,18 @@ async function Landing({
               </article>
             );
           })}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 md:px-8">
+        <h2 className="text-3xl font-semibold tracking-tight">Kalkulačky zdarma bez registrace</h2>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {calculators.map(tool => (
+            <Link key={tool.slug} href={"/kalkulacky/" + tool.slug}
+              className="flex items-center justify-between gap-4 rounded-2xl bg-[#09161d] p-5 font-semibold text-white hover:bg-emerald-950">
+              {tool.title}<span aria-hidden="true" className="text-xl text-teal-300">↗</span>
+            </Link>
+          ))}
         </div>
       </section>
 

@@ -1,3 +1,5 @@
+import Image from "next/image";
+import { calculators } from "@/lib/calculators";
 import { publicMetadata } from "@/lib/public-metadata";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -77,12 +79,37 @@ export default async function SeoLandingPage({ params }: SeoLandingPageProps) {
         ))}
       </section>
 
+      <section className="mx-auto grid max-w-6xl items-center gap-8 px-4 pb-12 sm:px-6 md:grid-cols-[1fr_240px] md:px-8">
+        <div className="min-w-0">
+          <h2 className="text-2xl font-bold">{page.exampleTitle}</h2>
+          <p className="mt-3 leading-7">{page.example}</p>
+          {calculators.filter(tool => tool.topic === slug).map(tool => (
+            <Link key={tool.slug} href={"/kalkulacky/" + tool.slug}
+              className="mt-2 block py-3 font-semibold text-emerald-800 underline underline-offset-4">
+              {tool.title} →
+            </Link>
+          ))}
+          <h2 className="mb-3 mt-8 text-xl font-bold">Časté otázky</h2>
+          {page.questions.map(([question, answer]) => (
+            <details key={question} className="border-t border-black/15">
+              <summary className="cursor-pointer py-4 font-semibold">{question}</summary>
+              <p className="pb-4 leading-7">{answer}</p>
+            </details>
+          ))}
+        </div>
+        <figure className="mx-auto max-w-60">
+          <Image src={`/ukazky/${page.preview}.webp`} width={390} height={844}
+            className="rounded-3xl shadow-lg" alt={`Mobilní obrazovka Vehila – ${page.title}`} />
+          <figcaption className="mt-3 text-center text-xs text-slate-600">Vehilo s ukázkovými údaji</figcaption>
+        </figure>
+      </section>
+
       <section className="mx-auto w-full max-w-6xl px-4 pb-12 sm:px-6 md:px-8">
         <div className="rounded-2xl bg-[#101418] p-6 text-white sm:p-8">
-          <h2 className="text-2xl font-semibold">Vyzkoušet Vehilo</h2>
+          <h2 className="text-2xl font-semibold">Vyzkoušet Vehilo zdarma</h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-white/70">
-            Vehilo je webová PWA aplikace pro správu auta, nákladů, servisu, dokumentů a připomínek.
-            Funguje v prohlížeči a po přihlášení ukládá data pod vaším účtem.
+            Přihlaste se přes Google a přidejte první vozidlo.
+            Svou garáž pak otevřete na mobilu i počítači.
           </p>
           <Button asChild className="mt-5 bg-white text-[#101418] hover:bg-white/90">
             <Link href="/">Otevřít aplikaci</Link>

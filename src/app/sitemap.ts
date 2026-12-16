@@ -1,3 +1,4 @@
+import { calculators } from "@/lib/calculators";
 import type { MetadataRoute } from "next";
 import { seoPages } from "@/lib/seo-pages";
 import { publicSiteUrl } from "@/lib/site";
@@ -7,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   return [
     { url: homeUrl, changeFrequency: "weekly", priority: 1 },
+    ...calculators.map(({ slug }) => ({ url: `${publicSiteUrl}/kalkulacky/${slug}` })),
     ...seoPages.map((page) => ({
       url: `${publicSiteUrl}/${page.slug}`,
       changeFrequency: "monthly" as const,
