@@ -66,6 +66,11 @@ function setup(t, count = 1) {
     const table = db[url.pathname.split("/").pop()];
     const body = init.body && JSON.parse(init.body);
     if (init.method === "POST") {
+      if (table === db.smart_alert_events) {
+        const fresh = body.filter(b => !table.some(r => r.channel === b.channel && r.user_id === b.user_id && r.alert_key === b.alert_key));
+        table.push(...fresh);
+        return Response.json(fresh);
+      }
       if (table.some(row => row.notification_key === body.notification_key &&
           row.reminder_id === body.reminder_id && row.push_subscription_id === body.push_subscription_id)) {
         return Response.json({ code: "23505" }, { status: 409 });
@@ -87,7 +92,7 @@ function setup(t, count = 1) {
   });
   const send = t.mock.method(webpush, "sendNotification", async (subscription, payload) => {
     assert.ok(webpush.generateRequestDetails(subscription, payload).body.length);
-    assert.equal(JSON.parse(payload).url, "/reminders");
+    assert.equal(JSON.parse(payload).url, db.profiles[0].smart_push ? "/predictions" : "/reminders");
   });
   return { db, send };
 }
@@ -174,4 +179,27 @@ test("push uses the owner's Slovak preference without rewriting their reminder",
   const payload = JSON.parse(send.mock.calls[0].arguments[1]);
   assert.equal(payload.title, "Pripomienka sa blíži");
   assert.match(payload.body, /Auto: Přehled/);
+});
+
+test("smart digest requires opt-in and reserves each device once across concurrent daily jobs", async t => {
+  const { db, send } = setup(t, 0);
+  db.vehicles[0].status = "active";
+  db.smart_alert_events = [];
+  db.service_entries = [];
+  db.energy_entries = [];
+  const now = new Date(new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Prague" }).format(new Date()));
+  db.expenses = Array.from({ length: 7 }, (_, i) => ({
+    id: String(i), vehicle_id: "v", user_id: "u", currency: "CZK", category: "Servis", title: "Test",
+    date: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)).toISOString().slice(0,10),
+    amount: i ? 100 : 130,
+  }));
+  await run();
+  assert.equal(send.mock.callCount(), 0);
+  Object.assign(db.profiles[0], { smart_push: true, language: "sk" });
+  await Promise.all([run(), run()]);
+  assert.equal(send.mock.callCount(), 1);
+  assert.match(JSON.parse(send.mock.calls[0].arguments[1]).body, /Mesačné.*30 %/);
+  db.push_subscriptions.push({ ...db.push_subscriptions[0], id: "another" });
+  await run();
+  assert.equal(send.mock.callCount(), 2);
 });

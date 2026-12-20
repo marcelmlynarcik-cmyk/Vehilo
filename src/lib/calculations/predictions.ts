@@ -273,6 +273,7 @@ export function predictions(data: GarageData, now = new Date()) {
             (/prezut|prezuv/.test(normalize(r.title)) ? tirePrice : servicePrice(tasks.get(task) ?? []));
           return {
             id: r.id,
+            cycle: [date, r.next_due_mileage].join(":"),
             title: r.title,
             time: byMileage ? estimate : fixed,
             byMileage,
@@ -393,6 +394,6 @@ export function predictions(data: GarageData, now = new Date()) {
         service: serviceAlerts(active, deadlines, drive.conflict ? [] : suggestions, today),
         costs: costRise(data, vehicle.id, today),
       };
-      return { vehicle, drive, mileage, deadlines, suggestions, seasons, energy, plans, renewals, budget, alerts };
+      return { today, vehicle, drive, mileage, deadlines, suggestions, seasons, energy, plans, renewals, budget, alerts };
     });
 }

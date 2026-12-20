@@ -1,3 +1,4 @@
+import { deliverSmartAlerts } from "@/lib/push/smart-delivery";
 import { deliverReminderPushNotifications } from "@/lib/push/reminder-delivery";
 
 export async function GET(request: Request) {
@@ -10,10 +11,13 @@ export async function GET(request: Request) {
 
   const started = Date.now();
   const result = await deliverReminderPushNotifications().catch(() => null);
+  const smart = result && process.env.VAPID_PRIVATE_KEY && process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+    ? await deliverSmartAlerts().catch(() => ({ sent: 0, failed: 1 })) : null;
   const summary = {
+    smart,
     event: "reminder-push",
     durationMs: Date.now() - started,
-    ok: result?.ok ?? false,
+    ok: !!result?.ok && !smart?.failed,
     sent: result?.sent ?? null,
     skipped: result?.skipped ?? null,
     failed: result?.failed ?? null,
@@ -21,7 +25,7 @@ export async function GET(request: Request) {
   if (summary.ok) console.info(summary);
   else console.error(summary);
   if (!result) return Response.json({ ok: false }, { status: 500 });
-  const status = result.ok ? 200 : 500;
+  const status = summary.ok ? 200 : 500;
 
-  return Response.json(result, { status });
+  return Response.json({ ...result, smart, ok: summary.ok }, { status });
 }

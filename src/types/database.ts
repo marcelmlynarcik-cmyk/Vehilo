@@ -19,6 +19,12 @@ export type Json =
 export interface Database {
   public: {
     Tables: {
+      smart_alert_events: {
+        Row: { user_id: string; alert_key: string; channel: string; created_at: string };
+        Insert: { user_id: string; alert_key: string; channel: string };
+        Update: never;
+        Relationships: [];
+      };
       feedback: {
         Row: {
           id: string;
@@ -53,6 +59,8 @@ export interface Database {
           electric_consumption_format: string;
           language: string;
           theme: string;
+          smart_push?: boolean;
+          service_alert_limit?: number | null;
           default_reminder_notify_before_days: number;
           created_at: string;
           updated_at: string;

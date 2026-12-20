@@ -51,11 +51,20 @@ export async function updatePreferences(formData: FormData) {
     return { error: "Pro uložení nastavení ověřte přihlášení v nové kartě a zkuste to znovu." };
   }
 
+  const limit = formData.get("service_alert_limit");
+  const amount = limit ? Number(limit) : null;
+  if (amount !== null && (!Number.isInteger(amount) || amount < 1 || amount > 100000000)) {
+    return { error: "Zadejte kladnou částku do 100 000 000." };
+  }
   const nameValue = formData.get("name");
   const name = typeof nameValue === "string" && nameValue.trim() ? nameValue.trim() : null;
 
   const payload: Database["public"]["Tables"]["profiles"]["Insert"] = {
     id: user.id,
+    ...(formData.has("service_alert_limit") ? {
+      smart_push: formData.get("smart_push") === "on",
+      service_alert_limit: amount,
+    } : {}),
     email: user.email ?? null,
     name,
     currency: readAllowed(formData, "currency", allowedCurrencies, "CZK"),

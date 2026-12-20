@@ -1,3 +1,4 @@
+import { serviceLimit } from "@/lib/calculations/alert-messages";
 import { getTranslator } from "@/lib/i18n/server";
 import { InstallGuide } from "@/components/settings/install-guide";
 import { GarageExport } from "@/components/settings/garage-export";
@@ -20,6 +21,7 @@ export default async function SettingsPage() {
   const { data, error } = await loadGarageData();
   if (error) return <GarageRecovery page />;
   const profile = data.profile;
+  const sk = t.locale === "sk-SK";
   const displayName = profile?.name ?? t("Uživatel Vehilo");
   const email = profile?.email ?? "";
 
@@ -73,6 +75,16 @@ export default async function SettingsPage() {
           <CardContent className="space-y-4">
             <InstallGuide settings />
             <PushNotificationsCard vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
+            <fieldset className="space-y-3 rounded-2xl border border-white/10 p-4">
+              <label className="flex items-center gap-3 font-semibold">
+                <input type="checkbox" className="size-5 accent-teal-400" name="smart_push" defaultChecked={profile?.smart_push ?? false} />
+                {sk ? "Inteligentné upozornenia" : "Chytrá upozornění"}
+              </label>
+              <p className="text-sm text-muted-foreground">{sk
+                ? "Na zariadenia so zapnutými notifikáciami pošleme najviac jeden denný súhrn. Nárast spotreby o 15 % a nákladov o 30 % hlásime raz mesačne pre každé vozidlo, drahší servis raz na termín."
+                : "Na zařízení se zapnutými oznámeními pošleme nejvýše jeden denní souhrn. Nárůst spotřeby o 15 % a nákladů o 30 % hlásíme jednou měsíčně pro každé vozidlo, dražší servis jednou na termín."}</p>
+              <Field label={sk ? "Servis od sumy vo vybranej mene" : "Servis od částky ve vybrané měně"} name="service_alert_limit" type="number" placeholder={String(serviceLimit(profile))} defaultValue={String(profile?.service_alert_limit ?? "")} />
+            </fieldset>
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <Label htmlFor="default_reminder_notify_before_days">{t("Upozornit dní předem")}</Label>
@@ -170,18 +182,20 @@ function Field({
   name,
   placeholder,
   defaultValue,
+  type = "text",
   disabled = false,
 }: {
   label: string;
   name: string;
   placeholder: string;
   defaultValue: string;
+  type?: string;
   disabled?: boolean;
 }) {
   return (
     <div className="space-y-2">
       <Label htmlFor={name}>{label}</Label>
-      <Input id={name} name={name} placeholder={placeholder} defaultValue={defaultValue} disabled={disabled} />
+      <Input type={type} min={type === "number" ? 1 : undefined} max={type === "number" ? 100000000 : undefined} id={name} name={name} placeholder={placeholder} defaultValue={defaultValue} disabled={disabled} />
     </div>
   );
 }

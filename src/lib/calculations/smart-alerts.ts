@@ -38,7 +38,8 @@ export function costRise(data: GarageData, id: string, today: number) {
   }
   data.expenses.forEach(r => add(r, r.amount));
   data.serviceEntries.forEach(r => add(r, r.total_cost));
-  data.energyEntries.forEach(r => add(r, r.total_price));
+  const vehicleCurrency = data.vehicles.find(v => v.id === id)?.currency;
+  data.energyEntries.forEach(r => add({ ...r, currency: vehicleCurrency }, r.total_price));
   const history = totals.slice(1);
   if (incompatible || history.some(value => value <= 0)) return null;
   const average = history.reduce((a, b) => a + b, 0) / 6;

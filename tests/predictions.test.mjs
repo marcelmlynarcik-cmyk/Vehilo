@@ -204,3 +204,18 @@ test("duplicate reminder checks normalize title spacing while respecting changed
   assert.ok(!sameReminder(a,{...a,next_due_mileage:50000}));
   assert.ok(!sameReminder(a,{...a,next_due_date:"2026-04-04"}));
 });
+
+test("expensive service messages respect currency, threshold, overdue dates and renewal cycles", async () => {
+  const { smartMessages } = await import("../src/lib/calculations/alert-messages.ts");
+  const f = forecast({});
+  const due = { id: "r", cycle: "first", time: f.today, price: { cost: 200, currency: "EUR" } };
+  f.deadlines = f.alerts.service = [due];
+  const messages = (profile = {}) => smartMessages(f, { currency: "EUR", ...profile });
+  assert.equal(messages({ currency: "CZK", service_alert_limit: 1 }).length, 0);
+  assert.equal(messages({ service_alert_limit: 201 }).length, 0);
+  const first = messages()[0].key;
+  due.cycle = "second";
+  assert.notEqual(messages()[0].key, first);
+  due.time--;
+  assert.equal(messages().length, 0);
+});

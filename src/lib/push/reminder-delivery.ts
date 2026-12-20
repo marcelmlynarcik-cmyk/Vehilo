@@ -292,13 +292,13 @@ async function reserveNotification(
   return retry.data;
 }
 
-async function sendReminderNotification(notification: ReminderNotification, subscription: PushSubscriptionRow) {
+export async function sendReminderNotification(notification: Pick<ReminderNotification, "title" | "body">, subscription: PushSubscriptionRow, url = "/reminders") {
   try {
     await webpush.sendNotification(toWebPushSubscription(subscription.subscription), JSON.stringify({
       title: notification.title,
       body: notification.body,
-      url: "/reminders",
-    }));
+      url,
+    }), { timeout: 6000 });
 
     return { ok: true, error: null, expired: false };
   } catch (error) {

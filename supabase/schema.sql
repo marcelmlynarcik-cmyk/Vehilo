@@ -391,3 +391,19 @@ alter table public.feedback enable row level security;
 revoke all on public.feedback from public, anon, authenticated;
 grant select, insert on public.feedback to service_role;
 grant update (status) on public.feedback to service_role;
+
+-- Smart notifications are separate from routine reminder permissions.
+alter table public.profiles add column if not exists smart_push boolean not null default false;
+alter table public.profiles add column if not exists service_alert_limit integer
+  check (service_alert_limit between 1 and 100000000);
+
+create table if not exists public.smart_alert_events (
+  user_id uuid not null references auth.users(id) on delete cascade,
+  alert_key text not null check (char_length(alert_key) between 1 and 240),
+  channel text not null,
+  created_at timestamptz not null default now(),
+  primary key(user_id, channel, alert_key)
+);
+alter table public.smart_alert_events enable row level security;
+revoke all on public.smart_alert_events from public, anon, authenticated;
+grant select, insert, delete on public.smart_alert_events to service_role;
