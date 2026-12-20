@@ -1,3 +1,4 @@
+import { GarageRecovery } from "@/components/app-shell/garage-recovery";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
@@ -17,6 +18,8 @@ export default async function ProtectedAppLayout({
   children: ReactNode;
 }) {
   const garage = await loadGarageData();
+
+  if (garage.authUnavailable) return <GarageRecovery page />;
 
   if (garage.configured && !garage.authenticated) {
     redirect("/");

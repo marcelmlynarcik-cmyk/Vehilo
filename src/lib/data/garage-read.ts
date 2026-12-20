@@ -1,5 +1,5 @@
-// Only use for idempotent reads. Each attempt gets its own timeout.
-export async function garageRead<T extends { status: number }>(
+// Only use for idempotent operations. Each attempt gets its own timeout.
+export async function retryTransient<T extends { status: number }>(
   read: (signal: AbortSignal) => PromiseLike<T>,
 ): Promise<T> {
   const attempt = () => read(AbortSignal.timeout(8000));
@@ -8,3 +8,5 @@ export async function garageRead<T extends { status: number }>(
   await new Promise(resolve => setTimeout(resolve, 350));
   return attempt();
 }
+
+export const garageRead = retryTransient;

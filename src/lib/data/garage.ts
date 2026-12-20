@@ -17,6 +17,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server";
 export interface GarageLoadResult {
   configured: boolean;
   authenticated: boolean;
+  authUnavailable?: boolean;
   isAdmin?: boolean;
   data: GarageData;
   error?: string;
@@ -62,6 +63,7 @@ export const loadGarageData = cache(async (): Promise<GarageLoadResult> => {
       configured: true,
       authenticated: false,
       data: emptyGarageData,
+      authUnavailable: userError.name === "AuthRetryableFetchError" || (userError.status ?? 0) >= 500,
       error: userError.message,
     };
   }

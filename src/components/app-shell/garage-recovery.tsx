@@ -2,32 +2,51 @@
 
 import { RefreshCw } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 
-export function GarageRecovery({ dashboard = false }: { dashboard?: boolean }) {
+const delays = [1000, 3000, 8000];
+
+export function GarageRecovery({ dashboard = false, page = false }: { dashboard?: boolean; page?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  // Dashboard also handles failed client navigations where the layout is reused.
-  const visible = dashboard || pathname !== "/dashboard";
+  const [attempt, setAttempt] = useState(0);
+  // These pages also handle failures on soft navigations that reuse the layout.
+  const visible = dashboard || page || (pathname !== "/dashboard" && pathname !== "/settings");
+  const automatic = visible && (dashboard || page);
+  const retrying = pending || (automatic && attempt < delays.length);
 
   useEffect(() => {
-    if (!visible) return;
-    const recover = () => startTransition(() => router.refresh());
+    if (!visible || pending) return;
+    const recover = () => {
+      if (document.hidden) return;
+      if (!navigator.onLine) {
+        setAttempt(delays.length);
+        return;
+      }
+      setAttempt(n => n + 1);
+      startTransition(() => router.refresh());
+    };
+    const timer = automatic && attempt < delays.length ? window.setTimeout(recover, delays[attempt]) : undefined;
     window.addEventListener("online", recover);
-    return () => window.removeEventListener("online", recover);
-  }, [router, visible]);
+    if (automatic) document.addEventListener("visibilitychange", recover);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("online", recover);
+      document.removeEventListener("visibilitychange", recover);
+    };
+  }, [router, visible, automatic, attempt, pending]);
 
   if (!visible) return null;
   return (
-    <section className="space-y-4 rounded-3xl border border-border bg-card p-5" aria-busy={pending}>
+    <section className="space-y-4 rounded-3xl border border-border bg-card p-5" aria-busy={retrying}>
       {dashboard && <h1 className="text-2xl font-bold">Přehled garáže</h1>}
       <p role="status" className="text-sm text-muted-foreground">
-        {pending ? "Načítáme garáž…" : "Nepodařilo se načíst všechna data garáže. Zkontrolujte připojení a zkuste to znovu."}
+        {retrying ? "Obnovujeme spojení s garáží…" : "Nepodařilo se načíst všechna data garáže. Zkontrolujte připojení a zkuste to znovu."}
       </p>
       <Button disabled={pending} onClick={() => startTransition(() => router.refresh())}>
-        <RefreshCw aria-hidden="true" className={pending ? "animate-spin" : ""} />
+        <RefreshCw aria-hidden="true" className={retrying ? "animate-spin" : ""} />
         {pending ? "Načítám…" : "Načíst znovu"}
       </Button>
     </section>

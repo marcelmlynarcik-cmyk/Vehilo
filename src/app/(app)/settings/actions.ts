@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { retryTransient } from "@/lib/data/garage-read";
 import { revalidatePath } from "next/cache";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
@@ -39,7 +39,7 @@ export async function updatePreferences(formData: FormData) {
   const supabase = await getSupabaseServerClient();
 
   if (!supabase) {
-    throw new Error("Supabase není nakonfigurovaný.");
+    return { error: "Uložení nastavení není dostupné." };
   }
 
   const {
@@ -48,7 +48,7 @@ export async function updatePreferences(formData: FormData) {
   } = await supabase.auth.getUser();
 
   if (userError || !user) {
-    throw new Error("Pro uložení nastavení je potřeba přihlášení.");
+    return { error: "Pro uložení nastavení ověřte přihlášení v nové kartě a zkuste to znovu." };
   }
 
   const nameValue = formData.get("name");
@@ -74,10 +74,12 @@ export async function updatePreferences(formData: FormData) {
     default_reminder_notify_before_days: readNonNegativeInteger(formData, "default_reminder_notify_before_days", 14),
   };
 
-  const { error } = await supabase.from("profiles").upsert(payload, { onConflict: "id" });
-
-  if (error) {
-    throw new Error(error.message);
+  // Replaying the same snapshot targets the same authenticated profile, even after a lost response.
+  const result = await retryTransient(signal => supabase.from("profiles")
+    .upsert(payload, { onConflict: "id" }).select("id").abortSignal(signal).single().retry(false));
+  if (result.error || result.data?.id !== user.id) {
+    console.warn("Profile save failed", { status: result.status, code: result.error?.code });
+    return { error: "Nepodařilo se potvrdit uložení nastavení. Zkuste to znovu." };
   }
 
   revalidatePath("/settings");
@@ -87,5 +89,5 @@ export async function updatePreferences(formData: FormData) {
   revalidatePath("/expenses");
   revalidatePath("/fuel-energy");
   revalidatePath("/service");
-  redirect(`/settings?result=preferences-${crypto.randomUUID()}`);
+  return { error: "" };
 }
