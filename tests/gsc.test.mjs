@@ -10,7 +10,7 @@ const hooks = registerHooks({
     return next(name, context);
   },
 });
-const { seal, unseal, getReport, SiteMissing } = await import("../src/lib/gsc.ts");
+const { seal, unseal, getReport, SiteMissing, serviceReport } = await import("../src/lib/gsc.ts");
 hooks.deregister();
 
 test("encrypted grants are bound to one admin and pending OAuth state", () => {
@@ -68,4 +68,35 @@ test("failed analytics requests reject the refresh instead of generating empty t
   t.mock.method(globalThis, "fetch", async (_, init) => init.body ?
     new Response(null, { status: 403 }) : Response.json({ siteEntry: [{ siteUrl: "sc-domain:vehilo.eu" }] }));
   await assert.rejects(getReport("fake"), /Google request failed/);
+});
+
+test("production federation uses short-lived read-only credentials for Search Console", async t => {
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url.startsWith("https://sts.googleapis.com/")) {
+      assert.equal(init.body.get("subject_token"), "fake-vercel");
+      assert.match(init.body.get("audience"), /vehilo-vercel\/providers\/vercel$/);
+      return Response.json({ access_token: "fake-sts" });
+    }
+    if (url.startsWith("https://iamcredentials.googleapis.com/")) {
+      assert.equal(init.headers.Authorization, "Bearer fake-sts");
+      assert.deepEqual(JSON.parse(init.body), {
+        scope: ["https://www.googleapis.com/auth/webmasters.readonly"], lifetime: "600s",
+      });
+      return Response.json({ accessToken: "fake-read" });
+    }
+    assert.equal(init.headers.Authorization, "Bearer fake-read");
+    if (url.includes("urlInspection")) return Response.json({ inspectionResult: { indexStatusResult: { verdict: "NEUTRAL" } } });
+    return Response.json(init.body ? {} : { siteEntry: [{ siteUrl: "sc-domain:vehilo.eu" }] });
+  });
+  const result = await serviceReport(async () => "fake-vercel", ["https://www.vehilo.eu/"]);
+  assert.equal(result.source, "service");
+  assert.equal(result.inspections[0].verdict, "NEUTRAL");
+  assert.ok(!JSON.stringify(result).includes("fake-"));
+});
+
+test("federation errors identify the failed stage without exposing credentials", async t => {
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 403 }));
+  await assert.rejects(serviceReport(async () => "fake", []), { stage: "sts" });
+  await assert.rejects(serviceReport(async () => { throw new Error("private"); }, []),
+    { stage: "oidc", message: "Search Console federation failed" });
 });

@@ -46,6 +46,8 @@ export async function exchange(fields: Record<string, string>) {
 
 type Row = { keys?: string[]; clicks: number; impressions: number; ctr: number; position: number };
 export type Report = {
+  source?: "service" | "oauth";
+  fallbackStage?: string;
   site: string;
   startDate: string;
   endDate: string;
@@ -109,4 +111,56 @@ export async function getReport(token: string, urls: string[] = []): Promise<Rep
     site, ...period, totals: total[0] ?? null, queries, pages, daily, inspections,
     previous: { ...previous, totals: prior[0] ?? null }, updatedAt: new Date().toISOString(),
   };
+}
+
+export const federationEnabled = process.env.VERCEL_ENV === "production";
+const provider = "//iam.googleapis.com/projects/265852262160/locations/global/workloadIdentityPools/vehilo-vercel/providers/vercel";
+const account = "vehiloseo@vehilo.iam.gserviceaccount.com";
+
+export class FederationError extends Error {
+  readonly stage: string;
+  constructor(stage: string) {
+    super("Search Console federation failed");
+    this.stage = stage;
+  }
+}
+
+export async function serviceReport(identity: () => Promise<string>, urls: string[]): Promise<Report> {
+  let stage = "oidc";
+  try {
+    const subjectToken = await identity();
+    if (!subjectToken) throw new FederationError(stage);
+    stage = "sts";
+    const federated = await google("https://sts.googleapis.com/v1/token", {
+      method: "POST",
+      body: new URLSearchParams({
+        audience: provider,
+        grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
+        requested_token_type: "urn:ietf:params:oauth:token-type:access_token",
+        subject_token_type: "urn:ietf:params:oauth:token-type:jwt",
+        subject_token: subjectToken,
+        scope: "https://www.googleapis.com/auth/cloud-platform",
+      }),
+    });
+    if (!federated.access_token) throw new FederationError(stage);
+    stage = "iam";
+    const grant = await google(
+      `https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${account}:generateAccessToken`,
+      {
+        method: "POST",
+        headers: { Authorization: "Bearer " + federated.access_token, "Content-Type": "application/json" },
+        body: JSON.stringify({ scope: [scope], lifetime: "600s" }),
+      },
+    );
+    if (!grant.accessToken) throw new FederationError(stage);
+    stage = "search";
+    const report = await getReport(grant.accessToken, urls);
+    stage = "inspection";
+    if (urls.length && report.inspections?.every(item => item.verdict === "UNKNOWN")) {
+      throw new FederationError(stage);
+    }
+    return { ...report, source: "service" };
+  } catch {
+    throw new FederationError(stage);
+  }
 }

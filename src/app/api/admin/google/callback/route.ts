@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdminState } from "@/lib/admin";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { publicSiteUrl } from "@/lib/site";
-import { callback, clientId, configured, exchange, getReport, scope, seal, SiteMissing, unseal } from "@/lib/gsc";
+import { callback, clientId, configured, FederationError, federationEnabled, exchange, getReport, scope, seal, SiteMissing, unseal } from "@/lib/gsc";
 
 const cookie = "vehilo-gsc";
 const options = { httpOnly: true, secure: callback.startsWith("https:"), sameSite: "lax" as const, path: new URL(callback).pathname };
@@ -32,6 +32,10 @@ async function handle(request: NextRequest) {
       const { error } = await table.delete().eq("admin_id", id);
       return finish(error ? "failed" : "removed");
     }
+    if (action === "refresh" || (action === "service" && federationEnabled)) {
+      await refreshReport(db, id, action === "service");
+      return finish("ok");
+    }
     if (!configured) return finish("failed");
     if (action === "connect") {
       const state = randomBytes(32).toString("base64url");
@@ -47,11 +51,7 @@ async function handle(request: NextRequest) {
       return response;
     }
 
-    if (post) {
-      if (action !== "refresh") return new Response(null, { status: 400 });
-      await refreshReport(db, id);
-      return finish("ok");
-    }
+    if (post) return new Response(null, { status: 400 });
     const params = request.nextUrl.searchParams;
     const state = params.get("state");
     const pending = request.cookies.get(cookie)?.value;
@@ -65,6 +65,7 @@ async function handle(request: NextRequest) {
     const result = await table.upsert({ admin_id: id, encrypted_token: seal(grant.refresh_token, id), report });
     return finish(result.error ? "failed" : "ok");
   } catch (error) {
+    if (error instanceof FederationError) return finish(error.stage);
     return finish(error instanceof SiteMissing ? "missing" : "failed");
   }
 }

@@ -1,5 +1,5 @@
 import { ChartCard } from "@/components/charts/basic-charts";
-import { configured, type Report } from "@/lib/gsc";
+import { configured, federationEnabled, type Report } from "@/lib/gsc";
 import { Button } from "@/components/ui/button";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -8,6 +8,11 @@ function isStale(timestamp: string) {
 }
 
 const messages = new Map([
+  ["oidc", "Vercel neposkytl identitu nasazení."],
+  ["sts", "Google nepřijal identitu Vercelu. Zkontrolujte poskytovatele, audience a podmínky."],
+  ["iam", "Zkontrolujte zapnutí IAM Service Account Credentials API a roli Workload Identity User u účtu vehiloseo."],
+  ["search", "Servisní účet nedokázal načíst statistiky Vehila ze Search Console."],
+  ["inspection", "Servisní účet nedokázal ověřit indexaci URL. Zkontrolujte jeho oprávnění v Search Console."],
   ["ok", "Přehled byl aktualizován."],
   ["removed", "Přístupové údaje a přehled byly z Vehila odstraněny. Oprávnění můžete odebrat i v účtu Google."],
   ["failed", "Aktualizace se nezdařila. Zkontrolujte konfiguraci a zkuste účet znovu propojit."],
@@ -33,6 +38,10 @@ export async function SearchConsole({ id, status }: { id: string; status?: strin
       <h2 className="text-lg font-bold">Google Search Console</h2>
       {status && <p role="status">{messages.get(status)}</p>}
       {report && <>
+        <p className="font-semibold text-teal-300">
+          Poslední načtení · {report.source === "service" ? "Servisní účet Vercel → Google" : "Google OAuth"}
+        </p>
+        {report.fallbackStage && <p className="text-amber-300">Použito záložní připojení. {messages.get(report.fallbackStage)}</p>}
         <p>{report.site} · {date(report.startDate)} – {date(report.endDate)}</p>
         {report.updatedAt ? (
           <p className="text-xs text-muted-foreground">
@@ -97,11 +106,14 @@ export async function SearchConsole({ id, status }: { id: string; status?: strin
           </details>
         ))}
       </>}
-      {!configured || !db ? <p>Čeká na konfiguraci serveru.</p> : result?.error ?
+      {(!configured && !federationEnabled) || !db ? <p>Čeká na konfiguraci serveru.</p> : result?.error ?
         <p>Úložiště přehledu není dostupné.</p> :
         <p className="text-muted-foreground">Pouze čtení pro Vehilo. Posledních 28 dní s třídenním odstupem. Aktualizace každý den kolem 10. hodiny UTC a na vyžádání.</p>}
       <form method="post" action="/api/admin/google/callback" className="flex flex-wrap gap-2">
-        {report && configured && <Button type="submit" name="action" value="refresh">Aktualizovat</Button>}
+        {federationEnabled && db && !result?.error && report?.source !== "service" && (
+          <Button type="submit" name="action" value="service">Ověřit servisní účet</Button>
+        )}
+        {report && (configured || federationEnabled) && <Button type="submit" name="action" value="refresh">Aktualizovat</Button>}
         {configured && db && !result?.error && <Button type="submit" name="action" value="connect" variant="outline">
           {report ? "Znovu propojit" : "Propojit s Googlem"}
         </Button>}
