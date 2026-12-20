@@ -1,3 +1,4 @@
+import { GarageRecovery } from "./garage-recovery";
 import { AlertTriangle, WifiOff } from "lucide-react";
 import type { ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -29,7 +30,7 @@ export function AppShell({ children, configured, authenticated, profile, isAdmin
           <div className="mx-auto max-w-[1600px] space-y-5">
             {!configured ? <SetupAlert /> : null}
             {configured && !authenticated ? <AuthAlert /> : null}
-            {error ? <ErrorAlert message={error} /> : null}
+            {error ? <GarageRecovery /> : null}
             {children}
           </div>
         </main>
@@ -59,16 +60,6 @@ function AuthAlert() {
       <AlertDescription>
         Rozhraní je připravené na skutečné záznamy. Po nastavení Supabase Auth budou stránky načítat data patřící přihlášenému uživateli.
       </AlertDescription>
-    </Alert>
-  );
-}
-
-function ErrorAlert({ message }: { message: string }) {
-  return (
-    <Alert variant="destructive">
-      <AlertTriangle className="size-4" aria-hidden="true" />
-      <AlertTitle>Problém s načítáním dat</AlertTitle>
-      <AlertDescription>{message}</AlertDescription>
     </Alert>
   );
 }

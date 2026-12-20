@@ -1,3 +1,4 @@
+import { GarageRecovery } from "@/components/app-shell/garage-recovery";
 import Link from "next/link";
 import { ArrowUpRight, Car, Plus, Bell, FileText } from "lucide-react";
 import { GarageSwitcher } from "@/components/app-shell/garage-switcher";
@@ -21,6 +22,7 @@ export default async function DashboardPage({
   searchParams: Promise<{ vehicle?: string }>;
 }) {
   const { data: garage, error } = await loadGarageData();
+  if (error) return <GarageRecovery dashboard />;
   const id = (await searchParams).vehicle;
   const data = garageView(garage, id);
   const selected = garage.vehicles.find((v) => v.id === id);
@@ -45,7 +47,6 @@ export default async function DashboardPage({
           v.id.slice(-4)
         : v.name,
   }));
-  if (error) return <h1 className="text-2xl font-bold">Přehled garáže</h1>;
   return (
     <div className="space-y-5">
       <section

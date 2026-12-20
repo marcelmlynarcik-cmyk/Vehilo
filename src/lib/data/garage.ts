@@ -1,3 +1,6 @@
+import { cache } from "react";
+import { isAdminEmail } from "@/lib/admin";
+import { garageRead } from "@/lib/data/garage-read";
 import type {
   EnergyEntry,
   Expense,
@@ -14,6 +17,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server";
 export interface GarageLoadResult {
   configured: boolean;
   authenticated: boolean;
+  isAdmin?: boolean;
   data: GarageData;
   error?: string;
 }
@@ -28,7 +32,8 @@ const emptyGarageData: GarageData = {
   documents: [],
 };
 
-export async function loadGarageData(): Promise<GarageLoadResult> {
+// Share one snapshot across the layout and page within this server render only.
+export const loadGarageData = cache(async (): Promise<GarageLoadResult> => {
   if (!hasSupabaseConfig()) {
     return {
       configured: false,
@@ -78,27 +83,26 @@ export async function loadGarageData(): Promise<GarageLoadResult> {
     remindersResult,
     documentsResult,
   ] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-    supabase.from("vehicles").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
-    supabase.from("expenses").select("*").eq("user_id", user.id).order("date", { ascending: false }),
-    supabase.from("energy_entries").select("*").eq("user_id", user.id).order("date", { ascending: false }),
-    supabase.from("service_entries").select("*").eq("user_id", user.id).order("date", { ascending: false }),
-    supabase.from("reminders").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
-    supabase.from("documents").select("*").eq("user_id", user.id).order("created_at", { ascending: false }),
+    garageRead(signal => supabase.from("profiles").select("*").eq("id", user.id).abortSignal(signal).maybeSingle().retry(false)),
+    garageRead(signal => supabase.from("vehicles").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).abortSignal(signal).retry(false)),
+    garageRead(signal => supabase.from("expenses").select("*").eq("user_id", user.id).order("date", { ascending: false }).abortSignal(signal).retry(false)),
+    garageRead(signal => supabase.from("energy_entries").select("*").eq("user_id", user.id).order("date", { ascending: false }).abortSignal(signal).retry(false)),
+    garageRead(signal => supabase.from("service_entries").select("*").eq("user_id", user.id).order("date", { ascending: false }).abortSignal(signal).retry(false)),
+    garageRead(signal => supabase.from("reminders").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).abortSignal(signal).retry(false)),
+    garageRead(signal => supabase.from("documents").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).abortSignal(signal).retry(false)),
   ]);
 
-  const error =
-    profileResult.error?.message ??
-    vehiclesResult.error?.message ??
-    expensesResult.error?.message ??
-    energyResult.error?.message ??
-    serviceResult.error?.message ??
-    remindersResult.error?.message ??
-    documentsResult.error?.message;
+  const failed = Object.entries({
+    profileResult, vehiclesResult, expensesResult, energyResult, serviceResult, remindersResult, documentsResult,
+  }).find(([, result]) => result.error);
+  if (failed) {
+    console.warn("Garage read failed", { source: failed[0], status: failed[1].status, code: failed[1].error?.code });
+  }
 
   return {
     configured: true,
     authenticated: true,
+    isAdmin: isAdminEmail(user.email),
     data: {
       profile: (profileResult.data ?? null) as Profile | null,
       vehicles: (vehiclesResult.data ?? []) as Vehicle[],
@@ -108,6 +112,6 @@ export async function loadGarageData(): Promise<GarageLoadResult> {
       reminders: (remindersResult.data ?? []) as Reminder[],
       documents: (documentsResult.data ?? []) as VehicleDocument[],
     },
-    error,
+    error: failed ? "Data garáže se nepodařilo načíst." : undefined,
   };
-}
+});
