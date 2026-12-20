@@ -1,5 +1,6 @@
 "use server";
 
+import { sameReminder } from "@/lib/reminder-duplicate";
 import { canComplete, completionPreview, nextOccurrence, pragueToday } from "@/lib/reminder-match";
 import { recordMatches } from "@/lib/record-matches";
 import { revalidatePath } from "next/cache";
@@ -12,6 +13,20 @@ import type { Reminder } from "@/types/domain";
 
 type SupabaseServerClient = NonNullable<Awaited<ReturnType<typeof getSupabaseServerClient>>>;
 
+async function checkDuplicate(
+  client: SupabaseServerClient,
+  payload: Database["public"]["Tables"]["reminders"]["Insert"],
+  editing?: string,
+) {
+  const { data, error } = await client.from("reminders")
+    .select("id,title,next_due_date,due_date,next_due_mileage")
+    .eq("user_id", payload.user_id).eq("vehicle_id", payload.vehicle_id).neq("status", "done");
+  if (error) throw new Error("Nepodařilo se ověřit stávající připomínky. Zkuste to znovu.");
+  if (data.some(row => row.id !== editing && sameReminder(row, payload))) {
+    redirectToRecords("/reminders", "duplicate");
+  }
+}
+
 export async function createReminder(formData: FormData) {
   const { supabase, userId } = await requireAuthenticatedUser();
   const vehicleId = requiredText(formData, "vehicle_id");
@@ -19,6 +34,7 @@ export async function createReminder(formData: FormData) {
   const vehicle = await requireOwnedVehicle(supabase, userId, vehicleId);
 
   const payload = buildReminderPayload(vehicle.current_mileage, formData, userId, vehicleId);
+  await checkDuplicate(supabase, payload);
   const { error } = await supabase.from("reminders").insert(payload);
 
   if (error) {
@@ -39,6 +55,7 @@ export async function updateReminder(formData: FormData) {
   const vehicle = await requireOwnedVehicle(supabase, userId, vehicleId);
 
   const payload = buildReminderPayload(vehicle.current_mileage, formData, userId, vehicleId);
+  await checkDuplicate(supabase, payload, reminderId);
   const { error } = await supabase.from("reminders").update(payload).eq("id", reminderId).eq("user_id", userId);
 
   if (error) {

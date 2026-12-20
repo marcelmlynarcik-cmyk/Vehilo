@@ -156,3 +156,51 @@ test("rolling budget clamps month ends, separates currencies and excludes the ne
   assert.equal(budget.months[1].start,Date.parse("2027-02-28"));
   assert.equal(budget.months[2].start,Date.parse("2027-03-31"));
 });
+
+test("smart consumption compares complete distance-weighted intervals including partial refills", () => {
+  const fuel = (days, km, quantity, full = true) => ({
+    ...row(days,km), full_tank:full, quantity, quantity_unit:"liters", entry_type:"fuel", total_price:0,
+  });
+  const energyEntries = [
+    fuel(-60,0,50), fuel(-50,500,25), fuel(-40,1000,25), fuel(-30,1500,25),
+    fuel(-25,1700,10,false),fuel(-20,2000,20), fuel(-10,2500,30), fuel(-2,3000,30),fuel(0,3200,20,false),
+  ];
+  assert.deepEqual(forecast({energyEntries}).energy[0].rise, { previous:5, recent:6, percent:20, count:3 });
+  assert.equal(forecast({energyEntries:energyEntries.slice(1)}).energy[0].rise,null);
+  assert.equal(forecast({energyEntries:energyEntries.map(r=>({...r,quantity:r.full_tank ? 25 : 1}))}).energy[0].rise,null);
+});
+
+test("cost alerts cross year boundaries, exclude future and other vehicles and require six comparable months", () => {
+  const expenses = ["2025-09","2025-10","2025-11","2025-12","2026-01","2026-02"].map(month =>
+    ({vehicle_id:"a",date:month+"-01",amount:1000,currency:"CZK"}));
+  const serviceEntries = [{...row(0,100),service_type:"Servis",description:"Oprava",total_cost:1300,currency:"CZK"}];
+  const mixed = [...expenses,{...row(1,1),amount:500},{...row(0,10),vehicle_id:"b",amount:500}];
+  assert.deepEqual(forecast({expenses:mixed,serviceEntries}).alerts.costs,
+    {current:1300,average:1000,currency:"CZK",percent:30});
+  assert.equal(forecast({expenses:expenses.slice(1),serviceEntries}).alerts.costs,null);
+  assert.equal(forecast({expenses,serviceEntries:[{...serviceEntries[0],total_cost:1299}]}).alerts.costs,null);
+  assert.equal(forecast({expenses,serviceEntries:[{...serviceEntries[0],currency:"EUR"}]}).alerts.costs,null);
+});
+
+test("oil alerts use the projected date and yield to an active reminder", () => {
+  const serviceEntries = [-90,-60,-30].map((d,i)=>({...row(d,10000*(i+1)),id:String(i),
+    service_type:"Výměna oleje a filtrů",description:"",currency:"CZK",total_cost:0}));
+  const expenses = [row(0,39000)];
+  const result = forecast({serviceEntries,expenses});
+  assert.equal(result.alerts.service[0].km,1000);
+  assert.equal(result.alerts.service[0].time,result.suggestions[0].estimated);
+  assert.ok(result.alerts.service[0].time > +now);
+  const reminder = {id:"r",vehicle_id:"a",category:"Olej a filtry",title:"Výměna oleje",next_due_mileage:40000};
+  const active = forecast({serviceEntries,expenses,reminders:[reminder,{...reminder,id:"r2"}]});
+  assert.equal(active.suggestions.length,0);
+  assert.equal(active.alerts.service.length,1);
+  assert.equal(forecast({serviceEntries,expenses,reminders:[{...reminder,next_due_mileage:60000}]}).alerts.service.length,0);
+});
+
+test("duplicate reminder checks normalize title spacing while respecting changed targets", async () => {
+  const { sameReminder } = await import("../src/lib/reminder-duplicate.ts");
+  const a = {title:"Výměna oleje",next_due_mileage:40000};
+  assert.ok(sameReminder(a,{...a,title:" výměna   Oleje "}));
+  assert.ok(!sameReminder(a,{...a,next_due_mileage:50000}));
+  assert.ok(!sameReminder(a,{...a,next_due_date:"2026-04-04"}));
+});

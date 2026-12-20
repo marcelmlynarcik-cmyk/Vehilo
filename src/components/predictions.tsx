@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/calculations/costs";
+import { alertLimits } from "@/lib/calculations/smart-alerts";
 import { predictions } from "@/lib/calculations/predictions";
 import type { GarageData } from "@/types/domain";
 
@@ -31,6 +32,52 @@ function deadline(item: Forecast["deadlines"][number]) {
   return (item.byMileage ? "Odhad " : "") + date(item.time);
 }
 
+function SmartAlerts({ forecast, summary = false }: { forecast: Forecast; summary?: boolean }) {
+  const { vehicle, alerts, energy } = forecast;
+  const { costs } = alerts;
+  const items = [
+    ...alerts.service.map(item => ({
+      title: item.suggestionId ? item.title + " · odhad z historie" : item.title,
+      body: [
+        item.km == null ? null : item.km < 0 ? "Překročeno o " + distance(-item.km)
+          : item.km === 0 ? "Dosažen limit km" : "Zbývá " + distance(item.km),
+        item.time == null || (item.byMileage && item.km != null && item.km <= 0)
+          ? null : (item.byMileage ? "odhad " : "termín ") + date(item.time),
+      ].filter(Boolean).join(" · "),
+      href: item.suggestionId
+        ? "/predictions#service-" + item.suggestionId : "/reminders",
+    })),
+    ...energy.flatMap(e => e.rise ? [{
+      title: names[e.type] + " · spotřeba vyšší o " + e.rise.percent + " %",
+      body: "Poslední 3 úseky · " + number(e.rise.recent) + " " + units[e.unit] + "/100 km. Dříve "
+        + number(e.rise.previous) + " " + units[e.unit] + "/100 km (počet úseků " + e.rise.count + ").",
+      href: "/fuel-energy",
+    }] : []),
+    ...(costs ? [{
+      title: "Náklady vyšší o " + costs.percent + " %",
+      body: "Tento měsíc už " + formatCurrency(costs.current, costs.currency) + " · průměr předchozích 6 měsíců "
+        + formatCurrency(costs.average, costs.currency),
+      href: "/statistics",
+    }] : []),
+  ];
+  if (!items.length) return null;
+  return (
+    <div className="mt-3 space-y-2 rounded-2xl border border-amber-300/25 bg-amber-300/5 p-4 text-sm [overflow-wrap:anywhere]">
+      <h3 className="font-bold text-amber-200">{summary ? vehicle.name + " · " : ""}Upozornění</h3>
+      {(summary ? items.slice(0, 2) : items).map(({ title, body, href }) => (
+        <Link key={title + body} href={summary ? "/predictions#" + vehicle.id : href}
+          className="block border-t border-white/10 pt-2 hover:text-teal-300">
+          <strong>{title} ↗</strong>
+          <span className="mt-1 block text-muted-foreground">{body}</span>
+        </Link>
+      ))}
+      {summary && items.length > 2 && <Link className={accent} href={"/predictions#" + vehicle.id}>
+        Zobrazit všechna upozornění ({items.length}) →
+      </Link>}
+    </div>
+  );
+}
+
 export function PredictionSummary({ data }: { data: GarageData }) {
   const forecasts = predictions(data);
   if (!forecasts.length) return null;
@@ -46,7 +93,8 @@ export function PredictionSummary({ data }: { data: GarageData }) {
             Predikce <ArrowUpRight className="inline size-4" />
           </span>
         </Link>
-        {forecasts.slice(0, 3).map(({ vehicle, drive, deadlines, energy }) => (
+        {forecasts.map(f => <SmartAlerts key={f.vehicle.id} forecast={f} summary />)}
+        {forecasts.slice(0, 3).map(({ vehicle, drive, deadlines, energy, alerts }) => (
           <Link
             key={vehicle.id}
             href={"/predictions#" + vehicle.id}
@@ -64,7 +112,7 @@ export function PredictionSummary({ data }: { data: GarageData }) {
                   </span>
                 ),
             )}
-            {deadlines[0] && (
+            {deadlines[0] && !alerts.service.includes(deadlines[0]) && (
               <span className="text-muted-foreground">
                 {deadlines[0].title} · {deadline(deadlines[0])}
               </span>
@@ -85,12 +133,23 @@ export function PredictionDetails({ data }: { data: GarageData }) {
         Přidejte aktivní vozidlo do garáže →
       </Link>
     );
-  return forecasts.map(({ vehicle, mileage, drive, energy, deadlines, suggestions, seasons, plans, renewals, budget }) => (
+  return forecasts.map(forecast => {
+    const { vehicle, mileage, drive, energy, deadlines, suggestions, seasons, plans, renewals, budget } = forecast;
+    return (
     <section key={vehicle.id} id={vehicle.id} className="scroll-mt-32 space-y-4 break-words">
       <h2 className="text-2xl font-bold">
         {vehicle.name}{" "}
         <span className="text-sm font-normal text-muted-foreground">· {distance(mileage)}</span>
       </h2>
+      <SmartAlerts forecast={forecast} />
+      <details className="text-sm text-muted-foreground">
+        <summary className="cursor-pointer py-2">Kdy se zobrazí upozornění?</summary>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>Servis do {alertLimits.days} dní nebo {distance(alertLimits.km)}. Odhad z historie ověřte v servisním plánu výrobce.</li>
+          <li>Spotřeba vyšší alespoň o {alertLimits.consumption} % za poslední 3 úseky mezi plnými nádržemi nebo nabitími oproti nejméně 3 předchozím. Započítáváme i částečná doplnění.</li>
+          <li>Výdaje za tento měsíc už převýšily průměr šesti předchozích měsíců alespoň o {alertLimits.costs} %. Každý měsíc musí mít evidované náklady ve stejné měně.</li>
+        </ul>
+      </details>
       <a href={"#finance-"+vehicle.id} className="inline-flex min-h-11 items-center text-sm font-semibold text-teal-300 hover:underline">Finanční kalendář ↓</a>
       <Card className="bg-gradient-to-br from-teal-500/10 to-transparent">
         <CardContent className="space-y-4">
@@ -215,7 +274,7 @@ export function PredictionDetails({ data }: { data: GarageData }) {
               </div>
             )}
             {suggestions.map((s) => (
-              <div key={s.id} className="space-y-2 border-t pt-3">
+              <div key={s.id} id={"service-" + s.id} className="scroll-mt-32 space-y-2 border-t pt-3">
                 <strong>
                   {s.type} · návrh při {distance(s.target)}
                 </strong>
@@ -344,5 +403,6 @@ export function PredictionDetails({ data }: { data: GarageData }) {
       </div>
       <div id={"finance-"+vehicle.id}><FinancialCalendar budget={budget} /></div>
     </section>
-  ));
+    );
+  });
 }

@@ -1,3 +1,4 @@
+import { consumptionRise, costRise, serviceAlerts } from "@/lib/calculations/smart-alerts";
 import { financialCalendar } from "@/lib/calculations/financial-calendar";
 import { addMonths } from "@/lib/calendar-date";
 import type { EnergyEntry, GarageData, ServiceEntry, Vehicle } from "@/types/domain";
@@ -137,7 +138,7 @@ function servicePrice(rows: Pick<ServiceEntry, "total_cost" | "currency">[]) {
   return cost && currency ? { cost, currency } : null;
 }
 
-function energyForecast(entries: EnergyEntry[], vehicle: Vehicle, mileage: number, daily: number | null) {
+function energyForecast(entries: EnergyEntry[], vehicle: Vehicle, mileage: number, daily: number | null, today: number) {
   const groups = new Map<string, EnergyEntry[]>();
   for (const row of entries) {
     const key = row.entry_type + row.quantity_unit;
@@ -167,7 +168,7 @@ function energyForecast(entries: EnergyEntry[], vehicle: Vehicle, mileage: numbe
       daily && groups.size === 1 && summary && capacity && capacity > 0 && last.full_tank
         ? Math.max(0, (capacity * 90) / summary.value - (mileage - last.mileage))
         : null;
-    return { type: last.entry_type, unit: last.quantity_unit, summary, price, amount, cost, range };
+    return { type: last.entry_type, unit: last.quantity_unit, summary, price, amount, cost, range, rise: consumptionRise(rows, today) };
   });
 }
 
@@ -316,7 +317,7 @@ export function predictions(data: GarageData, now = new Date()) {
       });
       const energy = drive.conflict
         ? []
-        : energyForecast(entries, vehicle, mileage, daily).map((item) => ({
+        : energyForecast(entries, vehicle, mileage, daily, today).map((item) => ({
             ...item,
             refill: item.range == null ? null : estimatedDate(item.range),
           }));
@@ -388,6 +389,10 @@ export function predictions(data: GarageData, now = new Date()) {
         })),
         data.profile?.currency ?? "CZK",
       );
-      return { vehicle, drive, mileage, deadlines, suggestions, seasons, energy, plans, renewals, budget };
+      const alerts = {
+        service: serviceAlerts(active, deadlines, drive.conflict ? [] : suggestions, today),
+        costs: costRise(data, vehicle.id, today),
+      };
+      return { vehicle, drive, mileage, deadlines, suggestions, seasons, energy, plans, renewals, budget, alerts };
     });
 }
