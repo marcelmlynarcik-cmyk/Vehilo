@@ -48,6 +48,7 @@ test("cron rejects an invalid token", async () => {
 // Exercise the real Supabase query builder against an in-memory PostgREST fixture.
 function setup(t, count = 1) {
   const db = {
+    profiles: [{ id: "u", language: "cs" }],
     vehicles: [{ id: "v", user_id: "u", current_mileage: 1000, name: "Auto" }],
     reminders: Array.from({ length: count }, (_, i) => ({
       id: String(i).padStart(4, "0"), user_id: "u", vehicle_id: "v", title: "STK",
@@ -163,4 +164,14 @@ test("service worker displays the push and opens the reminders page", async t =>
   events.notificationclick({ waitUntil, notification: { close() {}, data: options.data } });
   await pending;
   assert.equal(openWindow.mock.calls[0].arguments[0], "https://local.invalid/reminders");
+});
+
+test("push uses the owner's Slovak preference without rewriting their reminder", async t => {
+  const { db, send } = setup(t);
+  db.profiles[0].language = "sk";
+  db.reminders[0].title = "Přehled";
+  await run();
+  const payload = JSON.parse(send.mock.calls[0].arguments[1]);
+  assert.equal(payload.title, "Pripomienka sa blíži");
+  assert.match(payload.body, /Auto: Přehled/);
 });

@@ -1,3 +1,4 @@
+import { getTranslator } from "@/lib/i18n/server";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { ReactNode } from "react";
@@ -24,14 +25,15 @@ export function PageHeader({ title, description, actions }: PageHeaderProps) {
   );
 }
 
-export function FirstVehicleHeader({ title }: { title: string }) {
+export async function FirstVehicleHeader({ title }: { title: string }) {
+  const t = await getTranslator();
   return (
     <PageHeader
       title={title}
-      description="Nejdřív přidejte vozidlo. K němu pak můžete ukládat záznamy a sledovat termíny."
+      description={t("Nejdřív přidejte vozidlo. K němu pak můžete ukládat záznamy a sledovat termíny.")}
       actions={
         <Button asChild>
-          <Link href="/vehicles/new">Přidat vozidlo</Link>
+          <Link href="/vehicles/new">{t("Přidat vozidlo")}</Link>
         </Button>
       }
     />

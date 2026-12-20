@@ -1,4 +1,5 @@
 "use client";
+import { useTranslator } from "@/lib/i18n/client";
 
 import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
@@ -161,6 +162,7 @@ function ChartTooltip({
   valueLabel: string;
   onDismiss: () => void;
 }) {
+  const t = useTranslator();
   if (!active || !payload?.length) {
     return null;
   }
@@ -178,7 +180,7 @@ function ChartTooltip({
         <div className="min-w-0 font-semibold">{label ?? point?.name}</div>
         <button
           type="button"
-          aria-label="Zavřít tooltip"
+          aria-label={t("Zavřít tooltip")}
           className="-mr-1 -mt-1 grid size-7 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onClick={onDismiss}
         >

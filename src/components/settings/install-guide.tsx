@@ -1,4 +1,5 @@
 "use client";
+import { useTranslator } from "@/lib/i18n/client";
 
 import { useEffect, useState } from "react";
 import { Smartphone } from "lucide-react";
@@ -28,6 +29,7 @@ function remember(key: string) {
 function markOffered() { remember(pushKey); }
 
 export function InstallGuide({ settings = false }: { settings?: boolean }) {
+  const t = useTranslator();
   const [step, setStep] = useState<"hidden" | "install" | "push">("hidden");
   const [platform, setPlatform] = useState<"ios" | "android" | "desktop" | "installed">("desktop");
   const [invite, setInvite] = useState<InstallEvent | null>(null);
@@ -92,7 +94,7 @@ export function InstallGuide({ settings = false }: { settings?: boolean }) {
 
   if (step === "hidden") return settings ? (
     <Button type="button" variant="outline" onClick={() => setStep("install")}>
-      <Smartphone /> Průvodce instalací
+      <Smartphone /> {t("Průvodce instalací")}
     </Button>
   ) : null;
 
@@ -102,25 +104,25 @@ export function InstallGuide({ settings = false }: { settings?: boolean }) {
   );
 
   const instructions = {
-    ios: ["V Safari otevřete nabídku Sdílet.", "Zvolte Přidat na plochu a potvrďte Přidat.", "Spusťte Vehilo z plochy. Tam si můžete zapnout připomínky."],
-    android: ["V Chromu otevřete nabídku ⋮.", "Zvolte Přidat na plochu nebo Nainstalovat aplikaci a potvrďte instalaci."],
-    desktop: ["V Chromu nebo Edge použijte ikonu instalace v adresním řádku, pokud je dostupná."],
-    installed: ["Vehilo už používáte jako aplikaci. Připomínky můžete spravovat níže."],
+    ios: [t("V Safari otevřete nabídku Sdílet."), t("Zvolte Přidat na plochu a potvrďte Přidat."), t("Spusťte Vehilo z plochy. Tam si můžete zapnout připomínky.")],
+    android: [t("V Chromu otevřete nabídku ⋮."), t("Zvolte Přidat na plochu nebo Nainstalovat aplikaci a potvrďte instalaci.")],
+    desktop: [t("V Chromu nebo Edge použijte ikonu instalace v adresním řádku, pokud je dostupná.")],
+    installed: [t("Vehilo už používáte jako aplikaci. Připomínky můžete spravovat níže.")],
   };
   return (
-    <section className="space-y-3 rounded-3xl border border-teal-400/30 bg-card p-5" aria-label="Průvodce instalací">
+    <section className="space-y-3 rounded-3xl border border-teal-400/30 bg-card p-5" aria-label={t("Průvodce instalací")}>
       <h2 className="flex items-center gap-2 text-lg font-bold">
         <Smartphone className="shrink-0 text-teal-300" />
-        {settings ? "Instalace Vehila" : "Vítejte ve Vehilu"}
+        {settings ? t("Instalace Vehila") : t("Vítejte ve Vehilu")}
       </h2>
-      {platform !== "installed" && <p>Otevírejte garáž jedním klepnutím přímo z plochy.</p>}
+      {platform !== "installed" && <p>{t("Otevírejte garáž jedním klepnutím přímo z plochy.")}</p>}
       <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-muted-foreground marker:text-teal-300">
         {instructions[platform].map(line => <li key={line}>{line}</li>)}
       </ol>
       <div className="flex flex-wrap gap-2">
-        {invite && <Button type="button" onClick={install}>Nainstalovat Vehilo</Button>}
-        {!settings && platform === "android" && <Button type="button" variant={invite ? "outline" : "default"} onClick={next}>Pokračovat k připomínkám</Button>}
-        <Button type="button" variant="ghost" onClick={finish}>{settings ? "Zavřít" : "Přeskočit"}</Button>
+        {invite && <Button type="button" onClick={install}>{t("Nainstalovat Vehilo")}</Button>}
+        {!settings && platform === "android" && <Button type="button" variant={invite ? "outline" : "default"} onClick={next}>{t("Pokračovat k připomínkám")}</Button>}
+        <Button type="button" variant="ghost" onClick={finish}>{settings ? t("Zavřít") : t("Přeskočit")}</Button>
       </div>
     </section>
   );

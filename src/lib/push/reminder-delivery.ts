@@ -78,8 +78,11 @@ async function deliverBatch(
   if (vehiclesError) throw vehiclesError;
 
   const vehiclesById = new Map((vehicles ?? []).map((vehicle) => [vehicle.id, vehicle as VehicleRow]));
+  const { data: profiles } = await supabase.from("profiles").select("id,language")
+    .in("id", [...new Set(activeReminders.map(r => r.user_id))]);
+  const slovakUsers = new Set(profiles?.filter(p => p.language === "sk").map(p => p.id));
   const dueReminders = activeReminders
-    .map((reminder) => buildReminderNotification(reminder, vehiclesById.get(reminder.vehicle_id)))
+    .map((reminder) => buildReminderNotification(reminder, vehiclesById.get(reminder.vehicle_id), slovakUsers.has(reminder.user_id)))
     .filter((item): item is ReminderNotification => Boolean(item));
 
   if (dueReminders.length === 0) {
@@ -146,7 +149,7 @@ export function deliverReminderPushNotificationsSoon(scope: DeliveryScope) {
   });
 }
 
-export async function sendTestPushNotification(subscription: Json) {
+export async function sendTestPushNotification(subscription: Json, slovak = false) {
   if (!vapidPublicKey || !vapidPrivateKey) {
     return { ok: false, error: "VAPID klíče nejsou nakonfigurované.", expired: false };
   }
@@ -155,8 +158,8 @@ export async function sendTestPushNotification(subscription: Json) {
 
   try {
     await webpush.sendNotification(toWebPushSubscription(subscription), JSON.stringify({
-      title: "Testovací připomínka",
-      body: "Push notifikace ve Vehilo fungují.",
+      title: slovak ? "Testovacia pripomienka" : "Testovací připomínka",
+      body: slovak ? "Push notifikácie vo Vehile fungujú." : "Push notifikace ve Vehilo fungují.",
       url: "/reminders",
     }));
 
@@ -181,7 +184,7 @@ type ReminderNotification = {
   body: string;
 };
 
-function buildReminderNotification(reminder: ReminderRow, vehicle: VehicleRow | undefined): ReminderNotification | null {
+function buildReminderNotification(reminder: ReminderRow, vehicle: VehicleRow | undefined, slovak: boolean): ReminderNotification | null {
   if (!vehicle || vehicle.user_id !== reminder.user_id) {
     return null;
   }
@@ -194,9 +197,10 @@ function buildReminderNotification(reminder: ReminderRow, vehicle: VehicleRow | 
 
   const dueDate = reminder.next_due_date ?? reminder.due_date;
   const dueMileage = reminder.next_due_mileage;
+  const locale = slovak ? "sk-SK" : "cs-CZ";
   const detail = [
-    dueDate ? `termín ${formatDate(dueDate)}` : null,
-    dueMileage != null ? `${dueMileage.toLocaleString("cs-CZ")} km` : null,
+    dueDate ? `termín ${formatDate(dueDate, locale)}` : null,
+    dueMileage != null ? `${dueMileage.toLocaleString(locale)} km` : null,
   ].filter(Boolean).join(", ");
 
   return {
@@ -204,7 +208,9 @@ function buildReminderNotification(reminder: ReminderRow, vehicle: VehicleRow | 
     vehicle,
     kind: status,
     notificationKey: `${status}:${dueDate ?? "no-date"}:${dueMileage ?? "no-mileage"}`,
-    title: status === "overdue" ? "Připomínka je po termínu" : "Připomínka se blíží",
+    title: slovak
+      ? status === "overdue" ? "Pripomienka je po termíne" : "Pripomienka sa blíži"
+      : status === "overdue" ? "Připomínka je po termínu" : "Připomínka se blíží",
     body: `${vehicle.name}: ${reminder.title}${detail ? ` (${detail})` : ""}`,
   };
 }
@@ -340,8 +346,8 @@ function getStatusCode(error: unknown) {
   return isRecord(error) && typeof error.statusCode === "number" ? error.statusCode : null;
 }
 
-function formatDate(date: string) {
-  return new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium" }).format(new Date(`${date}T00:00:00.000Z`));
+function formatDate(date: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(`${date}T00:00:00.000Z`));
 }
 
 function isRecord(value: unknown): value is Record<string, Json> {

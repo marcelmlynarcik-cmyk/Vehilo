@@ -11,7 +11,7 @@ const allowedFuelVolumeUnits = new Set(["liters", "gallons"]);
 const allowedEnergyUnits = new Set(["kWh"]);
 const allowedConsumptionFormats = new Set(["L/100 km", "MPG", "km/L"]);
 const allowedElectricConsumptionFormats = new Set(["kWh/100 km", "mi/kWh"]);
-const allowedLanguages = new Set(["cs"]);
+const allowedLanguages = new Set(["cs", "sk"]);
 const allowedThemes = new Set(["light", "dark", "system"]);
 
 function readAllowed(formData: FormData, key: string, allowed: Set<string>, fallback: string) {
@@ -82,12 +82,6 @@ export async function updatePreferences(formData: FormData) {
     return { error: "Nepodařilo se potvrdit uložení nastavení. Zkuste to znovu." };
   }
 
-  revalidatePath("/settings");
-  revalidatePath("/dashboard");
-  revalidatePath("/predictions");
-  revalidatePath("/statistics");
-  revalidatePath("/expenses");
-  revalidatePath("/fuel-energy");
-  revalidatePath("/service");
+  revalidatePath("/(app)", "layout");
   return { error: "" };
 }

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslator } from "@/lib/i18n/client";
 
 import { addMonths } from "@/lib/calendar-date";
 import { useState } from "react";
@@ -44,6 +45,7 @@ interface ReminderFormProps {
 }
 
 export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBeforeDays = 14, reminder, draft }: ReminderFormProps) {
+  const t = useTranslator();
   const [vehicleId, setVehicleId] = useState(reminder?.vehicle_id ?? vehicles[0]?.id ?? "");
   const [type, setType] = useState<ReminderType>(reminder?.type ?? (draft?.target ? "mileage" : "date"));
   const selectedVehicle = vehicles.find((vehicle) => vehicle.id === vehicleId) ?? vehicles[0] ?? null;
@@ -53,7 +55,7 @@ export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBefor
   if (vehicles.length === 0) {
     return (
       <div className="rounded-[20px] border border-dashed border-border bg-[rgba(8,17,23,0.42)] p-5 text-sm text-muted-foreground">
-        Nejdřív přidejte vozidlo. Potom půjde ukládat připomínky k datu, kilometrům nebo obojímu.
+        {t("Nejdřív přidejte vozidlo. Potom půjde ukládat připomínky k datu, kilometrům nebo obojímu.")}
       </div>
     );
   }
@@ -75,20 +77,20 @@ export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBefor
           ])}
         />
         <SelectWithLabel
-          label="Typ připomínky"
+          label={t("Typ připomínky")}
           value={type}
           onValueChange={(value) => setType(value as ReminderType)}
           items={Object.entries(reminderTypeLabels)}
         />
         <InputWithLabel
-          label="Název"
+          label={t("Název")}
           name="title"
           defaultValue={reminder?.title ?? draft?.title}
-          placeholder="Například Výměna oleje"
+          placeholder={t("Například Výměna oleje")}
           required
         />
         <SelectWithLabel
-          label="Kategorie"
+          label={t("Kategorie")}
           name="category"
           value={reminder?.category ?? draft?.category ?? reminderCategories[0]}
           items={reminderCategories.map((category): [string, string] => [category, category])}
@@ -99,14 +101,14 @@ export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBefor
         {showDateFields ? (
           <>
             <InputWithLabel
-              label="Další termín"
+              label={t("Další termín")}
               name="next_due_date"
               type="date"
               defaultValue={reminder?.next_due_date ?? reminder?.due_date ?? defaultDate}
               required
             />
             <InputWithLabel
-              label="Upozornit dní předem"
+              label={t("Upozornit dní předem")}
               name="notify_before_days"
               type="number"
               defaultValue={reminder?.notify_before_days ?? defaultNotifyBeforeDays}
@@ -116,14 +118,14 @@ export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBefor
         {showMileageFields ? (
           <>
             <InputWithLabel
-              label="Další km"
+              label={t("Další km")}
               name="next_due_mileage"
               type="number"
               defaultValue={reminder?.next_due_mileage ?? (draft ? draft.target : selectedVehicle?.current_mileage)}
               required
             />
             <InputWithLabel
-              label="Upozornit km předem"
+              label={t("Upozornit km předem")}
               name="notify_before_km"
               type="number"
               defaultValue={reminder?.notify_before_km ?? 1000}
@@ -134,21 +136,21 @@ export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBefor
 
       <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-4">
         {(!draft || showDateFields) && <>
-        <InputWithLabel label="Opakovat po dnech" name="interval_days" type="number" defaultValue={reminder?.interval_days} />
-        <InputWithLabel label="Opakovat po měsících" name="interval_months" type="number" defaultValue={reminder?.interval_months} />
-        <InputWithLabel label="Opakovat po letech" name="interval_years" type="number" defaultValue={reminder?.interval_years ?? draft?.years} />
+        <InputWithLabel label={t("Opakovat po dnech")} name="interval_days" type="number" defaultValue={reminder?.interval_days} />
+        <InputWithLabel label={t("Opakovat po měsících")} name="interval_months" type="number" defaultValue={reminder?.interval_months} />
+        <InputWithLabel label={t("Opakovat po letech")} name="interval_years" type="number" defaultValue={reminder?.interval_years ?? draft?.years} />
         </>}
-        {(!draft || showMileageFields) && <InputWithLabel label="Opakovat po km" name="interval_km" type="number" defaultValue={reminder?.interval_km ?? draft?.interval} />}
+        {(!draft || showMileageFields) && <InputWithLabel label={t("Opakovat po km")} name="interval_km" type="number" defaultValue={reminder?.interval_km ?? draft?.interval} />}
       </div>
 
       <div className="grid min-w-0 gap-4 md:grid-cols-2">
         <InputWithLabel label="Naposledy hotovo" name="last_done_date" type="date" defaultValue={reminder?.last_done_date ?? draft?.lastDate} />
-        <InputWithLabel label="Naposledy hotovo při km" name="last_done_mileage" type="number" defaultValue={reminder?.last_done_mileage ?? draft?.lastMileage} />
+        <InputWithLabel label={t("Naposledy hotovo při km")} name="last_done_mileage" type="number" defaultValue={reminder?.last_done_mileage ?? draft?.lastMileage} />
       </div>
 
       {draft?.lastDate && (
         <div className="space-y-2 rounded-xl border p-3 text-sm">
-          <p>Zvolte typ připomínky a vyplňte opakování. Další termín a kilometry můžete dopočítat od posledního záznamu.</p>
+          <p>{t("Zvolte typ připomínky a vyplňte opakování. Další termín a kilometry můžete dopočítat od posledního záznamu.")}</p>
           <Button type="button" variant="outline" onClick={(event) => {
             const form = event.currentTarget.form!;
             const field = (name:string) => form.elements.namedItem(name) as HTMLInputElement;
@@ -165,13 +167,13 @@ export function ReminderForm({ action, vehicles, defaultDate, defaultNotifyBefor
               field("next_due_mileage").value = String(km + positive("interval_km"));
             }
             (field("next_due_date") ?? field("next_due_mileage"))?.focus();
-          }}>Dopočítat další termín</Button>
+          }}>{t("Dopočítat další termín")}</Button>
         </div>
       )}
 
       <div className="space-y-2">
         <Label htmlFor="reminder_notes">Poznámky</Label>
-        <Textarea id="reminder_notes" name="notes" defaultValue={reminder?.notes ?? ""} placeholder="Například značka oleje, číslo pojistky nebo co přesně zkontrolovat." />
+        <Textarea id="reminder_notes" name="notes" defaultValue={reminder?.notes ?? ""} placeholder={t("Například značka oleje, číslo pojistky nebo co přesně zkontrolovat.")} />
       </div>
 
       <div className="flex justify-end">
@@ -230,6 +232,7 @@ function SelectWithLabel({
   onValueChange?: (value: string) => void;
   items: Array<[string, string]>;
 }) {
+  const t = useTranslator();
   const [internalValue, setInternalValue] = useState(value);
   const selectedValue = onValueChange ? value : internalValue;
   const id = `reminder_${name ?? label.toLowerCase().replace(/\s+/g, "_")}`;
@@ -251,13 +254,13 @@ function SelectWithLabel({
       >
         <SelectTrigger id={id} className="w-full">
           <span className="truncate text-left">
-            {items.find(([itemValue]) => itemValue === selectedValue)?.[1] ?? "Vyberte"}
+            {(name === "vehicle_id" ? String : t)(items.find(([itemValue]) => itemValue === selectedValue)?.[1] ?? "Vyberte")}
           </span>
         </SelectTrigger>
         <SelectContent>
           {items.map(([itemValue, itemLabel]) => (
             <SelectItem key={itemValue} value={itemValue}>
-              {itemLabel}
+              {name === "vehicle_id" ? itemLabel : t(itemLabel)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -267,12 +270,13 @@ function SelectWithLabel({
 }
 
 function SubmitButton() {
+  const t = useTranslator();
   const { pending } = useFormStatus();
 
   return (
     <Button type="submit" disabled={pending} className="gap-2">
       {pending ? <Bell className="size-4 animate-pulse" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
-      {pending ? "Ukládám..." : "Uložit připomínku"}
+      {pending ? t("Ukládám...") : t("Uložit připomínku")}
     </Button>
   );
 }

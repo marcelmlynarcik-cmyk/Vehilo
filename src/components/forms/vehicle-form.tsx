@@ -1,4 +1,5 @@
 "use client";
+import { useTranslator } from "@/lib/i18n/client";
 
 import { useFormStatus } from "react-dom";
 import { Archive, BatteryCharging, Car, Save, Upload, X } from "lucide-react";
@@ -45,6 +46,7 @@ export function VehicleForm({
   defaultCurrency = "CZK",
   mode = "create",
 }: VehicleFormProps) {
+  const t = useTranslator();
   const [powertrain, setPowertrain] = useState<VehiclePowertrain>(
     vehicle?.powertrain_type ?? "diesel",
   );
@@ -57,20 +59,20 @@ export function VehicleForm({
   const isGas = powertrain === "lpg" || powertrain === "cng";
   const helperText =
     powertrain === "electric"
-      ? "Vehilo bude pro toto vozidlo používat kWh a kWh/100 km."
+      ? t("Vehilo bude pro toto vozidlo používat kWh a kWh/100 km.")
       : powertrain === "cng"
-        ? "Vehilo bude pro CNG používat kg a kg/100 km."
-      : "Vehilo použije správné jednotky paliva, energie a spotřeby podle typu pohonu.";
+        ? t("Vehilo bude pro CNG používat kg a kg/100 km.")
+      : t("Vehilo použije správné jednotky paliva, energie a spotřeby podle typu pohonu.");
 
   return (
     <form action={action} className="space-y-5">
       {vehicle ? <input type="hidden" name="id" value={vehicle.id} /> : null}
-      <FormSection title="Základní údaje">
+      <FormSection title={t("Základní údaje")}>
         <div className="grid gap-4 md:grid-cols-2">
-          <InputWithLabel label="Název vozidla" name="name" defaultValue={vehicle?.name} required />
+          <InputWithLabel label={t("Název vozidla")} name="name" defaultValue={vehicle?.name} required />
           <InputWithLabel label="Značka" name="brand" defaultValue={vehicle?.brand} required />
           <InputWithLabel label="Model" name="model" defaultValue={vehicle?.model} required />
-          <InputWithLabel label="Aktuální nájezd (km)" name="current_mileage" type="number" defaultValue={vehicle?.current_mileage} required />
+          <InputWithLabel label={t("Aktuální nájezd (km)")} name="current_mileage" type="number" defaultValue={vehicle?.current_mileage} required />
           <div className="space-y-2">
             <Label htmlFor="powertrain_type">Typ pohonu</Label>
             <input type="hidden" name="powertrain_type" value={powertrain} />
@@ -83,31 +85,31 @@ export function VehicleForm({
               }}
             >
               <SelectTrigger id="powertrain_type" className="w-full">
-                <SelectDisplay value={powertrain} items={powertrainOptions} placeholder="Vyberte pohon" />
+                <SelectDisplay value={powertrain} items={powertrainOptions} placeholder={t("Vyberte pohon")} />
               </SelectTrigger>
               <SelectContent>
                 {powertrainOptions.map(([itemValue, itemLabel]) => (
                   <SelectItem key={itemValue} value={itemValue}>
-                    {itemLabel}
+                    {t(itemLabel)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
-          <InputWithLabel label="Generace" name="generation" defaultValue={vehicle?.generation} />
+          <InputWithLabel label={t("Generace")} name="generation" defaultValue={vehicle?.generation} />
           <InputWithLabel label="Výbava" name="trim" defaultValue={vehicle?.trim} />
           <InputWithLabel label="Rok výroby" name="year" type="number" defaultValue={vehicle?.year} />
           <InputWithLabel label="VIN" name="vin" defaultValue={vehicle?.vin} />
-          <InputWithLabel label="SPZ" name="license_plate" defaultValue={vehicle?.license_plate} />
+          <InputWithLabel label={t("SPZ")} name="license_plate" defaultValue={vehicle?.license_plate} />
           <SelectWithLabel
             label="Stav"
             name="status"
             value={status}
             onValueChange={setStatus}
-            placeholder="Vyberte stav"
+            placeholder={t("Vyberte stav")}
             items={[
-              ["active", "Aktivní"],
-              ["sold", "Prodané"],
+              ["active", t("Aktivní")],
+              ["sold", t("Prodané")],
               ["archived", "Archivované"],
             ]}
           />
@@ -117,11 +119,11 @@ export function VehicleForm({
       <FormSection title="Typ vozidla">
         <div className="grid gap-4 md:grid-cols-2">
           <SelectWithLabel
-            label="Karoserie"
+            label={t("Karoserie")}
             name="body_type"
             value={bodyType}
             onValueChange={setBodyType}
-            placeholder="Vyberte karoserii"
+            placeholder={t("Vyberte karoserii")}
             items={[
               ["hatchback", "Hatchback"],
               ["sedan", "Sedan"],
@@ -131,17 +133,17 @@ export function VehicleForm({
               ["coupe", "Coupe"],
               ["convertible", "Cabrio"],
               ["pickup", "Pickup"],
-              ["other", "Jiné"],
+              ["other", t("Jiné")],
             ]}
           />
           <SelectWithLabel
-            label="Převodovka"
+            label={t("Převodovka")}
             name="transmission"
             value={transmission}
             onValueChange={setTransmission}
-            placeholder="Vyberte převodovku"
+            placeholder={t("Vyberte převodovku")}
             items={[
-              ["manual", "Manuální"],
+              ["manual", t("Manuální")],
               ["automatic", "Automatická"],
             ]}
           />
@@ -149,7 +151,7 @@ export function VehicleForm({
           <InputWithLabel label="Výkon" name="power" defaultValue={vehicle?.power} />
           {isElectric ? (
             <InputWithLabel
-              label="Kapacita baterie v kWh"
+              label={t("Kapacita baterie v kWh")}
               name="battery_capacity_kwh"
               type="number"
               step="0.1"
@@ -158,7 +160,7 @@ export function VehicleForm({
           ) : null}
           {isCombustion ? (
             <InputWithLabel
-              label="Objem palivové nádrže"
+              label={t("Objem palivové nádrže")}
               name="fuel_tank_size"
               type="number"
               step="0.1"
@@ -167,7 +169,7 @@ export function VehicleForm({
           ) : null}
           {isGas ? (
             <InputWithLabel
-              label="Objem LPG/CNG nádrže"
+              label={t("Objem LPG/CNG nádrže")}
               name="lpg_cng_tank_size"
               type="number"
               step="0.1"
@@ -185,15 +187,15 @@ export function VehicleForm({
 
       <FormSection title="Nákup">
         <div className="grid gap-4 md:grid-cols-2">
-          <InputWithLabel label="Datum nákupu" name="purchase_date" type="date" defaultValue={vehicle?.purchase_date} />
-          <InputWithLabel label="Nájezd při nákupu" name="purchase_mileage" type="number" defaultValue={vehicle?.purchase_mileage} />
-          <InputWithLabel label="Kupní cena" name="purchase_price" type="number" step="0.01" defaultValue={vehicle?.purchase_price} />
+          <InputWithLabel label={t("Datum nákupu")} name="purchase_date" type="date" defaultValue={vehicle?.purchase_date} />
+          <InputWithLabel label={t("Nájezd při nákupu")} name="purchase_mileage" type="number" defaultValue={vehicle?.purchase_mileage} />
+          <InputWithLabel label={t("Kupní cena")} name="purchase_price" type="number" step="0.01" defaultValue={vehicle?.purchase_price} />
           <SelectWithLabel
-            label="Měna"
+            label={t("Měna")}
             name="currency"
             value={currency}
             onValueChange={setCurrency}
-            placeholder="Vyberte měnu"
+            placeholder={t("Vyberte měnu")}
             items={[
               ["CZK", "CZK"],
               ["EUR", "EUR"],
@@ -205,11 +207,11 @@ export function VehicleForm({
         </div>
       </FormSection>
 
-      <FormSection title="Aktuální údaje">
+      <FormSection title={t("Aktuální údaje")}>
         <div className="grid gap-4 md:grid-cols-2">
-          <InputWithLabel label="Aktuální odhadovaná hodnota" name="current_value" type="number" step="0.01" defaultValue={vehicle?.current_value} />
-          <InputWithLabel label="Pojišťovna" name="insurance_provider" defaultValue={vehicle?.insurance_provider} />
-          <InputWithLabel label="Hlavní řidič" name="primary_driver" defaultValue={vehicle?.primary_driver} />
+          <InputWithLabel label={t("Aktuální odhadovaná hodnota")} name="current_value" type="number" step="0.01" defaultValue={vehicle?.current_value} />
+          <InputWithLabel label={t("Pojišťovna")} name="insurance_provider" defaultValue={vehicle?.insurance_provider} />
+          <InputWithLabel label={t("Hlavní řidič")} name="primary_driver" defaultValue={vehicle?.primary_driver} />
           <div className="space-y-2 md:col-span-2">
             <Label htmlFor="notes">Poznámky</Label>
             <Textarea id="notes" name="notes" defaultValue={vehicle?.notes ?? ""} />
@@ -217,7 +219,7 @@ export function VehicleForm({
         </div>
       </FormSection>
 
-      <FormSection title="Média">
+      <FormSection title={t("Média")}>
         <VehiclePhotoField currentPhotoUrl={vehicle?.photo_url ?? null} />
       </FormSection>
 
@@ -225,7 +227,7 @@ export function VehicleForm({
         <SubmitButton mode={mode} />
       </div>
       {mode === "edit" && archiveAction && vehicle?.status !== "archived" && (
-        <Button type="submit" variant="destructive" formAction={archiveAction}><Archive/> Archivovat vozidlo</Button>
+        <Button type="submit" variant="destructive" formAction={archiveAction}><Archive/> {t("Archivovat vozidlo")}</Button>
       )}
     </form>
   );
@@ -247,6 +249,7 @@ function FormSection({
 }
 
 function VehiclePhotoField({ currentPhotoUrl }: { currentPhotoUrl: string | null }) {
+  const t = useTranslator();
   const inputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(currentPhotoUrl);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
@@ -311,7 +314,7 @@ function VehiclePhotoField({ currentPhotoUrl }: { currentPhotoUrl: string | null
           <div
             className="aspect-[4/3] bg-cover bg-center"
             style={{ backgroundImage: `url(${previewUrl})` }}
-            aria-label="Náhled fotografie vozidla"
+            aria-label={t("Náhled fotografie vozidla")}
             role="img"
           />
         ) : (
@@ -322,35 +325,35 @@ function VehiclePhotoField({ currentPhotoUrl }: { currentPhotoUrl: string | null
       </div>
       <div className="flex min-w-0 flex-col justify-center gap-3 [overflow-wrap:anywhere]">
         <div>
-          <div className="font-semibold text-white">Fotografie vozidla</div>
+          <div className="font-semibold text-white">{t("Fotografie vozidla")}</div>
           <div className="mt-1 text-sm text-muted-foreground">
-            Vyberte fotku z telefonu nebo počítače. Fotografie bude dostupná jen ve vašem účtu.
+            {t("Vyberte fotku z telefonu nebo počítače. Fotografie bude dostupná jen ve vašem účtu.")}
           </div>
         </div>
         {selectedFileName ? (
           <div className="rounded-[14px] border border-[rgba(45,212,163,0.22)] bg-[rgba(45,212,163,0.10)] px-3 py-2 text-sm text-[#9ff5dc]">
-            Připraveno k nahrání: {selectedFileName}
+            {t("Připraveno k nahrání:")} {selectedFileName}
           </div>
         ) : null}
         {processingPhoto ? (
           <div className="rounded-[14px] border border-[rgba(56,189,248,0.22)] bg-[rgba(56,189,248,0.10)] px-3 py-2 text-sm text-sky-100">
-            Připravuji menší verzi fotografie...
+            {t("Připravuji menší verzi fotografie...")}
           </div>
         ) : null}
         {removePhoto ? (
           <div className="rounded-[14px] border border-[rgba(239,68,68,0.24)] bg-[rgba(239,68,68,0.10)] px-3 py-2 text-sm text-red-200">
-            Fotografie bude po uložení odstraněna.
+            {t("Fotografie bude po uložení odstraněna.")}
           </div>
         ) : null}
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button type="button" variant="outline" className="gap-2" disabled={processingPhoto} onClick={() => inputRef.current?.click()}>
             <Upload className="size-4" aria-hidden="true" />
-            {previewUrl ? "Vyměnit fotku" : "Vybrat fotku"}
+            {previewUrl ? t("Vyměnit fotku") : t("Vybrat fotku")}
           </Button>
           {previewUrl ? (
             <Button type="button" variant="ghost" className="gap-2 text-destructive hover:text-destructive" onClick={clearSelection}>
               <X className="size-4" aria-hidden="true" />
-              Odstranit
+              {t("Odstranit")}
             </Button>
           ) : null}
         </div>
@@ -485,6 +488,7 @@ function SelectWithLabel({
   placeholder: string;
   items: Array<[string, string]>;
 }) {
+  const t = useTranslator();
   const id = `vehicle_${name}`;
 
   return (
@@ -505,7 +509,7 @@ function SelectWithLabel({
         <SelectContent>
           {items.map(([itemValue, itemLabel]) => (
             <SelectItem key={itemValue} value={itemValue}>
-              {itemLabel}
+              {t(itemLabel)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -523,16 +527,18 @@ function SelectDisplay({
   items: readonly (readonly [string, string])[];
   placeholder: string;
 }) {
+  const t = useTranslator();
   const label = items.find(([itemValue]) => itemValue === value)?.[1];
 
   return (
     <span className={label ? "truncate" : "truncate text-muted-foreground"}>
-      {label ?? placeholder}
+      {t(label ?? placeholder)}
     </span>
   );
 }
 
 function SubmitButton({ mode }: { mode: "create" | "edit" }) {
+  const t = useTranslator();
   const { pending } = useFormStatus();
 
   return (
@@ -542,7 +548,7 @@ function SubmitButton({ mode }: { mode: "create" | "edit" }) {
       ) : (
         <Save className="size-4" aria-hidden="true" />
       )}
-      {pending ? "Ukládám..." : mode === "create" ? "Uložit vozidlo" : "Uložit změny"}
+      {pending ? t("Ukládám...") : mode === "create" ? t("Uložit vozidlo") : t("Uložit změny")}
     </Button>
   );
 }

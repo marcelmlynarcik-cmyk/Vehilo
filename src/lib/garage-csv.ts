@@ -63,13 +63,13 @@ function cell(value: unknown) {
 }
 
 type Row = Record<string, unknown>;
-export function garageCsv(table: ExportTable, rows: Row[], vehicles: Row[]) {
+export function garageCsv(table: ExportTable, rows: Row[], vehicles: Row[], t = (label: string) => label) {
   const cars = new Map(vehicles.map(car => [car.id, car]));
   const fields = Object.entries(columns[table]);
   const headers = fields.map(([, title]) => title);
   if (table !== "vehicles") headers.unshift("Vozidlo", "SPZ");
   if (table === "energy_entries") headers.push("Měna vozidla");
-  const lines = [headers.map(cell).join(";")];
+  const lines = [headers.map(t).map(cell).join(";")];
   for (const row of rows) {
     const values = fields.map(([key]) => row[key]);
     const car = cars.get(row.vehicle_id);

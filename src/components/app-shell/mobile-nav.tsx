@@ -1,4 +1,5 @@
 "use client";
+import { useTranslator } from "@/lib/i18n/client";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -19,6 +20,7 @@ import { QuickAdd } from "@/components/app-shell/quick-add";
 import { cn } from "@/lib/utils";
 
 export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
+  const t = useTranslator();
   const pathname = usePathname();
 
   return (
@@ -40,7 +42,7 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
             >
               <Link aria-current={active ? "page" : undefined} href={item.href}>
                 <Icon className="size-5" strokeWidth={2.2} aria-hidden="true" />
-                {item.label}
+                {t(item.label)}
               </Link>
             </Button>
           );
@@ -62,7 +64,7 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
             >
               <Link aria-current={active ? "page" : undefined} href={item.href}>
                 <Icon className="size-5" strokeWidth={2.2} aria-hidden="true" />
-                {item.label}
+                {t(item.label)}
               </Link>
             </Button>
           );
@@ -74,6 +76,7 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
 }
 
 function MobileMenu({ pathname, isAdmin }: { pathname: string; isAdmin: boolean }) {
+  const t = useTranslator();
   const [open, setOpen] = useState(false);
   const visibleNavigationItems = isAdmin ? [...navigationItems, adminNavigationItem] : navigationItems;
 
@@ -93,7 +96,7 @@ function MobileMenu({ pathname, isAdmin }: { pathname: string; isAdmin: boolean 
       <SheetContent side="bottom" className="pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <SheetHeader className="text-left">
           <SheetTitle>Menu</SheetTitle>
-          <SheetDescription>Všechny sekce Vehilo.</SheetDescription>
+          <SheetDescription>{t("Všechny sekce Vehilo.")}</SheetDescription>
         </SheetHeader>
         <div className="grid grid-cols-2 gap-2 px-4 pb-5">
           {visibleNavigationItems.map((item) => {
@@ -112,7 +115,7 @@ function MobileMenu({ pathname, isAdmin }: { pathname: string; isAdmin: boolean 
               >
                 <Link aria-current={active ? "page" : undefined} href={item.href} onClick={() => setOpen(false)}>
                   <Icon className={cn("size-4", active && "text-[var(--accent)]")} aria-hidden="true" />
-                  {item.label}
+                  {t(item.label)}
                 </Link>
               </Button>
             );

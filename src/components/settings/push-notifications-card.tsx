@@ -1,4 +1,5 @@
 "use client";
+import { useTranslator } from "@/lib/i18n/client";
 
 import { useEffect, useState } from "react";
 import { Bell, BellOff, BellRing } from "lucide-react";
@@ -11,6 +12,7 @@ export function PushNotificationsCard({ vapidPublicKey, onFinish, onOffer }: {
   onFinish?: () => void;
   onOffer?: () => void;
 }) {
+  const t = useTranslator();
   const [state, setState] = usePushState(vapidPublicKey);
   const [message, setMessage] = useState("");
   const [testing, setTesting] = useState(false);
@@ -36,7 +38,7 @@ export function PushNotificationsCard({ vapidPublicKey, onFinish, onOffer }: {
       }
 
       if (permission !== "granted") {
-        setMessage("Oznámení zůstala vypnutá. Můžete je zapnout později v nastavení.");
+        setMessage(t("Oznámení zůstala vypnutá. Můžete je zapnout později v nastavení."));
         return;
       }
 
@@ -57,10 +59,10 @@ export function PushNotificationsCard({ vapidPublicKey, onFinish, onOffer }: {
       }
 
       setState("subscribed");
-      setMessage("Zařízení je připravené pro push připomínky.");
+      setMessage(t("Zařízení je připravené pro push připomínky."));
     } catch (error) {
       setState("unsubscribed");
-      setMessage(error instanceof Error ? error.message : "Push notifikace se nepodařilo zapnout.");
+      setMessage(error instanceof Error ? error.message : t("Push notifikace se nepodařilo zapnout."));
     } finally {
       setEnabling(false);
     }
@@ -92,9 +94,9 @@ export function PushNotificationsCard({ vapidPublicKey, onFinish, onOffer }: {
       }
 
       setState("unsubscribed");
-      setMessage("Push připomínky jsou na tomto zařízení vypnuté.");
+      setMessage(t("Push připomínky jsou na tomto zařízení vypnuté."));
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Push notifikace se nepodařilo vypnout.");
+      setMessage(error instanceof Error ? error.message : t("Push notifikace se nepodařilo vypnout."));
     }
   }
 
@@ -108,7 +110,7 @@ export function PushNotificationsCard({ vapidPublicKey, onFinish, onOffer }: {
 
       if (!subscription) {
         setState("unsubscribed");
-        setMessage("Nejdřív zapněte push připomínky na tomto zařízení.");
+        setMessage(t("Nejdřív zapněte push připomínky na tomto zařízení."));
         return;
       }
 
@@ -120,16 +122,16 @@ export function PushNotificationsCard({ vapidPublicKey, onFinish, onOffer }: {
 
       if (response.status === 404 || response.status === 410) {
         setState("unsubscribed");
-        setMessage("Odběr už není aktivní. Zapněte oznámení znovu.");
+        setMessage(t("Odběr už není aktivní. Zapněte oznámení znovu."));
         return;
       }
       if (!response.ok) {
         throw new Error(await readError(response));
       }
 
-      setMessage("Testovací připomínka byla odeslána na toto zařízení.");
+      setMessage(t("Testovací připomínka byla odeslána na toto zařízení."));
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Testovací push notifikaci se nepodařilo odeslat.");
+      setMessage(error instanceof Error ? error.message : t("Testovací push notifikaci se nepodařilo odeslat."));
     } finally {
       setTesting(false);
     }
@@ -141,16 +143,16 @@ export function PushNotificationsCard({ vapidPublicKey, onFinish, onOffer }: {
       <section className="space-y-3 rounded-3xl border border-teal-400/30 bg-card p-5">
         <h2 className="flex items-center gap-2 text-lg font-bold">
           <Bell className="shrink-0 text-teal-300" />
-          {state === "subscribed" ? "Připomínky jsou zapnuté" : state === "denied" ? "Oznámení jsou blokována" : "Chcete dostávat připomínky?"}
+          {state === "subscribed" ? t("Připomínky jsou zapnuté") : state === "denied" ? t("Oznámení jsou blokována") : t("Chcete dostávat připomínky?")}
         </h2>
         <p className="text-sm leading-6 text-muted-foreground">
-          {state === "unsubscribed" ? "Upozorníme vás na blížící se STK, servis a konec platnosti dokladů. Volbu můžete změnit v nastavení." : pushInstructions(state)}
+          {state === "unsubscribed" ? t("Upozorníme vás na blížící se STK, servis a konec platnosti dokladů. Volbu můžete změnit v nastavení.") : t(pushInstructions(state))}
         </p>
-        <p role="status" className="text-sm empty:hidden">{message}</p>
+        <p role="status" className="text-sm empty:hidden">{t(message)}</p>
         <div className="flex flex-wrap gap-2">
-          {state === "unsubscribed" && <Button type="button" disabled={enabling} onClick={subscribe}>{enabling ? "Zapínám…" : "Zapnout připomínky"}</Button>}
-          {state === "subscribed" && <Button type="button" disabled={testing} onClick={sendTestNotification}>Test notifikací</Button>}
-          <Button type="button" variant="ghost" disabled={enabling || testing} onClick={onFinish}>{state === "unsubscribed" ? "Později" : "Hotovo"}</Button>
+          {state === "unsubscribed" && <Button type="button" disabled={enabling} onClick={subscribe}>{enabling ? t("Zapínám…") : t("Zapnout připomínky")}</Button>}
+          {state === "subscribed" && <Button type="button" disabled={testing} onClick={sendTestNotification}>{t("Test notifikací")}</Button>}
+          <Button type="button" variant="ghost" disabled={enabling || testing} onClick={onFinish}>{state === "unsubscribed" ? t("Později") : "Hotovo"}</Button>
         </div>
       </section>
     );
@@ -161,29 +163,29 @@ export function PushNotificationsCard({ vapidPublicKey, onFinish, onOffer }: {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="font-semibold text-white">Push připomínky</div>
-            <Badge variant={state === "subscribed" ? "secondary" : "outline"}>{formatState(state)}</Badge>
+            <div className="font-semibold text-white">{t("Push připomínky")}</div>
+            <Badge variant={state === "subscribed" ? "secondary" : "outline"}>{t(formatState(state))}</Badge>
           </div>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            Zařízení dostane upozornění, když se servisní, STK/MOT nebo dokumentová připomínka blíží nebo je po termínu.
+            {t("Zařízení dostane upozornění, když se servisní, STK/MOT nebo dokumentová připomínka blíží nebo je po termínu.")}
           </p>
-          <p className="mt-2 text-sm text-muted-foreground">{pushInstructions(state)}</p>
-          <p role="status" className="mt-2 text-sm empty:hidden">{message}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{t(pushInstructions(state))}</p>
+          <p role="status" className="mt-2 text-sm empty:hidden">{t(message)}</p>
         </div>
         <div className="flex flex-wrap gap-2 sm:shrink-0">
           <Button type="button" variant="outline" size="sm" onClick={sendTestNotification} disabled={state !== "subscribed" || testing}>
             <BellRing className="mr-2 size-4" aria-hidden="true" />
-            {testing ? "Odesílám…" : "Test notifikací"}
+            {testing ? t("Odesílám…") : t("Test notifikací")}
           </Button>
           {state === "subscribed" ? (
             <Button type="button" variant="outline" size="sm" onClick={unsubscribe} disabled={testing}>
               <BellOff className="mr-2 size-4" aria-hidden="true" />
-              Vypnout
+              {t("Vypnout")}
             </Button>
           ) : (
             <Button type="button" variant="outline" size="sm" onClick={subscribe} disabled={enabling || state === "checking" || state === "unsupported" || state === "missing-key" || state === "denied"}>
               <Bell className="mr-2 size-4" aria-hidden="true" />
-              Zapnout
+              {t("Zapnout")}
             </Button>
           )}
         </div>

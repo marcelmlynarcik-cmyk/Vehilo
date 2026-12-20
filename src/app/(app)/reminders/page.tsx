@@ -1,3 +1,4 @@
+import { getTranslator } from "@/lib/i18n/server";
 import { CreateRecordDialog } from "@/components/shared/create-record-dialog";
 import { RecordNotice } from "@/components/shared/record-notice";
 import { Bell, CalendarClock, CheckCircle2, Clock3, Pencil, Plus, Trash2 } from "lucide-react";
@@ -24,8 +25,9 @@ type RemindersPageProps = {
 };
 
 export default async function RemindersPage({ searchParams }: RemindersPageProps) {
+  const t = await getTranslator();
   const { data, error } = await loadGarageData();
-  if (!error && !data.vehicles.length) return <FirstVehicleHeader title="Připomínky" />;
+  if (!error && !data.vehicles.length) return <FirstVehicleHeader title={t("Připomínky")} />;
   const query = await searchParams;
   const result = typeof query.result === "string" ? query.result : undefined;
   const defaultDate = formatDateInput(new Date());
@@ -38,25 +40,25 @@ export default async function RemindersPage({ searchParams }: RemindersPageProps
     <div key={result} className="space-y-6">
       {result && <RecordNotice result={result} />}
       <PageHeader
-        title="Připomínky"
-        description="Datumové, kilometrové i kombinované připomínky pro servis, dokumenty, pojištění a STK/MOT."
+        title={t("Připomínky")}
+        description={t("Datumové, kilometrové i kombinované připomínky pro servis, dokumenty, pojištění a STK/MOT.")}
         actions={<ReminderDialog vehicles={data.vehicles} defaultDate={defaultDate} defaultNotifyBeforeDays={defaultNotifyBeforeDays} defaultOpen={openReminderDialog} />}
       />
       <PushReminderStatus vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
       {reminders.length > 0 && (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard title="OK" value={String(countReminderStatus(data.reminders, "ok"))} description="Vše v pořádku" icon={Bell} />
-        <MetricCard title="Brzy splatné" value={String(countReminderStatus(data.reminders, "due_soon"))} description="Vyžaduje plánování" icon={Clock3} />
-        <MetricCard title="Po termínu" value={String(countReminderStatus(data.reminders, "overdue"))} description="Vyžaduje pozornost" icon={CalendarClock} />
-        <MetricCard title="Hotovo" value={String(countReminderStatus(data.reminders, "done"))} description="Dokončené připomínky" icon={CheckCircle2} />
+        <MetricCard title="OK" value={String(countReminderStatus(data.reminders, "ok"))} description={t("Vše v pořádku")} icon={Bell} />
+        <MetricCard title={t("Brzy splatné")} value={String(countReminderStatus(data.reminders, "due_soon"))} description={t("Vyžaduje plánování")} icon={Clock3} />
+        <MetricCard title={t("Po termínu")} value={String(countReminderStatus(data.reminders, "overdue"))} description={t("Vyžaduje pozornost")} icon={CalendarClock} />
+        <MetricCard title="Hotovo" value={String(countReminderStatus(data.reminders, "done"))} description={t("Dokončené připomínky")} icon={CheckCircle2} />
       </div>
       )}
       {data.reminders.length === 0 ? (
-        <EmptyState icon={Bell} title="Zatím žádné připomínky" description="Pro první datumovou, kilometrovou nebo kombinovanou připomínku použijte tlačítko Přidat připomínku nahoře na stránce." />
+        <EmptyState icon={Bell} title={t("Zatím žádné připomínky")} description={t("Pro první datumovou, kilometrovou nebo kombinovanou připomínku použijte tlačítko Přidat připomínku nahoře na stránce.")} />
       ) : (
         <Card id="records">
           <CardHeader>
-            <CardTitle>Seznam připomínek</CardTitle>
+            <CardTitle>{t("Seznam připomínek")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 p-4">
             {reminders.map((reminder) => (
@@ -73,18 +75,18 @@ export default async function RemindersPage({ searchParams }: RemindersPageProps
         </Card>
       )}
       <details className="rounded-2xl border bg-card p-4">
-        <summary className="mb-2 cursor-pointer font-semibold">Tipy na připomínky podle typu vozidla</summary>
+        <summary className="mb-2 cursor-pointer font-semibold">{t("Tipy na připomínky podle typu vozidla")}</summary>
         <CardContent className="grid gap-4 md:grid-cols-3">
-          <Suggestion title="Benzín / nafta" items={["Výměna oleje", "Olejový filtr", "Vzduchový filtr", "Rozvody", "Brzdová kapalina", "Pneumatiky"]} />
-          <Suggestion title="Elektro" items={["Rotace pneumatik", "Kontrola brzd", "Kabinový filtr", "Zdraví baterie", "Nabíjecí kabel", "HV systém"]} />
-          <Suggestion title="Plug-in hybrid" items={["Výměna oleje", "Kontrola baterie", "Nabíjecí systém", "Brzdová kapalina", "Filtry", "Pneumatiky"]} />
+          <Suggestion title="Benzín / nafta" items={[t("Výměna oleje"), t("Olejový filtr"), t("Vzduchový filtr"), "Rozvody", t("Brzdová kapalina"), "Pneumatiky"]} />
+          <Suggestion title="Elektro" items={[t("Rotace pneumatik"), t("Kontrola brzd"), t("Kabinový filtr"), t("Zdraví baterie"), t("Nabíjecí kabel"), "HV systém"]} />
+          <Suggestion title="Plug-in hybrid" items={[t("Výměna oleje"), t("Kontrola baterie"), t("Nabíjecí systém"), t("Brzdová kapalina"), t("Filtry"), "Pneumatiky"]} />
         </CardContent>
       </details>
     </div>
   );
 }
 
-function ReminderDialog({
+async function ReminderDialog({
   vehicles,
   defaultDate,
   defaultNotifyBeforeDays,
@@ -95,16 +97,17 @@ function ReminderDialog({
   defaultNotifyBeforeDays: number;
   defaultOpen: boolean;
 }) {
+  const t = await getTranslator();
   return (
     <CreateRecordDialog defaultOpen={defaultOpen}>
       <DialogTrigger render={<Button />}>
         <Plus className="mr-2 size-4" />
-        Přidat připomínku
+        {t("Přidat připomínku")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Nová připomínka</DialogTitle>
-          <DialogDescription>Nastavte datum, kilometry nebo kombinaci obou. Předstih upozornění si můžete upravit.</DialogDescription>
+          <DialogTitle>{t("Nová připomínka")}</DialogTitle>
+          <DialogDescription>{t("Nastavte datum, kilometry nebo kombinaci obou. Předstih upozornění si můžete upravit.")}</DialogDescription>
         </DialogHeader>
         <ReminderForm action={createReminder} vehicles={vehicles} defaultDate={defaultDate} defaultNotifyBeforeDays={defaultNotifyBeforeDays} />
       </DialogContent>
@@ -112,7 +115,7 @@ function ReminderDialog({
   );
 }
 
-function ReminderRow({
+async function ReminderRow({
   reminder,
   vehicles,
   vehicleName,
@@ -125,6 +128,7 @@ function ReminderRow({
   defaultDate: string;
   defaultNotifyBeforeDays: number;
 }) {
+  const t = await getTranslator();
   const vehicle = vehicles.find((item) => item.id === reminder.vehicle_id) ?? null;
   const remainingDays = getRemainingDays(reminder);
   const remainingKilometers = vehicle ? getRemainingKilometers(reminder, vehicle.current_mileage) : null;
@@ -145,17 +149,17 @@ function ReminderRow({
         <div className="min-w-0 space-y-2">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <div className="truncate text-sm font-semibold">{reminder.title}</div>
-            <Badge variant={active ? "default" : "secondary"}>{formatReminderStatus(reminder.status)}</Badge>
-            <Badge variant="outline">{formatReminderType(reminder.type)}</Badge>
+            <Badge variant={active ? "default" : "secondary"}>{t(formatReminderStatus(reminder.status))}</Badge>
+            <Badge variant="outline">{t(formatReminderType(reminder.type))}</Badge>
           </div>
           <div className="text-xs text-muted-foreground">
-            {vehicleName} · {reminder.category}
+            {vehicleName} · {t(reminder.category)}
           </div>
           <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-            {remainingDays == null ? null : <span>{formatRemainingDays(remainingDays)}</span>}
-            {remainingKilometers == null ? null : <span>{formatRemainingKilometers(remainingKilometers)}</span>}
-            {reminder.next_due_date ? <span>Termín {formatDisplayDate(reminder.next_due_date)}</span> : null}
-            {reminder.next_due_mileage == null ? null : <span>{formatNumber(reminder.next_due_mileage)} km</span>}
+            {remainingDays == null ? null : <span>{formatRemainingDays(t, remainingDays)}</span>}
+            {remainingKilometers == null ? null : <span>{formatRemainingKilometers(t, remainingKilometers)}</span>}
+            {reminder.next_due_date ? <span>Termín {formatDisplayDate(reminder.next_due_date, t.locale)}</span> : null}
+            {reminder.next_due_mileage == null ? null : <span>{formatNumber(reminder.next_due_mileage, t.locale)} km</span>}
           </div>
           {reminder.next_due_mileage != null && reminder.last_done_mileage != null ? (
             <div className="h-2 overflow-hidden rounded-full bg-[rgba(148,163,184,0.18)]">
@@ -175,7 +179,8 @@ function ReminderRow({
   );
 }
 
-function CompleteReminderDialog({ reminder, vehicle }: { reminder: Reminder; vehicle: Vehicle | null }) {
+async function CompleteReminderDialog({ reminder, vehicle }: { reminder: Reminder; vehicle: Vehicle | null }) {
+  const t = await getTranslator();
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
@@ -184,22 +189,22 @@ function CompleteReminderDialog({ reminder, vehicle }: { reminder: Reminder; veh
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Označit jako hotovo?</DialogTitle>
-          <DialogDescription>Po dokončení se můžete rovnou rozhodnout, jestli má Vehilo vytvořit stejnou připomínku znovu.</DialogDescription>
+          <DialogTitle>{t("Označit jako hotovo?")}</DialogTitle>
+          <DialogDescription>{t("Po dokončení se můžete rovnou rozhodnout, jestli má Vehilo vytvořit stejnou připomínku znovu.")}</DialogDescription>
         </DialogHeader>
         <form action={completeReminder} className="space-y-4">
           <input type="hidden" name="id" value={reminder.id} />
           <div className="space-y-2">
-            <Label htmlFor={`done-mileage-${reminder.id}`}>Aktuální nájezd</Label>
+            <Label htmlFor={`done-mileage-${reminder.id}`}>{t("Aktuální nájezd")}</Label>
             <Input id={`done-mileage-${reminder.id}`} name="done_mileage" type="number" min={0} defaultValue={vehicle?.current_mileage ?? reminder.next_due_mileage ?? ""} />
           </div>
           <label className="flex items-start gap-3 rounded-[14px] border border-border bg-[rgba(8,17,23,0.42)] p-3 text-sm">
             <input type="checkbox" name="create_next" value="true" className="mt-0.5 size-4 accent-[var(--accent)]" />
-            <span>Vytvořit stejnou připomínku znovu podle nastaveného intervalu.</span>
+            <span>{t("Vytvořit stejnou připomínku znovu podle nastaveného intervalu.")}</span>
           </label>
           <Button type="submit" className="w-full gap-2">
             <CheckCircle2 className="size-4" aria-hidden="true" />
-            Uložit dokončení
+            {t("Uložit dokončení")}
           </Button>
         </form>
       </DialogContent>
@@ -207,33 +212,34 @@ function CompleteReminderDialog({ reminder, vehicle }: { reminder: Reminder; veh
   );
 }
 
-function PostponeReminderDialog({ reminder }: { reminder: Reminder }) {
+async function PostponeReminderDialog({ reminder }: { reminder: Reminder }) {
+  const t = await getTranslator();
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <Clock3 className="mr-2 size-4" aria-hidden="true" />
-        Odložit
+        {t("Odložit")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Odložit připomínku</DialogTitle>
-          <DialogDescription>Zadejte vlastní počet dní, kilometrů nebo obojí.</DialogDescription>
+          <DialogTitle>{t("Odložit připomínku")}</DialogTitle>
+          <DialogDescription>{t("Zadejte vlastní počet dní, kilometrů nebo obojí.")}</DialogDescription>
         </DialogHeader>
         <form action={postponeReminder} className="space-y-4">
           <input type="hidden" name="id" value={reminder.id} />
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor={`postpone-days-${reminder.id}`}>Dní</Label>
-              <Input id={`postpone-days-${reminder.id}`} name="postpone_days" type="number" min={0} placeholder="Např. 14" />
+              <Input id={`postpone-days-${reminder.id}`} name="postpone_days" type="number" min={0} placeholder={t("Např. 14")} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor={`postpone-km-${reminder.id}`}>Kilometrů</Label>
-              <Input id={`postpone-km-${reminder.id}`} name="postpone_km" type="number" min={0} placeholder="Např. 1000" />
+              <Label htmlFor={`postpone-km-${reminder.id}`}>{t("Kilometrů")}</Label>
+              <Input id={`postpone-km-${reminder.id}`} name="postpone_km" type="number" min={0} placeholder={t("Např. 1000")} />
             </div>
           </div>
           <Button type="submit" className="w-full gap-2">
             <Clock3 className="size-4" aria-hidden="true" />
-            Odložit připomínku
+            {t("Odložit připomínku")}
           </Button>
         </form>
       </DialogContent>
@@ -241,17 +247,18 @@ function PostponeReminderDialog({ reminder }: { reminder: Reminder }) {
   );
 }
 
-function EditReminderDialog({ reminder, vehicles, defaultDate, defaultNotifyBeforeDays }: { reminder: Reminder; vehicles: Vehicle[]; defaultDate: string; defaultNotifyBeforeDays: number }) {
+async function EditReminderDialog({ reminder, vehicles, defaultDate, defaultNotifyBeforeDays }: { reminder: Reminder; vehicles: Vehicle[]; defaultDate: string; defaultNotifyBeforeDays: number }) {
+  const t = await getTranslator();
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <Pencil className="mr-2 size-4" aria-hidden="true" />
-        Upravit
+        {t("Upravit")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Upravit připomínku</DialogTitle>
-          <DialogDescription>Změny se uloží do stejné připomínky a přepočítají její termín.</DialogDescription>
+          <DialogTitle>{t("Upravit připomínku")}</DialogTitle>
+          <DialogDescription>{t("Změny se uloží do stejné připomínky a přepočítají její termín.")}</DialogDescription>
         </DialogHeader>
         <ReminderForm action={updateReminder} vehicles={vehicles} defaultDate={defaultDate} defaultNotifyBeforeDays={defaultNotifyBeforeDays} reminder={reminder} />
       </DialogContent>
@@ -259,23 +266,24 @@ function EditReminderDialog({ reminder, vehicles, defaultDate, defaultNotifyBefo
   );
 }
 
-function DeleteReminderDialog({ reminder }: { reminder: Reminder }) {
+async function DeleteReminderDialog({ reminder }: { reminder: Reminder }) {
+  const t = await getTranslator();
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="destructive" size="sm" />}>
         <Trash2 className="mr-2 size-4" aria-hidden="true" />
-        Smazat
+        {t("Smazat")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Smazat připomínku?</DialogTitle>
-          <DialogDescription>Tato připomínka se odstraní ze seznamu i budoucích upozornění.</DialogDescription>
+          <DialogTitle>{t("Smazat připomínku?")}</DialogTitle>
+          <DialogDescription>{t("Tato připomínka se odstraní ze seznamu i budoucích upozornění.")}</DialogDescription>
         </DialogHeader>
         <form action={deleteReminder} className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <input type="hidden" name="id" value={reminder.id} />
           <Button variant="destructive" type="submit" className="gap-2">
             <Trash2 className="size-4" aria-hidden="true" />
-            Smazat připomínku
+            {t("Smazat připomínku")}
           </Button>
         </form>
       </DialogContent>
@@ -328,9 +336,9 @@ function formatReminderType(value: string) {
   return labels[value] ?? value;
 }
 
-function formatRemainingDays(days: number) {
+function formatRemainingDays(t: Awaited<ReturnType<typeof getTranslator>>, days: number) {
   if (days < 0) {
-    return `${Math.abs(days)} dní po termínu`;
+    return `${Math.abs(days)} ${t("dní po termínu")}`;
   }
 
   if (days === 0) {
@@ -340,16 +348,16 @@ function formatRemainingDays(days: number) {
   return `Za ${days} dní`;
 }
 
-function formatRemainingKilometers(kilometers: number) {
+function formatRemainingKilometers(t: Awaited<ReturnType<typeof getTranslator>>, kilometers: number) {
   if (kilometers < 0) {
-    return `${formatNumber(Math.abs(kilometers))} km po termínu`;
+    return `${formatNumber(Math.abs(kilometers))} ${t("km po termínu")}`;
   }
 
   return `Za ${formatNumber(kilometers)} km`;
 }
 
-function formatDisplayDate(date: string) {
-  return new Intl.DateTimeFormat("cs-CZ", {
+function formatDisplayDate(date: string, locale = "cs-CZ") {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -365,6 +373,6 @@ function formatDateInput(date: Date) {
   }).format(date);
 }
 
-function formatNumber(value: number) {
-  return new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 0 }).format(Number(value));
+function formatNumber(value: number, locale = "cs-CZ") {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Number(value));
 }

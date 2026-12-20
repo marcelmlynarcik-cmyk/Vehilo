@@ -26,7 +26,8 @@ export async function POST(request: Request) {
     return Response.json({ error: "Push notifikace nejsou na tomto zařízení zapnuté." }, { status: 404 });
   }
 
-  const result = await sendTestPushNotification(subscription.subscription);
+  const { data: profile } = await context.supabase.from("profiles").select("language").eq("id", context.userId).maybeSingle();
+  const result = await sendTestPushNotification(subscription.subscription, profile?.language === "sk");
 
   if (result.expired) {
     await context.supabase.from("push_subscriptions").update({ enabled: false }).eq("id", subscription.id);

@@ -1,3 +1,4 @@
+import { getTranslator } from "@/lib/i18n/server";
 import { RecordReminder } from "@/components/reminders/record-reminder";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MetricCard } from "@/components/shared/metric-card";
-import { formatCurrency, formatNumber } from "@/lib/calculations/costs";
+import { formatNumber } from "@/lib/calculations/costs";
 import { loadExpenseDetailData } from "@/lib/data/records";
 
 export default async function ExpenseDetailPage({
@@ -16,6 +17,7 @@ export default async function ExpenseDetailPage({
   searchParams: Promise<{ add?: string }>;
   params: Promise<{ id: string }>;
 }) {
+  const t = await getTranslator();
   const { id } = await params;
   const detail = await loadExpenseDetailData(id);
 
@@ -31,28 +33,28 @@ export default async function ExpenseDetailPage({
         <Button asChild variant="outline" className="w-fit">
           <Link href="/expenses#records">
             <ArrowLeft className="size-4" aria-hidden="true" />
-            Zpět na výdaje
+            {t("Zpět na výdaje")}
           </Link>
         </Button>
-        <Badge variant="secondary" className="w-fit">{expense.category}</Badge>
+        <Badge variant="secondary" className="w-fit">{t(expense.category)}</Badge>
       </div>
 
       <section className="rounded-[28px] border border-border bg-[rgba(8,17,23,0.66)] p-5 shadow-[var(--shadow-card)] md:p-6">
         <div className="max-w-3xl">
-          <p className="text-sm text-muted-foreground">{formatDisplayDate(expense.date)}</p>
+          <p className="text-sm text-muted-foreground">{formatDisplayDate(expense.date, t.locale)}</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white md:text-4xl">{expense.description}</h1>
           <p className="mt-3 text-muted-foreground">
-            {vehicle ? vehicle.name : "Vozidlo"} · {formatCurrency(expense.amount, expense.currency)}
+            {vehicle ? vehicle.name : "Vozidlo"} · {t.currency(expense.amount, expense.currency)}
           </p>
           {vehicle && <RecordReminder record={expense} vehicle={vehicle} mode={(await searchParams).add} />}
         </div>
       </section>
 
       <div className="grid gap-3 min-[380px]:grid-cols-2 xl:grid-cols-4">
-        <MetricCard title="Částka" value={formatCurrency(expense.amount, expense.currency)} description="Uložený výdaj" icon={ReceiptText} />
+        <MetricCard title={t("Částka")} value={t.currency(expense.amount, expense.currency)} description={t("Uložený výdaj")} icon={ReceiptText} />
         <MetricCard title="Vozidlo" value={vehicle?.name ?? "Vozidlo"} description={vehicle ? `${vehicle.brand} ${vehicle.model}` : "Bez detailu"} icon={Car} />
-        <MetricCard title="Nájezd" value={expense.mileage ? `${formatNumber(expense.mileage)} km` : "-"} description="Při výdaji" icon={Gauge} />
-        <MetricCard title="Kategorie" value={expense.category} description="Typ nákladu" icon={ReceiptText} />
+        <MetricCard title={t("Nájezd")} value={expense.mileage ? `${formatNumber(expense.mileage)} km` : "-"} description={t("Při výdaji")} icon={Gauge} />
+        <MetricCard title={t("Kategorie")} value={t(expense.category)} description="Typ nákladu" icon={ReceiptText} />
       </div>
 
       <Card>
@@ -60,24 +62,24 @@ export default async function ExpenseDetailPage({
           <CardTitle>Detail záznamu</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
-          <DetailRow label="Datum" value={formatDisplayDate(expense.date)} />
+          <DetailRow label={t("Datum")} value={formatDisplayDate(expense.date, t.locale)} />
           <DetailRow label="Vozidlo" value={vehicle?.name ?? "Vozidlo"} />
-          <DetailRow label="Kategorie" value={expense.category} />
-          <DetailRow label="Částka" value={formatCurrency(expense.amount, expense.currency)} />
-          <DetailRow label="Nájezd" value={expense.mileage ? `${formatNumber(expense.mileage)} km` : null} />
-          <DetailRow label="Doklad" value={expense.receipt_url ? "Přiložen" : null} />
+          <DetailRow label={t("Kategorie")} value={t(expense.category)} />
+          <DetailRow label={t("Částka")} value={t.currency(expense.amount, expense.currency)} />
+          <DetailRow label={t("Nájezd")} value={expense.mileage ? `${formatNumber(expense.mileage)} km` : null} />
+          <DetailRow label="Doklad" value={expense.receipt_url ? t("Přiložen") : null} />
         </CardContent>
       </Card>
 
       {receiptUrl ? (
         <Card>
           <CardHeader>
-            <CardTitle>Příloha</CardTitle>
+            <CardTitle>{t("Příloha")}</CardTitle>
           </CardHeader>
           <CardContent>
             <Button asChild>
               <Link href={receiptUrl} target="_blank" rel="noreferrer">
-                Otevřít doklad / fotku
+                {t("Otevřít doklad / fotku")}
               </Link>
             </Button>
           </CardContent>
@@ -96,17 +98,18 @@ export default async function ExpenseDetailPage({
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string | null }) {
+async function DetailRow({ label, value }: { label: string; value: string | null }) {
+  const t = await getTranslator();
   return (
     <div className="rounded-[14px] border border-border bg-muted/35 p-3">
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 font-semibold text-white">{value || "Nevyplněno"}</div>
+      <div className="mt-1 font-semibold text-white">{value || t("Nevyplněno")}</div>
     </div>
   );
 }
 
-function formatDisplayDate(date: string) {
-  return new Intl.DateTimeFormat("cs-CZ", {
+function formatDisplayDate(date: string, locale = "cs-CZ") {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

@@ -1,3 +1,4 @@
+import { getTranslator } from "@/lib/i18n/server";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -8,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MetricCard } from "@/components/shared/metric-card";
-import { calculateDepreciation, calculateVehicleCost, drivenMileage, formatCurrency, formatNumber } from "@/lib/calculations/costs";
+import { calculateDepreciation, calculateVehicleCost, drivenMileage, formatNumber } from "@/lib/calculations/costs";
 import { loadVehicleDetailData } from "@/lib/data/vehicles";
 import type { EnergyEntry, Expense, ServiceEntry, VehicleDocument } from "@/types/domain";
 
@@ -17,6 +18,7 @@ export default async function VehicleDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const t = await getTranslator();
   const { id } = await params;
   const detail = await loadVehicleDetailData(id);
 
@@ -57,44 +59,44 @@ export default async function VehicleDetailPage({
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-3xl font-semibold tracking-tight md:text-4xl">{vehicle.name}</h1>
                   <Badge variant={vehicle.status === "active" ? "default" : "secondary"}>
-                    {formatStatus(vehicle.status)}
+                    {t(formatStatus(vehicle.status))}
                   </Badge>
                 </div>
                 <p className="mt-2 text-muted-foreground">
-                  {subtitle || "Bez doplňujících údajů"} · {vehicle.license_plate ?? "Bez SPZ"} · {formatNumber(vehicle.current_mileage)} km
+                  {subtitle || t("Bez doplňujících údajů")} · {vehicle.license_plate ?? t("Bez SPZ")} · {formatNumber(vehicle.current_mileage)} km
                 </p>
               </div>
               <Button asChild variant="outline">
                 <Link href={`/vehicles/${vehicle.id}/edit`}>
                   <Pencil className="mr-2 size-4" aria-hidden="true" />
-                  Upravit
+                  {t("Upravit")}
                 </Link>
               </Button>
             </div>
             <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-              <HeroFact label="Pohon" value={formatPowertrain(vehicle.powertrain_type)} />
-              <HeroFact label="Převodovka" value={formatTransmission(vehicle.transmission)} />
-              <HeroFact label="VIN" value={vehicle.vin ?? "Doplnit později"} />
-              <HeroFact label="Koupě" value={formatDate(vehicle.purchase_date)} />
+              <HeroFact label="Pohon" value={t(formatPowertrain(vehicle.powertrain_type))} />
+              <HeroFact label={t("Převodovka")} value={t(formatTransmission(vehicle.transmission))} />
+              <HeroFact label="VIN" value={vehicle.vin ?? t("Doplnit později")} />
+              <HeroFact label={t("Koupě")} value={formatDate(vehicle.purchase_date, t.locale)} />
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button asChild>
               <Link href={`/vehicles/${vehicle.id}/service-book`}>
-                <BookOpen aria-hidden="true" /> Servisní knížka
+                <BookOpen aria-hidden="true" /> {t("Servisní knížka")}
               </Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href="/fuel-energy">Přidat tankování</Link>
+              <Link href="/fuel-energy">{t("Přidat tankování")}</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href="/expenses">Přidat výdaj</Link>
+              <Link href="/expenses">{t("Přidat výdaj")}</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href="/service">Přidat servis</Link>
+              <Link href="/service">{t("Přidat servis")}</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link href="/reminders">Přidat připomínku</Link>
+              <Link href="/reminders">{t("Přidat připomínku")}</Link>
             </Button>
           </div>
         </div>
@@ -102,27 +104,27 @@ export default async function VehicleDetailPage({
 
       <div className="grid gap-3 min-[380px]:grid-cols-2 xl:grid-cols-4">
         <Link href={`/expenses?vehicle=${vehicle.id}`}>
-          <MetricCard title="Výdaje" value={formatCurrency(expenseTotal, vehicle.currency)} description={`${expenses.length} záznamů`} icon={ReceiptText} />
+          <MetricCard title={t("Výdaje")} value={t.currency(expenseTotal, vehicle.currency)} description={`${expenses.length} ${t("záznamů")}`} icon={ReceiptText} />
         </Link>
         <Link href="/fuel-energy">
-          <MetricCard title="Palivo a energie" value={formatCurrency(energyTotal, vehicle.currency)} description={`${energyEntries.length} záznamů`} icon={Fuel} />
+          <MetricCard title={t("Palivo a energie")} value={t.currency(energyTotal, vehicle.currency)} description={`${energyEntries.length} ${t("záznamů")}`} icon={Fuel} />
         </Link>
         <Link href={`/service?vehicle=${vehicle.id}`}>
-          <MetricCard title="Servis" value={formatCurrency(serviceTotal, vehicle.currency)} description={`${serviceEntries.length} záznamů`} icon={Wrench} />
+          <MetricCard title="Servis" value={t.currency(serviceTotal, vehicle.currency)} description={`${serviceEntries.length} ${t("záznamů")}`} icon={Wrench} />
         </Link>
-        <MetricCard title="Cena za km" value={`${formatCurrency(costPerKm, vehicle.currency, 2)}/km`} description={`${formatNumber(drivenSincePurchase)} km od koupě`} icon={Gauge} />
+        <MetricCard title="Cena za km" value={`${t.currency(costPerKm, vehicle.currency, 2)}/km`} description={`${formatNumber(drivenSincePurchase)} ${t("km od koupě")}`} icon={Gauge} />
       </div>
 
       <Tabs defaultValue="overview">
         <div className="-mx-4 touch-pan-x overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
           <TabsList className="flex h-auto min-w-max gap-1 rounded-[18px] border border-border bg-[rgba(8,17,23,0.72)] p-1 [&_[data-slot=tabs-trigger]]:h-11 [&_[data-slot=tabs-trigger]]:shrink-0 [&_[data-slot=tabs-trigger]]:px-4 md:grid md:min-w-0 md:grid-cols-4 md:[&_[data-slot=tabs-trigger]]:px-2 lg:grid-cols-7">
-          <TabsTrigger value="overview">Přehled</TabsTrigger>
-          <TabsTrigger value="expenses">Výdaje</TabsTrigger>
+          <TabsTrigger value="overview">{t("Přehled")}</TabsTrigger>
+          <TabsTrigger value="expenses">{t("Výdaje")}</TabsTrigger>
           <TabsTrigger value="energy">Palivo</TabsTrigger>
           <TabsTrigger value="service">Servis</TabsTrigger>
-          <TabsTrigger value="reminders">Připomínky</TabsTrigger>
+          <TabsTrigger value="reminders">{t("Připomínky")}</TabsTrigger>
           <TabsTrigger value="documents">Dokumenty</TabsTrigger>
-          <TabsTrigger value="statistics">Statistiky</TabsTrigger>
+          <TabsTrigger value="statistics">{t("Statistiky")}</TabsTrigger>
           </TabsList>
         </div>
 
@@ -135,27 +137,27 @@ export default async function VehicleDetailPage({
               <CardContent className="grid gap-3 sm:grid-cols-2">
                 <DetailRow label="Značka" value={vehicle.brand} />
                 <DetailRow label="Model" value={vehicle.model} />
-                <DetailRow label="Generace" value={vehicle.generation} />
+                <DetailRow label={t("Generace")} value={vehicle.generation} />
                 <DetailRow label="Výbava" value={vehicle.trim} />
-                <DetailRow label="Karoserie" value={formatBodyType(vehicle.body_type)} />
+                <DetailRow label={t("Karoserie")} value={formatBodyType(vehicle.body_type)} />
                 <DetailRow label="Motor" value={vehicle.engine} />
                 <DetailRow label="Výkon" value={vehicle.power} />
-                <DetailRow label="Pojišťovna" value={vehicle.insurance_provider} />
-                <DetailRow label="Kupní cena" value={vehicle.purchase_price == null ? null : formatCurrency(vehicle.purchase_price, vehicle.currency)} />
-                <DetailRow label="Aktuální hodnota" value={vehicle.current_value == null ? null : formatCurrency(vehicle.current_value, vehicle.currency)} />
-                <DetailRow label="Ztráta hodnoty" value={formatCurrency(calculateDepreciation(vehicle), vehicle.currency)} />
-                <DetailRow label="Hlavní řidič" value={vehicle.primary_driver} />
+                <DetailRow label={t("Pojišťovna")} value={vehicle.insurance_provider} />
+                <DetailRow label={t("Kupní cena")} value={vehicle.purchase_price == null ? null : t.currency(vehicle.purchase_price, vehicle.currency)} />
+                <DetailRow label={t("Aktuální hodnota")} value={vehicle.current_value == null ? null : t.currency(vehicle.current_value, vehicle.currency)} />
+                <DetailRow label={t("Ztráta hodnoty")} value={t.currency(calculateDepreciation(vehicle), vehicle.currency)} />
+                <DetailRow label={t("Hlavní řidič")} value={vehicle.primary_driver} />
               </CardContent>
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle>Datová úplnost</CardTitle>
+                <CardTitle>{t("Datová úplnost")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 <CompletenessRow label="VIN" done={Boolean(vehicle.vin)} />
-                <CompletenessRow label="Aktuální hodnota" done={vehicle.current_value != null} />
-                <CompletenessRow label="Pojištění" done={Boolean(vehicle.insurance_provider)} />
-                <CompletenessRow label="Fotografie" done={Boolean(vehicle.photo_url)} />
+                <CompletenessRow label={t("Aktuální hodnota")} done={vehicle.current_value != null} />
+                <CompletenessRow label={t("Pojištění")} done={Boolean(vehicle.insurance_provider)} />
+                <CompletenessRow label={t("Fotografie")} done={Boolean(vehicle.photo_url)} />
                 <CompletenessRow label="Dokumenty" done={documents.length > 0} />
               </CardContent>
             </Card>
@@ -171,7 +173,7 @@ export default async function VehicleDetailPage({
         </TabsContent>
 
         <TabsContent value="expenses">
-          <RecordCard icon={ReceiptText} title="Poslední výdaje" emptyText="Pro toto vozidlo zatím nejsou výdaje.">
+          <RecordCard icon={ReceiptText} title={t("Poslední výdaje")} emptyText={t("Pro toto vozidlo zatím nejsou výdaje.")}>
             {expenses.slice(0, 8).map((expense) => (
               <ExpenseRow key={expense.id} expense={expense} />
             ))}
@@ -179,7 +181,7 @@ export default async function VehicleDetailPage({
         </TabsContent>
 
         <TabsContent value="energy">
-          <RecordCard icon={Fuel} title="Poslední tankování" emptyText="Pro toto vozidlo zatím nejsou tankování ani energie.">
+          <RecordCard icon={Fuel} title={t("Poslední tankování")} emptyText={t("Pro toto vozidlo zatím nejsou tankování ani energie.")}>
             {energyEntries.slice(0, 8).map((entry) => (
               <EnergyRow key={entry.id} entry={entry} currency={vehicle.currency} />
             ))}
@@ -187,7 +189,7 @@ export default async function VehicleDetailPage({
         </TabsContent>
 
         <TabsContent value="service">
-          <RecordCard icon={Wrench} title="Servisní historie" emptyText="Pro toto vozidlo zatím nejsou servisní záznamy.">
+          <RecordCard icon={Wrench} title={t("Servisní historie")} emptyText={t("Pro toto vozidlo zatím nejsou servisní záznamy.")}>
             {serviceEntries.slice(0, 8).map((entry) => (
               <ServiceRow key={entry.id} entry={entry} />
             ))}
@@ -195,20 +197,20 @@ export default async function VehicleDetailPage({
         </TabsContent>
 
         <TabsContent value="reminders">
-          <RecordCard icon={Bell} title="Připomínky" emptyText="Pro toto vozidlo zatím nejsou připomínky.">
+          <RecordCard icon={Bell} title={t("Připomínky")} emptyText={t("Pro toto vozidlo zatím nejsou připomínky.")}>
             {reminders.slice(0, 8).map((reminder) => (
               <ListRow
                 key={reminder.id}
                 title={reminder.title}
-                detail={`${reminder.category} · ${formatDate(reminder.next_due_date ?? reminder.due_date)}`}
-                amount={formatReminderStatus(reminder.status)}
+                detail={`${t(reminder.category)} · ${formatDate(reminder.next_due_date ?? reminder.due_date, t.locale)}`}
+                amount={t(formatReminderStatus(reminder.status))}
               />
             ))}
           </RecordCard>
         </TabsContent>
 
         <TabsContent value="documents">
-          <RecordCard icon={FileText} title="Dokumenty" emptyText="Pro toto vozidlo zatím nejsou dokumenty.">
+          <RecordCard icon={FileText} title="Dokumenty" emptyText={t("Pro toto vozidlo zatím nejsou dokumenty.")}>
             {documents.slice(0, 8).map((document) => (
               <DocumentRow key={document.id} document={document} />
             ))}
@@ -218,9 +220,9 @@ export default async function VehicleDetailPage({
         <TabsContent value="statistics">
           <Card>
             <CardContent className="grid gap-3 p-4 sm:grid-cols-3">
-              <StatisticTile label="Výdaje" value={formatCurrency(sumExpenses(expenses), vehicle.currency)} icon={ReceiptText} />
-              <StatisticTile label="Palivo" value={formatCurrency(sumEnergy(energyEntries), vehicle.currency)} icon={Fuel} />
-              <StatisticTile label="Servis" value={formatCurrency(sumService(serviceEntries), vehicle.currency)} icon={Wrench} />
+              <StatisticTile label={t("Výdaje")} value={t.currency(sumExpenses(expenses), vehicle.currency)} icon={ReceiptText} />
+              <StatisticTile label="Palivo" value={t.currency(sumEnergy(energyEntries), vehicle.currency)} icon={Fuel} />
+              <StatisticTile label="Servis" value={t.currency(sumService(serviceEntries), vehicle.currency)} icon={Wrench} />
             </CardContent>
           </Card>
         </TabsContent>
@@ -238,20 +240,22 @@ function HeroFact({ label, value }: { label: string; value: string }) {
   );
 }
 
-function DetailRow({ label, value }: { label: string; value: string | null }) {
+async function DetailRow({ label, value }: { label: string; value: string | null }) {
+  const t = await getTranslator();
   return (
     <div className="rounded-[14px] border border-border bg-muted/35 p-3">
       <div className="text-xs text-muted-foreground">{label}</div>
-      <div className="mt-1 font-semibold text-white">{value || "Nevyplněno"}</div>
+      <div className="mt-1 font-semibold text-white">{value || t("Nevyplněno")}</div>
     </div>
   );
 }
 
-function CompletenessRow({ label, done }: { label: string; done: boolean }) {
+async function CompletenessRow({ label, done }: { label: string; done: boolean }) {
+  const t = await getTranslator();
   return (
     <div className="flex items-center justify-between gap-3 rounded-[14px] border border-border bg-[rgba(8,17,23,0.42)] p-3 text-sm">
       <span>{label}</span>
-      <Badge variant={done ? "default" : "secondary"}>{done ? "Vyplněno" : "Chybí"}</Badge>
+      <Badge variant={done ? "default" : "secondary"}>{done ? t("Vyplněno") : t("Chybí")}</Badge>
     </div>
   );
 }
@@ -284,47 +288,51 @@ function RecordCard({
   );
 }
 
-function ExpenseRow({ expense }: { expense: Expense }) {
+async function ExpenseRow({ expense }: { expense: Expense }) {
+  const t = await getTranslator();
   return (
     <ListRow
       href={`/expenses/${expense.id}`}
       title={expense.description}
-      detail={`${formatDate(expense.date)} · ${expense.category}${expense.mileage ? ` · ${formatNumber(expense.mileage)} km` : ""}`}
-      amount={formatCurrency(expense.amount, expense.currency)}
+      detail={`${formatDate(expense.date, t.locale)} · ${t(expense.category)}${expense.mileage ? ` · ${formatNumber(expense.mileage)} km` : ""}`}
+      amount={t.currency(expense.amount, expense.currency)}
     />
   );
 }
 
-function EnergyRow({ entry, currency }: { entry: EnergyEntry; currency: string }) {
+async function EnergyRow({ entry, currency }: { entry: EnergyEntry; currency: string }) {
+  const t = await getTranslator();
   const quantity = `${formatNumber(entry.quantity)} ${entry.quantity_unit}`;
 
   return (
     <ListRow
       href={`/fuel-energy/${entry.id}`}
       title={entry.fuel_station ?? entry.charging_location ?? formatEnergyType(entry.entry_type)}
-      detail={`${formatDate(entry.date)} · ${formatNumber(entry.mileage)} km · ${quantity}`}
-      amount={formatCurrency(entry.total_price, currency)}
+      detail={`${formatDate(entry.date, t.locale)} · ${formatNumber(entry.mileage)} km · ${quantity}`}
+      amount={t.currency(entry.total_price, currency)}
     />
   );
 }
 
-function ServiceRow({ entry }: { entry: ServiceEntry }) {
+async function ServiceRow({ entry }: { entry: ServiceEntry }) {
+  const t = await getTranslator();
   return (
     <ListRow
       href={`/service/${entry.id}`}
       title={entry.description}
-      detail={`${formatDate(entry.date)} · ${entry.service_type} · ${formatNumber(entry.mileage)} km`}
-      amount={formatCurrency(entry.total_cost, entry.currency)}
+      detail={`${formatDate(entry.date, t.locale)} · ${t(entry.service_type)} · ${formatNumber(entry.mileage)} km`}
+      amount={t.currency(entry.total_cost, entry.currency)}
     />
   );
 }
 
-function DocumentRow({ document }: { document: VehicleDocument }) {
+async function DocumentRow({ document }: { document: VehicleDocument }) {
+  const t = await getTranslator();
   return (
     <ListRow
       title={document.name}
-      detail={`${document.category} · platnost ${formatDate(document.expiration_date)}`}
-      amount={formatDocumentStatus(document.status)}
+      detail={`${t(document.category)} · ${t("platnost")} ${formatDate(document.expiration_date, t.locale)}`}
+      amount={t(formatDocumentStatus(document.status))}
     />
   );
 }
@@ -377,12 +385,12 @@ function sumService(entries: ServiceEntry[]) {
   return entries.reduce((total, entry) => total + Number(entry.total_cost), 0);
 }
 
-function formatDate(value: string | null) {
+function formatDate(value: string | null, locale = "cs-CZ") {
   if (!value) {
-    return "Nevyplněno";
+    return locale === "sk-SK" ? "Nevyplnené" : "Nevyplněno";
   }
 
-  return new Intl.DateTimeFormat("cs-CZ").format(new Date(value));
+  return new Intl.DateTimeFormat(locale).format(new Date(value));
 }
 
 function formatPowertrain(value: string) {

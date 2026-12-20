@@ -1,4 +1,5 @@
 "use client";
+import { useTranslator } from "@/lib/i18n/client";
 
 import { useEffect, useState } from "react";
 import { CheckCircle2, AlertTriangle } from "lucide-react";
@@ -16,6 +17,7 @@ const messages = {
 };
 
 export function RecordNotice({ result }: { result: string }) {
+  const t = useTranslator();
   const [visible, setVisible] = useState(true);
   const action = result.split("-")[0];
 
@@ -34,7 +36,7 @@ export function RecordNotice({ result }: { result: string }) {
   return (
     <div role="status" className="pointer-events-none fixed inset-x-0 top-[max(1rem,env(safe-area-inset-top))] z-[100] mx-auto flex w-fit items-center gap-2 rounded-xl border bg-background px-4 py-3 text-sm font-medium shadow-lg">
       {action === "duplicate" || action === "failed" || action === "changed" ? <AlertTriangle className="size-5 text-amber-400" /> : <CheckCircle2 className="size-5 text-emerald-500" aria-hidden="true" />}
-      {messages[action as keyof typeof messages]}
+      {t(messages[action as keyof typeof messages])}
     </div>
   );
 }

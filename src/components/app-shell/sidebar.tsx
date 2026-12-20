@@ -1,4 +1,5 @@
 "use client";
+import { useTranslator } from "@/lib/i18n/client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -13,15 +14,16 @@ import type { Profile } from "@/types/domain";
 import { cn } from "@/lib/utils";
 
 export function Sidebar({ profile, isAdmin = false }: { profile: Profile | null; isAdmin?: boolean }) {
+  const t = useTranslator();
   const pathname = usePathname();
-  const displayName = profile?.name || profile?.email || "Uživatel Vehilo";
-  const accountLabel = profile?.email || "Přihlášený účet";
+  const displayName = profile?.name || profile?.email || t("Uživatel Vehilo");
+  const accountLabel = profile?.email || t("Přihlášený účet");
   const initials = getInitials(displayName);
   const visibleNavigationItems = isAdmin ? [...navigationItems, adminNavigationItem] : navigationItems;
 
   return (
     <aside className="sticky top-0 hidden h-dvh w-[248px] overflow-y-auto shrink-0 border-r border-sidebar-border bg-sidebar px-4 py-5 backdrop-blur-[22px] lg:flex lg:flex-col">
-      <Link href="/dashboard" aria-label="Přehled garáže">
+      <Link href="/dashboard" aria-label={t("Přehled garáže")}>
         <VehiloLogo />
       </Link>
       <div className="mt-4">
@@ -45,7 +47,7 @@ export function Sidebar({ profile, isAdmin = false }: { profile: Profile | null;
             >
               <Link href={item.href} aria-current={active ? "page" : undefined}>
                 <Icon className={cn("size-4", active && "text-[var(--accent)]")} aria-hidden="true" />
-                {item.label}
+                {t(item.label)}
               </Link>
             </Button>
           );

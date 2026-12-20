@@ -1,4 +1,5 @@
 "use client";
+import { useTranslator } from "@/lib/i18n/client";
 
 import { useMemo, useState } from "react";
 import { useFormStatus } from "react-dom";
@@ -37,6 +38,7 @@ interface EnergyEntryFormProps {
 }
 
 export function EnergyEntryForm({ action, vehicles, defaultDate, entry }: EnergyEntryFormProps) {
+  const t = useTranslator();
   const [vehicleId, setVehicleId] = useState(entry?.vehicle_id ?? vehicles[0]?.id ?? "");
   const [quantityValue, setQuantityValue] = useState(entry ? formatDecimalInput(entry.quantity) : "");
   const [unitPriceValue, setUnitPriceValue] = useState(entry ? formatDecimalInput(entry.unit_price ?? entry.total_price / entry.quantity) : "");
@@ -68,7 +70,7 @@ export function EnergyEntryForm({ action, vehicles, defaultDate, entry }: Energy
   if (vehicles.length === 0) {
     return (
       <div className="rounded-[20px] border border-dashed border-border bg-[rgba(8,17,23,0.42)] p-5 text-sm text-muted-foreground">
-        Nejdřív přidejte vozidlo. Potom půjde ukládat tankování, LPG, CNG nebo nabíjení.
+        {t("Nejdřív přidejte vozidlo. Potom půjde ukládat tankování, LPG, CNG nebo nabíjení.")}
       </div>
     );
   }
@@ -96,9 +98,9 @@ export function EnergyEntryForm({ action, vehicles, defaultDate, entry }: Energy
           onValueChange={(value) => setEntryType(value as EnergyEntryType)}
           items={availableEntryTypes.map((type): [string, string] => [type, entryTypeLabels[type]])}
         />
-        <InputWithLabel label="Datum" name="date" type="date" defaultValue={defaultDate} required />
+        <InputWithLabel label={t("Datum")} name="date" type="date" defaultValue={defaultDate} required />
         <InputWithLabel
-          label="Nájezd"
+          label={t("Nájezd")}
           key={`mileage-${vehicleId}`}
           name="mileage"
           min="1"
@@ -110,7 +112,7 @@ export function EnergyEntryForm({ action, vehicles, defaultDate, entry }: Energy
 
       <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <InputWithLabel
-          label={isCharging ? `Množství (${unitLabels[quantityUnit]})` : `Natankováno (${unitLabels[quantityUnit]})`}
+          label={isCharging ? `${t("Množství (")}${unitLabels[quantityUnit]})` : `${t("Natankováno (")}${unitLabels[quantityUnit]})`}
           name="quantity"
           min="0.001"
           type="number"
@@ -139,14 +141,14 @@ export function EnergyEntryForm({ action, vehicles, defaultDate, entry }: Energy
           required
         />
         <SelectWithLabel
-          label="Typ jízdy"
+          label={t("Typ jízdy")}
           name="driving_type"
           value={entry?.driving_type ?? ""}
           items={[
-            ["city", "Město"],
-            ["mixed", "Kombinovaně"],
-            ["highway", "Dálnice"],
-            ["long_trip", "Delší trasa"],
+            ["city", t("Město")],
+            ["mixed", t("Kombinovaně")],
+            ["highway", t("Dálnice")],
+            ["long_trip", t("Delší trasa")],
           ]}
           optional
         />
@@ -156,7 +158,7 @@ export function EnergyEntryForm({ action, vehicles, defaultDate, entry }: Energy
 
       <div className="space-y-2">
         <Label htmlFor="energy_notes">Poznámky</Label>
-        <Textarea id="energy_notes" name="notes" defaultValue={entry?.notes ?? ""} placeholder="Například aditivum, sleva, počasí nebo styl jízdy." />
+        <Textarea id="energy_notes" name="notes" defaultValue={entry?.notes ?? ""} placeholder={t("Například aditivum, sleva, počasí nebo styl jízdy.")} />
       </div>
 
       <div className="flex justify-end">
@@ -167,10 +169,11 @@ export function EnergyEntryForm({ action, vehicles, defaultDate, entry }: Energy
 }
 
 function FuelFields({ entry, entryType }: { entry?: EnergyEntry; entryType: EnergyEntryType }) {
+  const t = useTranslator();
   return (
     <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_220px]">
       <InputWithLabel
-        label={entryType === "lpg" || entryType === "cng" ? "Plnicí stanice" : "Čerpací stanice"}
+        label={entryType === "lpg" || entryType === "cng" ? t("Plnicí stanice") : t("Čerpací stanice")}
         name="fuel_station"
         defaultValue={entry?.fuel_station}
       />
@@ -180,26 +183,27 @@ function FuelFields({ entry, entryType }: { entry?: EnergyEntry; entryType: Ener
 }
 
 function ChargingFields({ entry }: { entry?: EnergyEntry }) {
+  const t = useTranslator();
   return (
     <div className="grid min-w-0 gap-4 md:grid-cols-2 xl:grid-cols-4">
-      <InputWithLabel label="Místo nabíjení" name="charging_location" defaultValue={entry?.charging_location} />
+      <InputWithLabel label={t("Místo nabíjení")} name="charging_location" defaultValue={entry?.charging_location} />
       <SelectWithLabel
-        label="Typ nabíjení"
+        label={t("Typ nabíjení")}
         name="charging_type"
         value={entry?.charging_type ?? ""}
         items={[
-          ["home", "Domácí"],
-          ["workplace", "Práce"],
-          ["public_ac", "Veřejné AC"],
-          ["public_dc", "Veřejné DC"],
-          ["other", "Jiné"],
+          ["home", t("Domácí")],
+          ["workplace", t("Práce")],
+          ["public_ac", t("Veřejné AC")],
+          ["public_dc", t("Veřejné DC")],
+          ["other", t("Jiné")],
         ]}
         optional
       />
-      <InputWithLabel label="Poskytovatel" name="charging_provider" defaultValue={entry?.charging_provider} />
-      <CheckField name="full_charge" label="Plné nabití" defaultChecked={entry?.full_charge ?? false} />
-      <InputWithLabel label="Baterie před (%)" name="battery_before_percent" type="number" min="0" max="100" defaultValue={entry?.battery_before_percent} />
-      <InputWithLabel label="Baterie po (%)" name="battery_after_percent" type="number" min="0" max="100" defaultValue={entry?.battery_after_percent} />
+      <InputWithLabel label={t("Poskytovatel")} name="charging_provider" defaultValue={entry?.charging_provider} />
+      <CheckField name="full_charge" label={t("Plné nabití")} defaultChecked={entry?.full_charge ?? false} />
+      <InputWithLabel label={t("Baterie před (%)")} name="battery_before_percent" type="number" min="0" max="100" defaultValue={entry?.battery_before_percent} />
+      <InputWithLabel label={t("Baterie po (%)")} name="battery_after_percent" type="number" min="0" max="100" defaultValue={entry?.battery_after_percent} />
     </div>
   );
 }
@@ -269,6 +273,7 @@ function SelectWithLabel({
   items: Array<[string, string]>;
   optional?: boolean;
 }) {
+  const t = useTranslator();
   const [internalValue, setInternalValue] = useState(value);
   const noneValue = "__none";
   const selectedValue = onValueChange ? value : internalValue || noneValue;
@@ -295,13 +300,13 @@ function SelectWithLabel({
         }}
       >
         <SelectTrigger id={id} className="w-full">
-          <SelectDisplay value={formValue} items={items} placeholder={optional ? "Nevybráno" : "Vyberte"} />
+          <SelectDisplay value={formValue} items={items} placeholder={optional ? t("Nevybráno") : "Vyberte"} />
         </SelectTrigger>
         <SelectContent>
-          {optional ? <SelectItem value={noneValue}>Nevybráno</SelectItem> : null}
+          {optional ? <SelectItem value={noneValue}>{t("Nevybráno")}</SelectItem> : null}
           {items.map(([itemValue, itemLabel]) => (
             <SelectItem key={itemValue} value={itemValue}>
-              {itemLabel}
+              {name === "vehicle_id" ? itemLabel : t(itemLabel)}
             </SelectItem>
           ))}
         </SelectContent>
@@ -319,9 +324,10 @@ function SelectDisplay({
   items: Array<[string, string]>;
   placeholder: string;
 }) {
+  const t = useTranslator();
   return (
     <span className="truncate text-left">
-      {items.find(([itemValue]) => itemValue === value)?.[1] ?? placeholder}
+      {t(items.find(([itemValue]) => itemValue === value)?.[1] ?? placeholder)}
     </span>
   );
 }
@@ -350,6 +356,7 @@ function CheckField({
 }
 
 function SubmitButton() {
+  const t = useTranslator();
   const { pending } = useFormStatus();
 
   return (
@@ -359,7 +366,7 @@ function SubmitButton() {
       ) : (
         <Save className="size-4" aria-hidden="true" />
       )}
-      {pending ? "Ukládám..." : "Uložit záznam"}
+      {pending ? t("Ukládám...") : t("Uložit záznam")}
     </Button>
   );
 }

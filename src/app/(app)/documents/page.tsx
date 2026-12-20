@@ -1,3 +1,4 @@
+import { getTranslator } from "@/lib/i18n/server";
 import { CreateRecordDialog } from "@/components/shared/create-record-dialog";
 import { RecordNotice } from "@/components/shared/record-notice";
 import Link from "next/link";
@@ -21,6 +22,7 @@ type DocumentsPageProps = {
 };
 
 export default async function DocumentsPage({ searchParams }: DocumentsPageProps) {
+  const t = await getTranslator();
   const { data, error } = await loadGarageData();
   if (!error && !data.vehicles.length) return <FirstVehicleHeader title="Dokumenty" />;
   const query = await searchParams;
@@ -40,37 +42,37 @@ export default async function DocumentsPage({ searchParams }: DocumentsPageProps
       {result && <RecordNotice result={result} />}
       <PageHeader
         title="Dokumenty"
-        description="Uložte technické průkazy, pojištění, STK/MOT, faktury, smlouvy, dálniční známky a povolení."
+        description={t("Uložte technické průkazy, pojištění, STK/MOT, faktury, smlouvy, dálniční známky a povolení.")}
         actions={<DocumentDialog vehicles={data.vehicles} defaultVehicleId={selectedVehicleId} defaultOpen={openDocumentDialog} />}
       />
       {selectedVehicleId ? (
         <Card>
           <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="font-semibold text-white">Dokumenty pro vozidlo</div>
+              <div className="font-semibold text-white">{t("Dokumenty pro vozidlo")}</div>
               <div className="mt-1 text-sm text-muted-foreground">{vehicleNames.get(selectedVehicleId) ?? "Vybrané vozidlo"}</div>
             </div>
             <Button asChild variant="outline" size="sm">
-              <Link href="/documents">Zobrazit všechna vozidla</Link>
+              <Link href="/documents">{t("Zobrazit všechna vozidla")}</Link>
             </Button>
           </CardContent>
         </Card>
       ) : null}
       {documents.length > 0 && (
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <MetricCard title="Platné" value={String(documents.filter((item) => item.status === "valid").length)} description="Bez blížícího se konce" icon={FileText} />
-        <MetricCard title="Brzy vyprší" value={String(documents.filter((item) => item.status === "expiring_soon").length)} description="Do 30 dní" icon={CalendarClock} />
-        <MetricCard title="Prošlé" value={String(documents.filter((item) => item.status === "expired").length)} description="Vyžaduje pozornost" icon={FileText} />
+        <MetricCard title="Platné" value={String(documents.filter((item) => item.status === "valid").length)} description={t("Bez blížícího se konce")} icon={FileText} />
+        <MetricCard title={t("Brzy vyprší")} value={String(documents.filter((item) => item.status === "expiring_soon").length)} description="Do 30 dní" icon={CalendarClock} />
+        <MetricCard title={t("Prošlé")} value={String(documents.filter((item) => item.status === "expired").length)} description={t("Vyžaduje pozornost")} icon={FileText} />
       </div>
       )}
       {data.documents.length === 0 ? (
-        <EmptyState icon={FileText} title="Zatím žádné dokumenty" description="Pro první doklad, smlouvu nebo pojištění použijte tlačítko Přidat dokument nahoře na stránce." />
+        <EmptyState icon={FileText} title={t("Zatím žádné dokumenty")} description={t("Pro první doklad, smlouvu nebo pojištění použijte tlačítko Přidat dokument nahoře na stránce.")} />
       ) : documents.length === 0 ? (
-        <EmptyState icon={FileText} title="Žádné dokumenty pro tento filtr" description="Zobrazte všechna vozidla nebo přidejte dokument pro vybrané vozidlo." />
+        <EmptyState icon={FileText} title={t("Žádné dokumenty pro tento filtr")} description={t("Zobrazte všechna vozidla nebo přidejte dokument pro vybrané vozidlo.")} />
       ) : (
         <Card id="records">
           <CardHeader>
-            <CardTitle>Seznam dokumentů</CardTitle>
+            <CardTitle>{t("Seznam dokumentů")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 p-4 md:p-0">
             <div className="grid gap-3 md:hidden">
@@ -90,7 +92,7 @@ export default async function DocumentsPage({ searchParams }: DocumentsPageProps
             {hiddenDocuments.length > 0 ? (
               <details className="group border-t border-border md:mx-0">
                 <summary className="cursor-pointer list-none px-1 py-4 text-sm font-semibold text-[var(--accent)] md:px-4">
-                  Zobrazit dalších {hiddenDocuments.length} dokumentů
+                  {t("Zobrazit dalších")} {hiddenDocuments.length} {t("dokumentů")}
                 </summary>
                 <div className="grid gap-3 md:hidden">
                   {hiddenDocuments.map((document) => (
@@ -116,7 +118,7 @@ export default async function DocumentsPage({ searchParams }: DocumentsPageProps
   );
 }
 
-function DocumentDialog({
+async function DocumentDialog({
   vehicles,
   defaultVehicleId,
   defaultOpen,
@@ -125,16 +127,17 @@ function DocumentDialog({
   defaultVehicleId: string;
   defaultOpen: boolean;
 }) {
+  const t = await getTranslator();
   return (
     <CreateRecordDialog defaultOpen={defaultOpen}>
       <DialogTrigger render={<Button />}>
         <Plus className="mr-2 size-4" aria-hidden="true" />
-        Přidat dokument
+        {t("Přidat dokument")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Nový dokument</DialogTitle>
-          <DialogDescription>Uložte doklad, smlouvu, pojištění, STK/MOT nebo jiný dokument k vozidlu.</DialogDescription>
+          <DialogDescription>{t("Uložte doklad, smlouvu, pojištění, STK/MOT nebo jiný dokument k vozidlu.")}</DialogDescription>
         </DialogHeader>
         <DocumentForm action={createDocument} vehicles={vehicles} defaultVehicleId={defaultVehicleId} />
       </DialogContent>
@@ -142,17 +145,18 @@ function DocumentDialog({
   );
 }
 
-function EditDocumentDialog({ document, vehicles }: { document: VehicleDocument; vehicles: Vehicle[] }) {
+async function EditDocumentDialog({ document, vehicles }: { document: VehicleDocument; vehicles: Vehicle[] }) {
+  const t = await getTranslator();
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <Pencil className="mr-2 size-4" aria-hidden="true" />
-        Upravit
+        {t("Upravit")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Upravit dokument</DialogTitle>
-          <DialogDescription>Změny se uloží do stejného dokumentu a stav se přepočítá podle platnosti.</DialogDescription>
+          <DialogTitle>{t("Upravit dokument")}</DialogTitle>
+          <DialogDescription>{t("Změny se uloží do stejného dokumentu a stav se přepočítá podle platnosti.")}</DialogDescription>
         </DialogHeader>
         <DocumentForm action={updateDocument} vehicles={vehicles} document={document} />
       </DialogContent>
@@ -160,23 +164,24 @@ function EditDocumentDialog({ document, vehicles }: { document: VehicleDocument;
   );
 }
 
-function DeleteDocumentDialog({ document }: { document: VehicleDocument }) {
+async function DeleteDocumentDialog({ document }: { document: VehicleDocument }) {
+  const t = await getTranslator();
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="destructive" size="sm" />}>
         <Trash2 className="mr-2 size-4" aria-hidden="true" />
-        Smazat
+        {t("Smazat")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Smazat dokument?</DialogTitle>
-          <DialogDescription>Dokument i přiložený soubor se odstraní z evidence.</DialogDescription>
+          <DialogTitle>{t("Smazat dokument?")}</DialogTitle>
+          <DialogDescription>{t("Dokument i přiložený soubor se odstraní z evidence.")}</DialogDescription>
         </DialogHeader>
         <form action={deleteDocument} className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <input type="hidden" name="id" value={document.id} />
           <Button variant="destructive" type="submit" className="gap-2">
             <Trash2 className="size-4" aria-hidden="true" />
-            Smazat dokument
+            {t("Smazat dokument")}
           </Button>
         </form>
       </DialogContent>
@@ -184,7 +189,7 @@ function DeleteDocumentDialog({ document }: { document: VehicleDocument }) {
   );
 }
 
-function DocumentTable({
+async function DocumentTable({
   documents,
   vehicles,
   vehicleNames,
@@ -195,17 +200,18 @@ function DocumentTable({
   vehicleNames: Map<string, string>;
   documentUrls: Map<string, string>;
 }) {
+  const t = await getTranslator();
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <TableHead>Název</TableHead>
+          <TableHead>{t("Název")}</TableHead>
           <TableHead>Vozidlo</TableHead>
-          <TableHead>Kategorie</TableHead>
+          <TableHead>{t("Kategorie")}</TableHead>
           <TableHead>Platí do</TableHead>
           <TableHead>Stav</TableHead>
-          <TableHead>Soubor</TableHead>
-          <TableHead className="text-right">Akce</TableHead>
+          <TableHead>{t("Soubor")}</TableHead>
+          <TableHead className="text-right">{t("Akce")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -217,10 +223,10 @@ function DocumentTable({
               </Link>
             </TableCell>
             <TableCell>{vehicleNames.get(document.vehicle_id) ?? "Vozidlo"}</TableCell>
-            <TableCell>{document.category}</TableCell>
-            <TableCell>{document.expiration_date ? formatDisplayDate(document.expiration_date) : "-"}</TableCell>
+            <TableCell>{t(document.category)}</TableCell>
+            <TableCell>{document.expiration_date ? formatDisplayDate(document.expiration_date, t.locale) : "-"}</TableCell>
             <TableCell><DocumentStatusBadge status={document.status} /></TableCell>
-            <TableCell>{document.file_url ? "Přiložen" : "-"}</TableCell>
+            <TableCell>{document.file_url ? t("Přiložen") : "-"}</TableCell>
             <TableCell className="flex justify-end gap-2">
               <OpenDocumentButton documentUrl={documentUrls.get(document.id) ?? null} />
               <EditDocumentDialog document={document} vehicles={vehicles} />
@@ -233,7 +239,7 @@ function DocumentTable({
   );
 }
 
-function DocumentMobileCard({
+async function DocumentMobileCard({
   document,
   vehicles,
   vehicleName,
@@ -244,20 +250,21 @@ function DocumentMobileCard({
   vehicleName: string;
   documentUrl: string | null;
 }) {
+  const t = await getTranslator();
   return (
     <div className="min-w-0 rounded-[18px] border border-border bg-[rgba(8,17,23,0.42)] p-4">
       <Link href={`/documents/${document.id}`} className="flex min-w-0 items-start justify-between gap-3 hover:text-[var(--accent)]">
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold">{document.name}</div>
           <div className="mt-1 text-xs text-muted-foreground">
-            {vehicleName} · {document.category}
+            {vehicleName} · {t(document.category)}
           </div>
         </div>
         <DocumentStatusBadge status={document.status} />
       </Link>
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span>{document.expiration_date ? `Platí do ${formatDisplayDate(document.expiration_date)}` : "Bez konce platnosti"}</span>
-        <span>{document.file_url ? "Soubor přiložen" : "Bez souboru"}</span>
+        <span>{document.expiration_date ? `Platí do ${formatDisplayDate(document.expiration_date, t.locale)}` : t("Bez konce platnosti")}</span>
+        <span>{document.file_url ? t("Soubor přiložen") : t("Bez souboru")}</span>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
         <OpenDocumentButton documentUrl={documentUrl} />
@@ -268,7 +275,8 @@ function DocumentMobileCard({
   );
 }
 
-function OpenDocumentButton({ documentUrl }: { documentUrl: string | null }) {
+async function OpenDocumentButton({ documentUrl }: { documentUrl: string | null }) {
+  const t = await getTranslator();
   if (!documentUrl) {
     return null;
   }
@@ -277,7 +285,7 @@ function OpenDocumentButton({ documentUrl }: { documentUrl: string | null }) {
     <Button asChild variant="outline" size="sm">
       <Link href={documentUrl} target="_blank" rel="noreferrer">
         <ExternalLink className="mr-2 size-4" aria-hidden="true" />
-        Otevřít
+        {t("Otevřít")}
       </Link>
     </Button>
   );
@@ -327,9 +335,10 @@ async function createSignedDocumentUrls(documents: VehicleDocument[]) {
   return urls;
 }
 
-function DocumentStatusBadge({ status }: { status: VehicleDocument["status"] }) {
+async function DocumentStatusBadge({ status }: { status: VehicleDocument["status"] }) {
+  const t = await getTranslator();
   const variant: "destructive" | "default" | "secondary" = status === "expired" ? "destructive" : status === "expiring_soon" ? "default" : "secondary";
-  return <Badge variant={variant}>{formatDocumentStatus(status)}</Badge>;
+  return <Badge variant={variant}>{t(formatDocumentStatus(status))}</Badge>;
 }
 
 function documentSortScore(document: VehicleDocument) {
@@ -353,8 +362,8 @@ function formatDocumentStatus(value: VehicleDocument["status"]) {
   return labels[value];
 }
 
-function formatDisplayDate(date: string) {
-  return new Intl.DateTimeFormat("cs-CZ", {
+function formatDisplayDate(date: string, locale = "cs-CZ") {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

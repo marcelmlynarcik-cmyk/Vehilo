@@ -1,3 +1,4 @@
+import { getTranslator } from "@/lib/i18n/server";
 import { CreateRecordDialog } from "@/components/shared/create-record-dialog";
 import { RecordNotice } from "@/components/shared/record-notice";
 import { CalendarClock, Pencil, Plus, Trash2, Wrench } from "lucide-react";
@@ -23,6 +24,7 @@ type ServicePageProps = {
 };
 
 export default async function ServicePage({ searchParams }: ServicePageProps) {
+  const t = await getTranslator();
   const { data, error } = await loadGarageData();
   if (!error && !data.vehicles.length) return <FirstVehicleHeader title="Servis a údržba" />;
   const query = await searchParams;
@@ -53,22 +55,22 @@ export default async function ServicePage({ searchParams }: ServicePageProps) {
       {result && <RecordNotice result={result} />}
       <PageHeader
         title="Servis a údržba"
-        description="Kompletní servisní historie, práce, díly, záruky, faktury a plánované úkony."
+        description={t("Kompletní servisní historie, práce, díly, záruky, faktury a plánované úkony.")}
         actions={<ServiceDialog vehicles={data.vehicles} defaultDate={defaultDate} defaultOpen={openServiceDialog} />}
       />
       {data.serviceEntries.length > 0 && (
         <details className="rounded-2xl border bg-card px-4" open={Object.values(filters).some(v => v && v !== "all")}>
-          <summary className="cursor-pointer py-4 font-semibold text-teal-300">Filtry · {filteredServiceEntries.length} z {data.serviceEntries.length}</summary>
+          <summary className="cursor-pointer py-4 font-semibold text-teal-300">{t("Filtry")} · {filteredServiceEntries.length} z {data.serviceEntries.length}</summary>
           <div className="pb-4">
           <form action="/service" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <FilterInput name="q" label="Hledání" placeholder="Popis, typ, servis" defaultValue={filters.q} />
+            <FilterInput name="q" label={t("Hledání")} placeholder="Popis, typ, servis" defaultValue={filters.q} />
             <FilterSelect name="vehicle" label="Vozidlo" value={filters.vehicle} allLabel="Všechna vozidla" options={data.vehicles.map((vehicle): [string, string] => [vehicle.id, vehicle.name])} />
             <FilterSelect name="type" label="Typ servisu" value={filters.type} options={serviceTypes.map((type): [string, string] => [type, type])} />
             <FilterSelect name="year" label="Rok" value={filters.year} options={serviceYears.map((year): [string, string] => [year, year])} />
             <div className="flex items-end gap-2">
-              <Button type="submit" className="flex-1">Filtrovat</Button>
+              <Button type="submit" className="flex-1">{t("Filtrovat")}</Button>
               <Button asChild variant="outline" className="flex-1">
-                <Link href="/service">Zrušit</Link>
+                <Link href="/service">{t("Zrušit")}</Link>
               </Button>
             </div>
           </form>
@@ -76,13 +78,13 @@ export default async function ServicePage({ searchParams }: ServicePageProps) {
         </details>
       )}
         {data.serviceEntries.length === 0 ? (
-          <EmptyState icon={Wrench} title="Servisní historie je prázdná" description="Pro první servisní záznam použijte tlačítko Přidat servis nahoře na stránce." />
+          <EmptyState icon={Wrench} title={t("Servisní historie je prázdná")} description={t("Pro první servisní záznam použijte tlačítko Přidat servis nahoře na stránce.")} />
         ) : filteredServiceEntries.length === 0 ? (
-          <EmptyState icon={Wrench} title="Žádný servis pro tento filtr" description="Změňte filtr nebo resetujte výběr." />
+          <EmptyState icon={Wrench} title={t("Žádný servis pro tento filtr")} description={t("Změňte filtr nebo resetujte výběr.")} />
         ) : (
           <Card id="records">
             <CardHeader>
-              <CardTitle>Servisní záznamy</CardTitle>
+              <CardTitle>{t("Servisní záznamy")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 p-4">
               {visibleServiceEntries.map((entry) => (
@@ -91,7 +93,7 @@ export default async function ServicePage({ searchParams }: ServicePageProps) {
               {hiddenServiceEntries.length > 0 ? (
                 <details className="group border-t border-border pt-3">
                   <summary className="cursor-pointer list-none py-2 text-sm font-semibold text-[var(--accent)]">
-                    Zobrazit dalších {hiddenServiceEntries.length} záznamů
+                    {t("Zobrazit dalších")} {hiddenServiceEntries.length} {t("záznamů")}
                   </summary>
                   <div className="mt-3 grid gap-3">
                     {hiddenServiceEntries.map((entry) => (
@@ -105,18 +107,18 @@ export default async function ServicePage({ searchParams }: ServicePageProps) {
         )}
       {filteredServiceEntries.length > 0 && (
         <details className="rounded-2xl border bg-card/40 p-4">
-          <summary className="cursor-pointer py-1 font-semibold text-teal-300">Souhrn a grafy</summary>
+          <summary className="cursor-pointer py-1 font-semibold text-teal-300">{t("Souhrn a grafy")}</summary>
           <div className="mt-4 space-y-4">
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard title="Servis letos" value={formatCurrency(thisYearTotal, currency)} description="Podle data servisu" icon={Wrench} />
-        <MetricCard title="Celkem servis" value={formatCurrency(serviceTotal, currency)} description="Všechny servisní záznamy" icon={Wrench} />
-        <MetricCard title="Poslední servis" value={latestService ? formatDisplayDate(latestService.date) : "-"} description={latestService?.description ?? "Zatím bez záznamu"} icon={CalendarClock} />
-        <MetricCard title="Nejdražší servis" value={formatCurrency(largestService?.total_cost ?? 0, currency)} description={largestService?.description ?? "Zatím bez dat"} icon={Wrench} />
+        <MetricCard title={t("Servis letos")} value={t.currency(thisYearTotal, currency)} description={t("Podle data servisu")} icon={Wrench} />
+        <MetricCard title={t("Celkem servis")} value={t.currency(serviceTotal, currency)} description={t("Všechny servisní záznamy")} icon={Wrench} />
+        <MetricCard title={t("Poslední servis")} value={latestService ? formatDisplayDate(latestService.date, t.locale) : "-"} description={latestService?.description ?? t("Zatím bez záznamu")} icon={CalendarClock} />
+        <MetricCard title={t("Nejdražší servis")} value={t.currency(largestService?.total_cost ?? 0, currency)} description={largestService?.description ?? t("Zatím bez dat")} icon={Wrench} />
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <ChartCard title="Servisní náklady podle roku" type="bar" data={yearlyServiceCosts} valueLabel="Náklady" />
-        <ChartCard title="Servisní náklady podle typu" type="pie" data={serviceTypeCosts} valueLabel="Náklady" />
+        <ChartCard title={t("Servisní náklady podle roku")} type="bar" data={yearlyServiceCosts} valueLabel="Náklady" />
+        <ChartCard title={t("Servisní náklady podle typu")} type="pie" data={serviceTypeCosts.map(point => ({ ...point, name: t(point.name) }))} valueLabel="Náklady" />
       </div>
           </div>
         </details>
@@ -125,7 +127,7 @@ export default async function ServicePage({ searchParams }: ServicePageProps) {
   );
 }
 
-function ServiceDialog({
+async function ServiceDialog({
   vehicles,
   defaultDate,
   defaultOpen,
@@ -134,16 +136,17 @@ function ServiceDialog({
   defaultDate: string;
   defaultOpen: boolean;
 }) {
+  const t = await getTranslator();
   return (
     <CreateRecordDialog defaultOpen={defaultOpen}>
       <DialogTrigger render={<Button />}>
         <Plus className="mr-2 size-4" aria-hidden="true" />
-        Přidat servis
+        {t("Přidat servis")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Nový servisní záznam</DialogTitle>
-          <DialogDescription>Uložte opravu, údržbu, díly, cenu práce a případnou záruku.</DialogDescription>
+          <DialogTitle>{t("Nový servisní záznam")}</DialogTitle>
+          <DialogDescription>{t("Uložte opravu, údržbu, díly, cenu práce a případnou záruku.")}</DialogDescription>
         </DialogHeader>
         <ServiceEntryForm action={createServiceEntry} vehicles={vehicles} defaultDate={defaultDate} />
       </DialogContent>
@@ -151,22 +154,23 @@ function ServiceDialog({
   );
 }
 
-function ServiceRow({ entry, vehicles, currency }: { entry: ServiceEntry; vehicles: Vehicle[]; currency: string }) {
+async function ServiceRow({ entry, vehicles, currency }: { entry: ServiceEntry; vehicles: Vehicle[]; currency: string }) {
+  const t = await getTranslator();
   return (
     <div className="min-w-0 rounded-[18px] border border-border bg-[rgba(8,17,23,0.42)] p-4">
       <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-start md:justify-between">
         <Link href={`/service/${entry.id}`} className="min-w-0 hover:text-[var(--accent)]">
           <div className="flex min-w-0 flex-wrap items-center gap-2">
             <div className="[overflow-wrap:anywhere] text-sm font-semibold">{entry.description}</div>
-            <Badge variant="outline">{entry.service_type}</Badge>
+            <Badge variant="outline">{t(entry.service_type)}</Badge>
           </div>
           <div className="mt-1 text-xs text-muted-foreground">
-            {formatDisplayDate(entry.date)} · {vehicles.find((vehicle) => vehicle.id === entry.vehicle_id)?.name ?? "Vozidlo"} · {formatNumber(entry.mileage)} km
+            {formatDisplayDate(entry.date, t.locale)} · {vehicles.find((vehicle) => vehicle.id === entry.vehicle_id)?.name ?? "Vozidlo"} · {formatNumber(entry.mileage, t.locale)} km
           </div>
           {entry.notes ? <div className="mt-2 text-sm text-muted-foreground">{entry.notes}</div> : null}
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-3 md:flex-col md:items-end">
-          <div className="text-sm font-semibold">{formatCurrency(entry.total_cost, currency)}</div>
+          <div className="text-sm font-semibold">{t.currency(entry.total_cost, currency)}</div>
           <div className="flex gap-2">
             <EditServiceDialog entry={entry} vehicles={vehicles} />
             <DeleteServiceDialog entry={entry} />
@@ -177,7 +181,7 @@ function ServiceRow({ entry, vehicles, currency }: { entry: ServiceEntry; vehicl
   );
 }
 
-function FilterSelect({
+async function FilterSelect({
   name,
   label,
   value,
@@ -190,6 +194,7 @@ function FilterSelect({
   options: Array<[string, string]>;
   allLabel?: string;
 }) {
+  const t = await getTranslator();
   return (
     <div className="min-w-0 space-y-1.5">
       <Label htmlFor={`service-filter-${name}`} className="text-xs text-muted-foreground">{label}</Label>
@@ -200,10 +205,10 @@ function FilterSelect({
         aria-label={label}
         className="h-12 w-full min-w-0 rounded-[14px] border border-[rgba(148,163,184,0.34)] bg-[rgba(13,23,30,0.98)] px-3.5 text-sm text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_0_0_1px_rgba(255,255,255,0.02)] outline-none transition-colors hover:border-[rgba(148,163,184,0.5)] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
       >
-        <option value="all">{allLabel}</option>
+        <option value="all">{t(allLabel)}</option>
         {options.map(([optionValue, optionLabel]) => (
           <option key={optionValue} value={optionValue}>
-            {optionLabel}
+            {name === "vehicle" ? optionLabel : t(optionLabel)}
           </option>
         ))}
       </select>
@@ -236,17 +241,18 @@ function FilterInput({
   );
 }
 
-function EditServiceDialog({ entry, vehicles }: { entry: ServiceEntry; vehicles: Vehicle[] }) {
+async function EditServiceDialog({ entry, vehicles }: { entry: ServiceEntry; vehicles: Vehicle[] }) {
+  const t = await getTranslator();
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <Pencil className="mr-2 size-4" aria-hidden="true" />
-        Upravit
+        {t("Upravit")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Upravit servis</DialogTitle>
-          <DialogDescription>Změny se uloží do stejného servisního záznamu a přepočítají přehledy.</DialogDescription>
+          <DialogTitle>{t("Upravit servis")}</DialogTitle>
+          <DialogDescription>{t("Změny se uloží do stejného servisního záznamu a přepočítají přehledy.")}</DialogDescription>
         </DialogHeader>
         <ServiceEntryForm action={updateServiceEntry} vehicles={vehicles} defaultDate={entry.date} entry={entry} />
       </DialogContent>
@@ -254,23 +260,24 @@ function EditServiceDialog({ entry, vehicles }: { entry: ServiceEntry; vehicles:
   );
 }
 
-function DeleteServiceDialog({ entry }: { entry: ServiceEntry }) {
+async function DeleteServiceDialog({ entry }: { entry: ServiceEntry }) {
+  const t = await getTranslator();
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="destructive" size="sm" />}>
         <Trash2 className="mr-2 size-4" aria-hidden="true" />
-        Smazat
+        {t("Smazat")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Smazat servis?</DialogTitle>
-          <DialogDescription>Tento servisní záznam se odstraní z historie i statistik.</DialogDescription>
+          <DialogTitle>{t("Smazat servis?")}</DialogTitle>
+          <DialogDescription>{t("Tento servisní záznam se odstraní z historie i statistik.")}</DialogDescription>
         </DialogHeader>
         <form action={deleteServiceEntry} className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <input type="hidden" name="id" value={entry.id} />
           <Button variant="destructive" type="submit" className="gap-2">
             <Trash2 className="size-4" aria-hidden="true" />
-            Smazat servis
+            {t("Smazat servis")}
           </Button>
         </form>
       </DialogContent>
@@ -287,16 +294,16 @@ function formatDateInput(date: Date) {
   }).format(date);
 }
 
-function formatDisplayDate(date: string) {
-  return new Intl.DateTimeFormat("cs-CZ", {
+function formatDisplayDate(date: string, locale = "cs-CZ") {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
   }).format(new Date(`${date}T00:00:00`));
 }
 
-function formatNumber(value: number) {
-  return new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 0 }).format(Number(value));
+function formatNumber(value: number, locale = "cs-CZ") {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Number(value));
 }
 
 function parseServiceFilters(query: Awaited<ServicePageProps["searchParams"]>) {

@@ -2,12 +2,11 @@ import type { loadServiceBook } from "@/lib/data/vehicles";
 
 export type ServiceBook = NonNullable<Awaited<ReturnType<typeof loadServiceBook>>>;
 
-const km = (value: number) => Number(value).toLocaleString("cs-CZ") + " km";
-const date = (value: string) => new Date(value + "T00:00:00Z").toLocaleDateString("cs-CZ", { timeZone: "UTC" });
-const money = (value: number, currency: string) =>
-  value.toLocaleString("cs-CZ", { style: "currency", currency });
-
-export function bookPreview(book: ServiceBook, showPrices: boolean) {
+export function bookPreview(book: ServiceBook, showPrices: boolean, locale = "cs-CZ", t = (text: string) => text) {
+  const km = (value: number) => Number(value).toLocaleString(locale) + " km";
+  const date = (value: string) => new Date(value + "T00:00:00Z").toLocaleDateString(locale, { timeZone: "UTC" });
+  const money = (value: number, currency: string) =>
+    value.toLocaleString(locale, { style: "currency", currency });
   const totals = new Map<string, number>();
   const history = book.entries.map(entry => {
     const cents = Math.round(Number(entry.total_cost) * 100);
@@ -16,10 +15,10 @@ export function bookPreview(book: ServiceBook, showPrices: boolean) {
       id: entry.id,
       when: date(entry.date),
       mileage: km(entry.mileage),
-      title: entry.service_type,
+      title: t(entry.service_type),
       details: [
         entry.description,
-        entry.parts_changed && `Vyměněné díly: ${entry.parts_changed}`,
+        entry.parts_changed && `${t("Vyměněné díly")}: ${entry.parts_changed}`,
         entry.provider && `Servis: ${entry.provider}`,
       ].filter(Boolean).join("\n"),
       price: showPrices ? money(cents / 100, entry.currency) : null,

@@ -1,3 +1,4 @@
+import { getTranslator } from "@/lib/i18n/server";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -20,10 +21,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/empty-state";
 import { loadVehicleListData } from "@/lib/data/vehicles";
-import { formatCurrency, formatNumber, sumEnergyCost, sumServiceCost } from "@/lib/calculations/costs";
+import { formatNumber, sumEnergyCost, sumServiceCost } from "@/lib/calculations/costs";
 import type { GarageData, Vehicle } from "@/types/domain";
 
 export default async function VehiclesPage() {
+  const t = await getTranslator();
   const data = await loadVehicleListData();
   const activeVehicles = data.vehicles.filter((vehicle) => vehicle.status === "active");
   const archivedVehicles = data.vehicles.filter(vehicle => vehicle.status === "archived").length;
@@ -40,8 +42,8 @@ export default async function VehiclesPage() {
       {data.vehicles.length === 0 ? (
         <EmptyState
           icon={Car}
-          title="Zatím žádné vozidlo"
-          description="Přidejte první skutečné vozidlo. Vehilo přizpůsobí pole pro palivo, energii a servis podle typu pohonu."
+          title={t("Zatím žádné vozidlo")}
+          description={t("Přidejte první skutečné vozidlo. Vehilo přizpůsobí pole pro palivo, energii a servis podle typu pohonu.")}
         />
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
@@ -54,7 +56,7 @@ export default async function VehiclesPage() {
   );
 }
 
-function VehiclesHero({
+async function VehiclesHero({
   activeVehicles,
   archivedVehicles,
   totalMileage,
@@ -63,6 +65,7 @@ function VehiclesHero({
   archivedVehicles: number;
   totalMileage: number;
 }) {
+  const t = await getTranslator();
   return (
     <section className="relative min-h-[240px] overflow-hidden rounded-[32px] border border-border bg-[var(--surface-solid)] shadow-[0_32px_90px_rgba(0,0,0,0.36)] md:min-h-[280px]">
       <div
@@ -82,32 +85,33 @@ function VehiclesHero({
       <div className="relative z-10 flex min-h-[240px] flex-col justify-between gap-4 p-4 md:min-h-[430px] md:p-7 lg:min-h-[470px] lg:items-end lg:p-9">
         <div className="max-w-xl self-end text-right">
           <Badge variant="outline" className="mb-4 border-[rgba(45,212,163,0.3)] bg-[rgba(45,212,163,0.1)] text-[#9ff5dc]">
-            Osobní garáž
+            {t("Osobní garáž")}
           </Badge>
           <h1 className="text-3xl font-extrabold leading-[1.02] tracking-[-0.04em] text-white md:text-4xl">
-            Vozidla
+            {t("Vozidla")}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
-            Spravujte auta, elektromobily, LPG, CNG i hybridy ve své osobní garáži.
+            {t("Spravujte auta, elektromobily, LPG, CNG i hybridy ve své osobní garáži.")}
           </p>
           <Button asChild size="lg" className="mt-3">
             <Link href="/vehicles/new">
               <Plus className="size-5" aria-hidden="true" />
-              Přidat vozidlo
+              {t("Přidat vozidlo")}
             </Link>
           </Button>
         </div>
         <div className="grid w-full gap-3 sm:grid-cols-3 lg:max-w-3xl">
-          <SummaryTile label="Aktivní vozidla" value={String(activeVehicles)} icon={CarFront} tone="green" />
-          <SummaryTile label="Celkový nájezd" value={`${formatNumber(totalMileage)} km`} icon={Gauge} tone="blue" />
-          <SummaryTile label="Archivováno" value={String(archivedVehicles)} icon={Archive} tone="amber" />
+          <SummaryTile label={t("Aktivní vozidla")} value={String(activeVehicles)} icon={CarFront} tone="green" />
+          <SummaryTile label={t("Celkový nájezd")} value={`${formatNumber(totalMileage)} km`} icon={Gauge} tone="blue" />
+          <SummaryTile label={t("Archivováno")} value={String(archivedVehicles)} icon={Archive} tone="amber" />
         </div>
       </div>
     </section>
   );
 }
 
-function VehicleCard({ vehicle, data }: { vehicle: Vehicle; data: GarageData }) {
+async function VehicleCard({ vehicle, data }: { vehicle: Vehicle; data: GarageData }) {
+  const t = await getTranslator();
   const expenses = data.expenses.filter((expense) => expense.vehicle_id === vehicle.id);
   const energyEntries = data.energyEntries.filter((entry) => entry.vehicle_id === vehicle.id);
   const serviceEntries = data.serviceEntries.filter((entry) => entry.vehicle_id === vehicle.id);
@@ -134,28 +138,28 @@ function VehicleCard({ vehicle, data }: { vehicle: Vehicle; data: GarageData }) 
                   {vehicle.name}
                 </Link>
                 <div className="mt-1 truncate text-sm text-muted-foreground">
-                  {subtitle || "Bez doplňujících údajů"}
+                  {subtitle || t("Bez doplňujících údajů")}
                 </div>
               </div>
             </div>
             <Badge variant={vehicle.status === "active" ? "default" : "secondary"} className="shrink-0">
-              {formatStatus(vehicle.status)}
+              {t(formatStatus(vehicle.status))}
             </Badge>
           </div>
 
           <div className="grid gap-2 text-sm">
-            <VehicleFact icon={Hash} label="SPZ" value={vehicle.license_plate ?? "Nevyplněno"} />
-            <VehicleFact icon={Gauge} label="Nájezd" value={`${formatNumber(vehicle.current_mileage)} km`} />
-            <VehicleFact icon={vehicle.powertrain_type === "electric" ? Zap : Fuel} label="Pohon" value={formatPowertrain(vehicle.powertrain_type)} />
-            <VehicleFact icon={Settings2} label="Převodovka" value={formatTransmission(vehicle.transmission)} />
+            <VehicleFact icon={Hash} label={t("SPZ")} value={vehicle.license_plate ?? t("Nevyplněno")} />
+            <VehicleFact icon={Gauge} label={t("Nájezd")} value={`${formatNumber(vehicle.current_mileage)} km`} />
+            <VehicleFact icon={vehicle.powertrain_type === "electric" ? Zap : Fuel} label="Pohon" value={t(formatPowertrain(vehicle.powertrain_type))} />
+            <VehicleFact icon={Settings2} label={t("Převodovka")} value={t(formatTransmission(vehicle.transmission))} />
           </div>
 
           <div className="h-px bg-border" />
 
           <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-            <MiniStat href={`/expenses?vehicle=${vehicle.id}`} icon={ReceiptText} label="Výdaje" value={formatCurrency(sumExpenses(expenses), vehicle.currency)} tone="green" />
-            <MiniStat href={`/fuel-energy?vehicle=${vehicle.id}`} icon={Fuel} label="Tankování" value={formatCurrency(sumEnergyCost(energyEntries), vehicle.currency)} tone="blue" />
-            <MiniStat href={`/service?vehicle=${vehicle.id}`} icon={Wrench} label="Servis" value={formatCurrency(sumServiceCost(serviceEntries), vehicle.currency)} tone="amber" />
+            <MiniStat href={`/expenses?vehicle=${vehicle.id}`} icon={ReceiptText} label={t("Výdaje")} value={t.currency(sumExpenses(expenses), vehicle.currency)} tone="green" />
+            <MiniStat href={`/fuel-energy?vehicle=${vehicle.id}`} icon={Fuel} label={t("Tankování")} value={t.currency(sumEnergyCost(energyEntries), vehicle.currency)} tone="blue" />
+            <MiniStat href={`/service?vehicle=${vehicle.id}`} icon={Wrench} label="Servis" value={t.currency(sumServiceCost(serviceEntries), vehicle.currency)} tone="amber" />
             <MiniStat href={`/documents?vehicle=${vehicle.id}`} icon={FileText} label="Dokumenty" value={String(documentCount)} tone="purple" />
           </div>
 
@@ -164,7 +168,7 @@ function VehicleCard({ vehicle, data }: { vehicle: Vehicle; data: GarageData }) 
               <Link href={`/vehicles/${vehicle.id}`}>Detail</Link>
             </Button>
             <Button asChild size="sm" variant="ghost" className="h-11 rounded-[16px]">
-              <Link href={`/vehicles/${vehicle.id}/edit`}>Upravit</Link>
+              <Link href={`/vehicles/${vehicle.id}/edit`}>{t("Upravit")}</Link>
             </Button>
           </div>
         </div>

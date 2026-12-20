@@ -1,4 +1,5 @@
 "use client";
+import { useTranslator } from "@/lib/i18n/client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -36,28 +37,29 @@ export function QuickAdd() {
 }
 
 function QuickAddMenu() {
+  const t = useTranslator();
   const [open, setOpen] = useState(false);
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         render={
-          <Button aria-label="Rychle přidat" className="gap-2 max-sm:size-14 max-sm:min-h-14 max-sm:rounded-[18px] max-sm:px-0">
+          <Button aria-label={t("Rychle přidat")} className="gap-2 max-sm:size-14 max-sm:min-h-14 max-sm:rounded-[18px] max-sm:px-0">
             <Plus className="size-4" aria-hidden="true" />
-            <span className="hidden sm:inline">Rychle přidat</span>
+            <span className="hidden sm:inline">{t("Rychle přidat")}</span>
           </Button>
         }
       >
         <span className="hidden">
           <Plus className="size-4" aria-hidden="true" />
-          Rychle přidat
+          {t("Rychle přidat")}
         </span>
       </SheetTrigger>
       <SheetContent side="bottom" className="sm:left-auto sm:right-4 sm:top-4 sm:w-[440px] sm:rounded-[24px] sm:border">
         <SheetHeader className="text-left">
-          <SheetTitle>Přidat do Vehilo</SheetTitle>
+          <SheetTitle>{t("Přidat do Vehilo")}</SheetTitle>
           <SheetDescription>
-            Vyberte typ záznamu a Vehilo otevře správný formulář.
+            {t("Vyberte typ záznamu a Vehilo otevře správný formulář.")}
           </SheetDescription>
         </SheetHeader>
         <div className="grid gap-2 px-5 pb-5 sm:grid-cols-2">
@@ -68,7 +70,7 @@ function QuickAddMenu() {
               <>
                 <Icon className="size-4" aria-hidden="true" />
                 <span className="min-w-0 whitespace-normal break-words text-left leading-tight">
-                  {action.label}
+                  {t(action.label)}
                 </span>
               </>
             );

@@ -1,3 +1,4 @@
+import { getTranslator } from "@/lib/i18n/server";
 import { InstallGuide } from "@/components/settings/install-guide";
 import { GarageRecovery } from "@/components/app-shell/garage-recovery";
 import Link from "next/link";
@@ -14,14 +15,14 @@ import {
   calculateCurrentMonthCost,
   calculateOperatingCostPerKm,
   calculateRecordedCost,
-  formatCurrency,
-} from "@/lib/calculations/costs";
+  } from "@/lib/calculations/costs";
 
 export default async function DashboardPage({
   searchParams,
 }: {
   searchParams: Promise<{ vehicle?: string }>;
 }) {
+  const t = await getTranslator();
   const { data: garage, error, authenticated } = await loadGarageData();
   if (error) return <GarageRecovery dashboard />;
   const id = (await searchParams).vehicle;
@@ -60,15 +61,14 @@ export default async function DashboardPage({
       >
         <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-teal-300">
           <Car size={18} />
-          Moje garáž
+          {t("Moje garáž")}
         </p>
         <h1 className="break-words text-3xl font-extrabold tracking-tight sm:text-4xl">
-          {first ? "Přidejte první vozidlo" : (selected?.name ?? "Přehled garáže")}
+          {first ? t("Přidejte první vozidlo") : (selected?.name ?? t("Přehled garáže"))}
         </h1>
         {first && (
           <p className="mt-3 max-w-lg text-base leading-relaxed text-slate-200">
-            Začněte názvem, značkou, modelem a stavem tachometru. Potom můžete zapsat první tankování, servis
-            nebo termín STK.
+            {t("Začněte názvem, značkou, modelem a stavem tachometru. Potom můžete zapsat první tankování, servis nebo termín STK.")}
           </p>
         )}
         <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -76,16 +76,16 @@ export default async function DashboardPage({
           <Button asChild variant={first ? "default" : "outline"}>
             <Link href="/vehicles/new">
               <Plus />
-              Přidat vozidlo
+              {t("Přidat vozidlo")}
             </Link>
           </Button>
         </div>
         {!first && (
           <dl className="mt-5 grid gap-3 rounded-2xl border bg-background/75 p-4 sm:grid-cols-3">
             {[
-              ["Tento měsíc", formatCurrency(calculateCurrentMonthCost(data), currency)],
-              ["Provoz celkem", formatCurrency(calculateRecordedCost(data), currency)],
-              ["Provoz na km", hasCosts && costPerKm > 0 ? formatCurrency(costPerKm, currency, 2) : "—"],
+              [t("Tento měsíc"), t.currency(calculateCurrentMonthCost(data), currency)],
+              [t("Provoz celkem"), t.currency(calculateRecordedCost(data), currency)],
+              [t("Provoz na km"), hasCosts && costPerKm > 0 ? t.currency(costPerKm, currency, 2) : "—"],
             ].map(([label, value]) => (
               <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-2 sm:block">
                 <dt className="text-sm text-slate-300">{label}</dt>
@@ -103,7 +103,7 @@ export default async function DashboardPage({
                 <Button asChild variant="outline">
                   <Link href="/reminders">
                     <Bell className="text-amber-300" />
-                    Blízké a prošlé termíny · {urgent}
+                    {t("Blízké a prošlé termíny ·")} {urgent}
                   </Link>
                 </Button>
               )}
@@ -111,7 +111,7 @@ export default async function DashboardPage({
                 <Button asChild variant="outline">
                   <Link href="/documents">
                     <FileText className="text-amber-300" />
-                    Končí platnost · {expiring}
+                    {t("Končí platnost ·")} {expiring}
                   </Link>
                 </Button>
               )}
@@ -121,26 +121,26 @@ export default async function DashboardPage({
           {hasCosts ? (
             <div className="grid gap-4 xl:grid-cols-2">
               <ChartCard
-                title="Měsíční výdaje"
+                title={t("Měsíční výdaje")}
                 type="bar"
                 data={buildMonthlyTotalCostSeries(data)}
                 valueLabel="Náklady"
               />
               <ChartCard
-                title="Výdaje podle kategorií"
+                title={t("Výdaje podle kategorií")}
                 type="pie"
-                data={buildCostCategorySeries(data)}
+                data={buildCostCategorySeries(data).map(point => ({ ...point, name: t(point.name) }))}
                 valueLabel="Náklady"
               />
             </div>
           ) : (
             <p className="rounded-2xl border bg-card p-5">
-              Přes tlačítko + zadejte tankování, servis nebo výdaj. Tady pak uvidíte přehled nákladů.
+              {t("Přes tlačítko + zadejte tankování, servis nebo výdaj. Tady pak uvidíte přehled nákladů.")}
             </p>
           )}
           <Button asChild variant="outline">
             <Link href="/statistics">
-              Statistiky celé garáže <ArrowUpRight />
+              {t("Statistiky celé garáže")} <ArrowUpRight />
             </Link>
           </Button>
         </>

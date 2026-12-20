@@ -1,4 +1,5 @@
 "use client";
+import { useTranslator } from "@/lib/i18n/client";
 
 import { RefreshCw } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 const delays = [1000, 3000, 8000];
 
 export function GarageRecovery({ dashboard = false, page = false }: { dashboard?: boolean; page?: boolean }) {
+  const t = useTranslator();
   const pathname = usePathname();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -41,13 +43,13 @@ export function GarageRecovery({ dashboard = false, page = false }: { dashboard?
   if (!visible) return null;
   return (
     <section className="space-y-4 rounded-3xl border border-border bg-card p-5" aria-busy={retrying}>
-      {dashboard && <h1 className="text-2xl font-bold">Přehled garáže</h1>}
+      {dashboard && <h1 className="text-2xl font-bold">{t("Přehled garáže")}</h1>}
       <p role="status" className="text-sm text-muted-foreground">
-        {retrying ? "Obnovujeme spojení s garáží…" : "Nepodařilo se načíst všechna data garáže. Zkontrolujte připojení a zkuste to znovu."}
+        {retrying ? t("Obnovujeme spojení s garáží…") : t("Nepodařilo se načíst všechna data garáže. Zkontrolujte připojení a zkuste to znovu.")}
       </p>
       <Button disabled={pending} onClick={() => startTransition(() => router.refresh())}>
         <RefreshCw aria-hidden="true" className={retrying ? "animate-spin" : ""} />
-        {pending ? "Načítám…" : "Načíst znovu"}
+        {pending ? t("Načítám…") : t("Načíst znovu")}
       </Button>
     </section>
   );

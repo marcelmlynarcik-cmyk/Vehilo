@@ -1,3 +1,4 @@
+import { getTranslator } from "@/lib/i18n/server";
 import { CreateRecordDialog } from "@/components/shared/create-record-dialog";
 import { RecordNotice } from "@/components/shared/record-notice";
 import { Pencil, Plus, ReceiptText, Trash2 } from "lucide-react";
@@ -23,8 +24,9 @@ type ExpensesPageProps = {
 };
 
 export default async function ExpensesPage({ searchParams }: ExpensesPageProps) {
+  const t = await getTranslator();
   const { data, error } = await loadGarageData();
-  if (!error && !data.vehicles.length) return <FirstVehicleHeader title="Výdaje" />;
+  if (!error && !data.vehicles.length) return <FirstVehicleHeader title={t("Výdaje")} />;
   const query = await searchParams;
   const result = typeof query.result === "string" ? query.result : undefined;
   const currency = data.profile?.currency ?? "CZK";
@@ -51,24 +53,24 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
     <div key={result} className="space-y-6">
       {result && <RecordNotice result={result} />}
       <PageHeader
-        title="Výdaje"
-        description="Pojištění, známky, STK a parkování. Údržbu a opravy zapisujte pouze do servisu."
+        title={t("Výdaje")}
+        description={t("Pojištění, známky, STK a parkování. Údržbu a opravy zapisujte pouze do servisu.")}
         actions={<ExpenseDialog vehicles={data.vehicles} defaultDate={defaultDate} defaultOpen={openExpenseDialog} />}
       />
       {data.expenses.length > 0 && (
         <details className="rounded-2xl border bg-card px-4" open={Object.values(filters).some(v => v && v !== "all")}>
-          <summary className="cursor-pointer py-4 font-semibold text-teal-300">Filtry · {filteredExpenses.length} z {data.expenses.length}</summary>
+          <summary className="cursor-pointer py-4 font-semibold text-teal-300">{t("Filtry")} · {filteredExpenses.length} z {data.expenses.length}</summary>
           <div className="pb-4">
           <form action="/expenses" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <FilterInput name="q" label="Hledání" placeholder="Popis, kategorie, poznámka" defaultValue={filters.q} />
+            <FilterInput name="q" label={t("Hledání")} placeholder={t("Popis, kategorie, poznámka")} defaultValue={filters.q} />
             <FilterSelect name="vehicle" label="Vozidlo" value={filters.vehicle} allLabel="Všechna vozidla" options={data.vehicles.map((vehicle): [string, string] => [vehicle.id, vehicle.name])} />
-            <FilterSelect name="category" label="Kategorie" value={filters.category} options={expenseCategories.map((category): [string, string] => [category, category])} />
-            <FilterInput name="month" label="Měsíc" placeholder="RRRR-MM" defaultValue={filters.month} maxLength={7} />
+            <FilterSelect name="category" label={t("Kategorie")} value={filters.category} options={expenseCategories.map((category): [string, string] => [category, category])} />
+            <FilterInput name="month" label={t("Měsíc")} placeholder="RRRR-MM" defaultValue={filters.month} maxLength={7} />
             <FilterSelect name="year" label="Rok" value={filters.year} options={expenseYears.map((year): [string, string] => [year, year])} />
             <div className="flex gap-2">
-              <Button type="submit" className="flex-1">Filtrovat</Button>
+              <Button type="submit" className="flex-1">{t("Filtrovat")}</Button>
               <Button asChild variant="outline" className="flex-1">
-                <Link href="/expenses">Zrušit</Link>
+                <Link href="/expenses">{t("Zrušit")}</Link>
               </Button>
             </div>
           </form>
@@ -76,13 +78,13 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
         </details>
       )}
       {data.expenses.length === 0 ? (
-        <EmptyState icon={ReceiptText} title="Zatím žádné výdaje" description="Pro první záznam použijte tlačítko Přidat výdaj nahoře na stránce." />
+        <EmptyState icon={ReceiptText} title={t("Zatím žádné výdaje")} description={t("Pro první záznam použijte tlačítko Přidat výdaj nahoře na stránce.")} />
       ) : filteredExpenses.length === 0 ? (
-        <EmptyState icon={ReceiptText} title="Žádné výdaje pro tento filtr" description="Změňte filtr nebo resetujte výběr." />
+        <EmptyState icon={ReceiptText} title={t("Žádné výdaje pro tento filtr")} description={t("Změňte filtr nebo resetujte výběr.")} />
       ) : (
         <Card id="records">
           <CardHeader>
-            <CardTitle>Záznamy výdajů</CardTitle>
+            <CardTitle>{t("Záznamy výdajů")}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3 p-4 md:p-0">
             <div className="grid gap-3 md:hidden">
@@ -94,13 +96,13 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Datum</TableHead>
+                    <TableHead>{t("Datum")}</TableHead>
                     <TableHead>Vozidlo</TableHead>
-                    <TableHead>Kategorie</TableHead>
+                    <TableHead>{t("Kategorie")}</TableHead>
                     <TableHead>Popis</TableHead>
-                    <TableHead className="text-right">Nájezd</TableHead>
-                    <TableHead className="text-right">Částka</TableHead>
-                    <TableHead className="text-right">Akce</TableHead>
+                    <TableHead className="text-right">{t("Nájezd")}</TableHead>
+                    <TableHead className="text-right">{t("Částka")}</TableHead>
+                    <TableHead className="text-right">{t("Akce")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -108,18 +110,18 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
                     <TableRow key={expense.id}>
                       <TableCell>
                         <Link href={`/expenses/${expense.id}`} className="text-[var(--accent)] hover:underline">
-                          {formatDisplayDate(expense.date)}
+                          {formatDisplayDate(expense.date, t.locale)}
                         </Link>
                       </TableCell>
                       <TableCell>{data.vehicles.find((vehicle) => vehicle.id === expense.vehicle_id)?.name ?? "Vozidlo"}</TableCell>
-                      <TableCell>{expense.category}</TableCell>
+                      <TableCell>{t(expense.category)}</TableCell>
                       <TableCell>
                         <Link href={`/expenses/${expense.id}`} className="font-medium hover:text-[var(--accent)]">
                           {expense.description}
                         </Link>
                       </TableCell>
-                      <TableCell className="text-right">{expense.mileage ? `${formatNumber(expense.mileage)} km` : "-"}</TableCell>
-                      <TableCell className="text-right">{formatCurrency(expense.amount, expense.currency)}</TableCell>
+                      <TableCell className="text-right">{expense.mileage ? `${formatNumber(expense.mileage, t.locale)} km` : "-"}</TableCell>
+                      <TableCell className="text-right">{t.currency(expense.amount, expense.currency)}</TableCell>
                       <TableCell className="flex justify-end gap-2">
                         <EditExpenseDialog expense={expense} vehicles={data.vehicles} />
                         <DeleteExpenseDialog expense={expense} />
@@ -132,7 +134,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
             {hiddenExpenses.length > 0 ? (
               <details className="group border-t border-border md:mx-0">
                 <summary className="cursor-pointer list-none px-1 py-4 text-sm font-semibold text-[var(--accent)] md:px-4">
-                  Zobrazit dalších {hiddenExpenses.length} záznamů
+                  {t("Zobrazit dalších")} {hiddenExpenses.length} {t("záznamů")}
                 </summary>
                 <div className="grid gap-3 md:hidden">
                   {hiddenExpenses.map((expense) => (
@@ -143,13 +145,13 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead>Datum</TableHead>
+                        <TableHead>{t("Datum")}</TableHead>
                         <TableHead>Vozidlo</TableHead>
-                        <TableHead>Kategorie</TableHead>
+                        <TableHead>{t("Kategorie")}</TableHead>
                         <TableHead>Popis</TableHead>
-                        <TableHead className="text-right">Nájezd</TableHead>
-                        <TableHead className="text-right">Částka</TableHead>
-                        <TableHead className="text-right">Akce</TableHead>
+                        <TableHead className="text-right">{t("Nájezd")}</TableHead>
+                        <TableHead className="text-right">{t("Částka")}</TableHead>
+                        <TableHead className="text-right">{t("Akce")}</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -157,18 +159,18 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
                         <TableRow key={expense.id}>
                           <TableCell>
                             <Link href={`/expenses/${expense.id}`} className="text-[var(--accent)] hover:underline">
-                              {formatDisplayDate(expense.date)}
+                              {formatDisplayDate(expense.date, t.locale)}
                             </Link>
                           </TableCell>
                           <TableCell>{data.vehicles.find((vehicle) => vehicle.id === expense.vehicle_id)?.name ?? "Vozidlo"}</TableCell>
-                          <TableCell>{expense.category}</TableCell>
+                          <TableCell>{t(expense.category)}</TableCell>
                           <TableCell>
                             <Link href={`/expenses/${expense.id}`} className="font-medium hover:text-[var(--accent)]">
                               {expense.description}
                             </Link>
                           </TableCell>
-                          <TableCell className="text-right">{expense.mileage ? `${formatNumber(expense.mileage)} km` : "-"}</TableCell>
-                          <TableCell className="text-right">{formatCurrency(expense.amount, expense.currency)}</TableCell>
+                          <TableCell className="text-right">{expense.mileage ? `${formatNumber(expense.mileage, t.locale)} km` : "-"}</TableCell>
+                          <TableCell className="text-right">{t.currency(expense.amount, expense.currency)}</TableCell>
                           <TableCell className="flex justify-end gap-2">
                             <EditExpenseDialog expense={expense} vehicles={data.vehicles} />
                             <DeleteExpenseDialog expense={expense} />
@@ -185,19 +187,19 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
       )}
       {filteredExpenses.length > 0 && (
         <details className="rounded-2xl border bg-card/40 p-4">
-          <summary className="cursor-pointer py-1 font-semibold text-teal-300">Souhrn a grafy</summary>
+          <summary className="cursor-pointer py-1 font-semibold text-teal-300">{t("Souhrn a grafy")}</summary>
           <div className="mt-4 space-y-4">
 
       <div className="grid gap-4 xl:grid-cols-3">
-        <ChartCard title="Výdaje po měsících" type="bar" data={monthlyExpenses} valueLabel="Náklady" />
-        <ChartCard title="Výdaje podle kategorií" type="pie" data={categoryExpenses} valueLabel="Náklady" />
-        <ChartCard title="Kumulativní náklady" type="area" data={cumulativeExpenses} valueLabel="Náklady" />
+        <ChartCard title={t("Výdaje po měsících")} type="bar" data={monthlyExpenses} valueLabel="Náklady" />
+        <ChartCard title={t("Výdaje podle kategorií")} type="pie" data={categoryExpenses.map(point => ({ ...point, name: t(point.name) }))} valueLabel="Náklady" />
+        <ChartCard title={t("Kumulativní náklady")} type="area" data={cumulativeExpenses} valueLabel="Náklady" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <MetricCard title="Výdaje celkem" value={formatCurrency(total, currency)} description="Ze skutečných záznamů" icon={ReceiptText} />
-        <MetricCard title="Tento měsíc" value={formatCurrency(currentMonthTotal, currency)} description="Podle data výdaje" icon={ReceiptText} />
-        <MetricCard title="Největší výdaj" value={formatCurrency(largestExpense?.amount ?? 0, currency)} description={largestExpense?.description ?? "Zatím bez dat"} icon={ReceiptText} />
-        <MetricCard title="Náklad na km" value={`${formatCurrency(costPerKm, currency, 2)}/km`} description="Jen vozidla ve filtrovaných výdajích" icon={ReceiptText} />
+        <MetricCard title={t("Výdaje celkem")} value={t.currency(total, currency)} description={t("Ze skutečných záznamů")} icon={ReceiptText} />
+        <MetricCard title={t("Tento měsíc")} value={t.currency(currentMonthTotal, currency)} description={t("Podle data výdaje")} icon={ReceiptText} />
+        <MetricCard title={t("Největší výdaj")} value={t.currency(largestExpense?.amount ?? 0, currency)} description={largestExpense?.description ?? t("Zatím bez dat")} icon={ReceiptText} />
+        <MetricCard title="Náklad na km" value={`${t.currency(costPerKm, currency, 2)}/km`} description={t("Jen vozidla ve filtrovaných výdajích")} icon={ReceiptText} />
       </div>
           </div>
         </details>
@@ -206,7 +208,7 @@ export default async function ExpensesPage({ searchParams }: ExpensesPageProps) 
   );
 }
 
-function FilterSelect({
+async function FilterSelect({
   name,
   label,
   value,
@@ -219,6 +221,7 @@ function FilterSelect({
   options: Array<[string, string]>;
   allLabel?: string;
 }) {
+  const t = await getTranslator();
   return (
     <div className="min-w-0 space-y-1.5">
       <Label htmlFor={`expense-filter-${name}`} className="text-xs text-muted-foreground">{label}</Label>
@@ -229,10 +232,10 @@ function FilterSelect({
         aria-label={label}
         className="h-12 w-full min-w-0 rounded-[14px] border border-[rgba(148,163,184,0.34)] bg-[rgba(13,23,30,0.98)] px-3.5 text-sm text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_0_0_1px_rgba(255,255,255,0.02)] outline-none transition-colors hover:border-[rgba(148,163,184,0.5)] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30"
       >
-        <option value="all">{allLabel}</option>
+        <option value="all">{t(allLabel)}</option>
         {options.map(([optionValue, optionLabel]) => (
           <option key={optionValue} value={optionValue}>
-            {optionLabel}
+            {name === "vehicle" ? optionLabel : t(optionLabel)}
           </option>
         ))}
       </select>
@@ -273,7 +276,7 @@ function FilterInput({
   );
 }
 
-function ExpenseDialog({
+async function ExpenseDialog({
   vehicles,
   defaultDate,
   defaultOpen,
@@ -282,16 +285,17 @@ function ExpenseDialog({
   defaultDate: string;
   defaultOpen: boolean;
 }) {
+  const t = await getTranslator();
   return (
     <CreateRecordDialog defaultOpen={defaultOpen}>
       <DialogTrigger render={<Button />}>
         <Plus className="mr-2 size-4" aria-hidden="true" />
-        Přidat výdaj
+        {t("Přidat výdaj")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Nový výdaj</DialogTitle>
-          <DialogDescription>Uložte STK, pojištění, dálniční známku, příslušenství nebo jiný náklad.</DialogDescription>
+          <DialogTitle>{t("Nový výdaj")}</DialogTitle>
+          <DialogDescription>{t("Uložte STK, pojištění, dálniční známku, příslušenství nebo jiný náklad.")}</DialogDescription>
         </DialogHeader>
         <ExpenseForm action={createExpense} vehicles={vehicles} defaultDate={defaultDate} />
       </DialogContent>
@@ -299,17 +303,18 @@ function ExpenseDialog({
   );
 }
 
-function EditExpenseDialog({ expense, vehicles }: { expense: Expense; vehicles: Vehicle[] }) {
+async function EditExpenseDialog({ expense, vehicles }: { expense: Expense; vehicles: Vehicle[] }) {
+  const t = await getTranslator();
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <Pencil className="mr-2 size-4" aria-hidden="true" />
-        Upravit
+        {t("Upravit")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Upravit výdaj</DialogTitle>
-          <DialogDescription>Změny se uloží do stejného záznamu a promítnou se do statistik.</DialogDescription>
+          <DialogTitle>{t("Upravit výdaj")}</DialogTitle>
+          <DialogDescription>{t("Změny se uloží do stejného záznamu a promítnou se do statistik.")}</DialogDescription>
         </DialogHeader>
         <ExpenseForm action={updateExpense} vehicles={vehicles} defaultDate={expense.date} expense={expense} />
       </DialogContent>
@@ -317,23 +322,24 @@ function EditExpenseDialog({ expense, vehicles }: { expense: Expense; vehicles: 
   );
 }
 
-function DeleteExpenseDialog({ expense }: { expense: Expense }) {
+async function DeleteExpenseDialog({ expense }: { expense: Expense }) {
+  const t = await getTranslator();
   return (
     <Dialog>
       <DialogTrigger render={<Button variant="destructive" size="sm" />}>
         <Trash2 className="mr-2 size-4" aria-hidden="true" />
-        Smazat
+        {t("Smazat")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Smazat výdaj?</DialogTitle>
-          <DialogDescription>Tento výdaj se odstraní z historie i statistik.</DialogDescription>
+          <DialogTitle>{t("Smazat výdaj?")}</DialogTitle>
+          <DialogDescription>{t("Tento výdaj se odstraní z historie i statistik.")}</DialogDescription>
         </DialogHeader>
         <form action={deleteExpense} className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <input type="hidden" name="id" value={expense.id} />
           <Button variant="destructive" type="submit" className="gap-2">
             <Trash2 className="size-4" aria-hidden="true" />
-            Smazat výdaj
+            {t("Smazat výdaj")}
           </Button>
         </form>
       </DialogContent>
@@ -341,21 +347,22 @@ function DeleteExpenseDialog({ expense }: { expense: Expense }) {
   );
 }
 
-function ExpenseMobileCard({ expense, vehicles, currency }: { expense: Expense; vehicles: Vehicle[]; currency: string }) {
+async function ExpenseMobileCard({ expense, vehicles, currency }: { expense: Expense; vehicles: Vehicle[]; currency: string }) {
+  const t = await getTranslator();
   return (
     <div className="min-w-0 rounded-[18px] border border-border bg-[rgba(8,17,23,0.42)] p-4">
       <Link href={`/expenses/${expense.id}`} className="flex min-w-0 items-start justify-between gap-3 hover:text-[var(--accent)]">
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold">{expense.description}</div>
           <div className="mt-1 text-xs text-muted-foreground">
-            {formatDisplayDate(expense.date)} · {vehicles.find((vehicle) => vehicle.id === expense.vehicle_id)?.name ?? "Vozidlo"}
+            {formatDisplayDate(expense.date, t.locale)} · {vehicles.find((vehicle) => vehicle.id === expense.vehicle_id)?.name ?? "Vozidlo"}
           </div>
         </div>
-        <div className="shrink-0 text-right text-sm font-semibold">{formatCurrency(expense.amount, currency)}</div>
+        <div className="shrink-0 text-right text-sm font-semibold">{t.currency(expense.amount, currency)}</div>
       </Link>
       <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span className="rounded-full border border-border px-2 py-1">{expense.category}</span>
-        <span>{expense.mileage ? `${formatNumber(expense.mileage)} km` : "Bez nájezdu"}</span>
+        <span className="rounded-full border border-border px-2 py-1">{t(expense.category)}</span>
+        <span>{expense.mileage ? `${formatNumber(expense.mileage, t.locale)} km` : t("Bez nájezdu")}</span>
       </div>
       <div className="mt-3 flex gap-2">
         <EditExpenseDialog expense={expense} vehicles={vehicles} />
@@ -374,16 +381,16 @@ function formatDateInput(date: Date) {
   }).format(date);
 }
 
-function formatDisplayDate(date: string) {
-  return new Intl.DateTimeFormat("cs-CZ", {
+function formatDisplayDate(date: string, locale = "cs-CZ") {
+  return new Intl.DateTimeFormat(locale, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
   }).format(new Date(`${date}T00:00:00`));
 }
 
-function formatNumber(value: number) {
-  return new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 0 }).format(Number(value));
+function formatNumber(value: number, locale = "cs-CZ") {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Number(value));
 }
 
 function sumCurrentMonthExpenses(expenses: Expense[]) {

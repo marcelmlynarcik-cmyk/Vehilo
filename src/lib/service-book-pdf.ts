@@ -1,3 +1,4 @@
+import type { translator } from "./i18n/messages";
 import pdfMake from "pdfmake/build/pdfmake";
 import fonts from "pdfmake/build/vfs_fonts";
 import type { Content, TDocumentDefinitions } from "pdfmake/interfaces";
@@ -23,19 +24,19 @@ async function picture(src: string, width: number, height: number) {
   return canvas.toDataURL("image/jpeg", 0.9);
 }
 
-export async function downloadBook(book: BookPreview) {
+export async function downloadBook(book: BookPreview, t: ReturnType<typeof translator>) {
   const [logo, photo] = await Promise.all([
     picture("/logo/Logo.png", 360, 120),
     book.photo ? picture(book.photo, 720, 480).catch(() => null) : null,
   ]);
   const teal = "#08796e";
   const muted = "#4b6470";
-  const today = new Date().toLocaleDateString("cs-CZ", { timeZone: "Europe/Prague" });
+  const today = new Date().toLocaleDateString(t.locale, { timeZone: "Europe/Prague" });
   const heading = (text: string): Content => ({
     text, color: teal, bold: true, fontSize: 14, margin: [0, 18, 0, 9],
   });
   const doc: TDocumentDefinitions = {
-    info: { title: "Servisní knížka · Vehilo" },
+    info: { title: t("Servisní knížka") + " · Vehilo" },
     pageSize: "A4",
     pageMargins: [40, 62, 40, 52],
     defaultStyle: { fontSize: 10, color: "#102b36", lineHeight: 1.18 },
@@ -43,13 +44,13 @@ export async function downloadBook(book: BookPreview) {
       margin: [40, 18, 40, 0],
       columns: [
         { image: logo, width: 100 },
-        { text: "SERVISNÍ KNÍŽKA", alignment: "right", color: teal, characterSpacing: 2, margin: [0, 9, 0, 0] },
+        { text: t("Servisní knížka").toUpperCase(), alignment: "right", color: teal, characterSpacing: 2, margin: [0, 9, 0, 0] },
       ],
     },
     footer: (page, pages) => ({
       margin: [40, 16, 40, 0], color: muted, fontSize: 9,
       columns: [
-        { text: `www.vehilo.eu   ·   Záznamy uživatele   ·   ${today}` },
+        { text: `www.vehilo.eu   ·   ${t.locale === "sk-SK" ? "Záznamy používateľa" : "Záznamy uživatele"}   ·   ${today}` },
         { text: `${page} / ${pages}`, alignment: "right" },
       ],
     }),
@@ -61,14 +62,14 @@ export async function downloadBook(book: BookPreview) {
           { width: "*", stack: [
             { text: book.name, fontSize: 22, bold: true },
             { text: book.model, color: muted, margin: [0, 1, 0, 10] },
-            { text: `SPZ   ${book.plate || "Neuvedeno"}     ·     Nájezd   ${book.mileage}` },
-            { text: `VIN   ${book.vin || "Neuvedeno"}`, margin: [0, 4, 0, 0] },
+            { text: `${t("SPZ")}   ${book.plate || t("Neuvedeno")}     ·     ${t("Nájezd")}   ${book.mileage}` },
+            { text: `VIN   ${book.vin || t("Neuvedeno")}`, margin: [0, 4, 0, 0] },
           ] },
           ...(photo ? [{ image: photo, width: 156 }] : []),
         ],
       },
-      { text: `Počet záznamů: ${book.history.length}${book.total ? "     •     Servis celkem: " + book.total : ""}`, bold: true, color: teal },
-      heading("Historie servisu"),
+      { text: `${t.locale === "sk-SK" ? "Počet záznamov" : "Počet záznamů"}: ${book.history.length}${book.total ? "     •     " + t("Servis celkem") + ": " + book.total : ""}`, bold: true, color: teal },
+      heading(t("Historie servisu")),
       ...book.history.map((entry): Content => ({
         margin: [0, 0, 0, 12],
         table: {
@@ -84,13 +85,13 @@ export async function downloadBook(book: BookPreview) {
         ]] },
         layout: "noBorders",
       })),
-      ...(!book.history.length ? ["Zatím nebyl zaznamenán žádný servis."] : []),
+      ...(!book.history.length ? [t("Zatím nebyl zaznamenán žádný servis.")] : []),
       heading("Plánovaný servis a kontroly"),
       ...book.upcoming.map((item): Content => ({
         columns: [{ text: item.title, width: "*" }, { text: item.when, alignment: "right", width: 210 }],
         margin: [0, 0, 0, 6],
       })),
-      ...(!book.upcoming.length ? ["Žádné aktivní servisní připomínky."] : []),
+      ...(!book.upcoming.length ? [t("Žádné aktivní servisní připomínky.")] : []),
     ],
   };
   await pdfMake.createPdf(doc).download("Vehilo-servisni-knizka.pdf");

@@ -1,4 +1,5 @@
 "use client";
+import { useTranslator } from "@/lib/i18n/client";
 
 import { ReminderOption } from "./reminder-option";
 import { useState } from "react";
@@ -38,6 +39,7 @@ interface ExpenseFormProps {
 }
 
 export function ExpenseForm({ action, vehicles, defaultDate, expense }: ExpenseFormProps) {
+  const t = useTranslator();
   const [vehicleId, setVehicleId] = useState(expense?.vehicle_id ?? vehicles[0]?.id ?? "");
   const selectedVehicle = vehicles.find((vehicle) => vehicle.id === vehicleId) ?? vehicles[0] ?? null;
   const currency = expense?.currency ?? selectedVehicle?.currency ?? "CZK";
@@ -45,7 +47,7 @@ export function ExpenseForm({ action, vehicles, defaultDate, expense }: ExpenseF
   if (vehicles.length === 0) {
     return (
       <div className="rounded-[20px] border border-dashed border-border bg-[rgba(8,17,23,0.42)] p-5 text-sm text-muted-foreground">
-        Nejdřív přidejte vozidlo. Potom půjde ukládat STK, pojištění, dálniční známky a další výdaje.
+        {t("Nejdřív přidejte vozidlo. Potom půjde ukládat STK, pojištění, dálniční známky a další výdaje.")}
       </div>
     );
   }
@@ -66,9 +68,9 @@ export function ExpenseForm({ action, vehicles, defaultDate, expense }: ExpenseF
             `${vehicle.name} - ${vehicle.brand} ${vehicle.model}`,
           ])}
         />
-        <InputWithLabel label="Datum" name="date" type="date" defaultValue={expense?.date ?? defaultDate} required />
+        <InputWithLabel label={t("Datum")} name="date" type="date" defaultValue={expense?.date ?? defaultDate} required />
         <InputWithLabel
-          label="Částka"
+          label={t("Částka")}
           name="amount"
           min="0.01"
           type="number"
@@ -77,7 +79,7 @@ export function ExpenseForm({ action, vehicles, defaultDate, expense }: ExpenseF
           required
         />
         <InputWithLabel
-          label="Nájezd"
+          label={t("Nájezd")}
           key={`mileage-${vehicleId}`}
           name="mileage"
           min="0"
@@ -88,7 +90,7 @@ export function ExpenseForm({ action, vehicles, defaultDate, expense }: ExpenseF
 
       <div className="grid min-w-0 gap-4 md:grid-cols-2">
         <SelectWithLabel
-          label="Kategorie"
+          label={t("Kategorie")}
           name="category"
           value={expense?.category ?? "Ostatní"}
           items={categories.map((category): [string, string] => [category, category])}
@@ -99,26 +101,26 @@ export function ExpenseForm({ action, vehicles, defaultDate, expense }: ExpenseF
           label="Popis"
           name="description"
           defaultValue={expense?.description}
-          placeholder="Například Technická kontrola STK"
+          placeholder={t("Například Technická kontrola STK")}
           required
         />
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="expense_notes">Poznámky</Label>
-        <Textarea id="expense_notes" name="notes" defaultValue={expense?.notes ?? ""} placeholder="Detail účelu, číslo dokladu nebo kontext." />
+        <Textarea id="expense_notes" name="notes" defaultValue={expense?.notes ?? ""} placeholder={t("Detail účelu, číslo dokladu nebo kontext.")} />
       </div>
 
       <div className="space-y-3 rounded-[18px] border border-border bg-[rgba(8,17,23,0.42)] p-4">
         <div>
           <Label htmlFor="expense_receipt_file">Doklad / fotka</Label>
-          <p className="mt-1 text-xs text-muted-foreground">PDF nebo obrázek, maximálně 10 MB.</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t("PDF nebo obrázek, maximálně 10 MB.")}</p>
         </div>
         <Input id="expense_receipt_file" name="receipt_file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,image/heif" />
         {expense?.receipt_url ? (
           <label className="flex items-center gap-2 text-sm text-muted-foreground">
             <input type="checkbox" name="remove_receipt" value="true" className="size-4 accent-[var(--accent)]" />
-            Odstranit stávající přílohu
+            {t("Odstranit stávající přílohu")}
           </label>
         ) : null}
       </div>
@@ -191,6 +193,7 @@ function SelectWithLabel({
   allowCustom?: boolean;
   customPlaceholder?: string;
 }) {
+  const t = useTranslator();
   const noneValue = "__none";
   const customValue = "__custom";
   const valueInItems = value === "" || items.some(([itemValue]) => itemValue === value);
@@ -221,24 +224,24 @@ function SelectWithLabel({
       >
         <SelectTrigger id={id} className="w-full">
           <span className="truncate text-left">
-            {items.find(([itemValue]) => itemValue === formValue)?.[1] ?? (optional ? "Nevybráno" : "Vyberte")}
+            {(name === "vehicle_id" ? String : t)(items.find(([itemValue]) => itemValue === formValue)?.[1] ?? (optional ? t("Nevybráno") : "Vyberte"))}
           </span>
         </SelectTrigger>
         <SelectContent>
-          {optional ? <SelectItem value={noneValue}>Nevybráno</SelectItem> : null}
+          {optional ? <SelectItem value={noneValue}>{t("Nevybráno")}</SelectItem> : null}
           {items.map(([itemValue, itemLabel]) => (
             <SelectItem key={itemValue} value={itemValue}>
-              {itemLabel}
+              {name === "vehicle_id" ? itemLabel : t(itemLabel)}
             </SelectItem>
           ))}
-          {allowCustom ? <SelectItem value={customValue}>Vlastní kategorie</SelectItem> : null}
+          {allowCustom ? <SelectItem value={customValue}>{t("Vlastní kategorie")}</SelectItem> : null}
         </SelectContent>
       </Select>
       {allowCustom && selectedValue === customValue ? (
         <Input
           value={customInputValue}
           onChange={(event) => setCustomInputValue(event.target.value)}
-          placeholder={customPlaceholder ?? "Zadejte vlastní kategorii"}
+          placeholder={customPlaceholder ?? t("Zadejte vlastní kategorii")}
           required={!optional}
         />
       ) : null}
@@ -247,12 +250,13 @@ function SelectWithLabel({
 }
 
 function SubmitButton() {
+  const t = useTranslator();
   const { pending } = useFormStatus();
 
   return (
     <Button type="submit" disabled={pending} className="gap-2">
       {pending ? <ReceiptText className="size-4 animate-pulse" aria-hidden="true" /> : <Save className="size-4" aria-hidden="true" />}
-      {pending ? "Ukládám..." : "Uložit výdaj"}
+      {pending ? t("Ukládám...") : t("Uložit výdaj")}
     </Button>
   );
 }

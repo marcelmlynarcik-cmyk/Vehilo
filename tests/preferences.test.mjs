@@ -38,6 +38,7 @@ test("first save retries a lost reply using the same verified profile and prefer
   form.set("email", "other@example.com");
   form.set("name", " Eva ");
   form.set("currency", "EUR");
+  form.set("language", "sk");
   assert.equal((await updatePreferences(form)).error, "");
   assert.equal(writes.length, 2);
   assert.deepEqual(writes[0], writes[1]);
@@ -45,6 +46,7 @@ test("first save retries a lost reply using the same verified profile and prefer
   assert.equal(writes[0].email, "owner@example.com");
   assert.equal(writes[0].name, "Eva");
   assert.equal(writes[0].currency, "EUR");
+  assert.equal(writes[0].language, "sk");
 });
 
 test("denied or unconfirmed saves never report success", async () => {

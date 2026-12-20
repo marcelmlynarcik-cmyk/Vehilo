@@ -1,3 +1,4 @@
+import { getTranslator } from "@/lib/i18n/server";
 import { InstallGuide } from "@/components/settings/install-guide";
 import { GarageExport } from "@/components/settings/garage-export";
 import { Mail } from "lucide-react";
@@ -15,15 +16,16 @@ import { supportEmail, supportMailto } from "@/lib/contact";
 import { GarageRecovery } from "@/components/app-shell/garage-recovery";
 
 export default async function SettingsPage() {
+  const t = await getTranslator();
   const { data, error } = await loadGarageData();
   if (error) return <GarageRecovery page />;
   const profile = data.profile;
-  const displayName = profile?.name ?? "Uživatel Vehilo";
+  const displayName = profile?.name ?? t("Uživatel Vehilo");
   const email = profile?.email ?? "";
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Nastavení" description="Účet, jednotky, upozornění a export dat." />
+      <PageHeader title={t("Nastavení")} description={t("Účet, jednotky, upozornění a export dat.")} />
       <div className="grid gap-4 lg:grid-cols-2">
         <PreferencesForm>
         <Card>
@@ -33,32 +35,32 @@ export default async function SettingsPage() {
               <Avatar className="border border-border"><AvatarFallback className="bg-[rgba(39,211,162,0.14)] text-[#9ff5dc]">{getInitials(displayName, email)}</AvatarFallback></Avatar>
               <div className="min-w-0 [overflow-wrap:anywhere]">
                 <div className="font-medium">{displayName}</div>
-                <div className="text-sm text-muted-foreground">{email || "E-mail není dostupný"}</div>
+                <div className="text-sm text-muted-foreground">{email || t("E-mail není dostupný")}</div>
               </div>
             </div>
             <div className="space-y-4">
-              <Field label="Jméno" name="name" placeholder="Vaše jméno" defaultValue={profile?.name ?? ""} />
+              <Field label={t("Jméno")} name="name" placeholder={t("Vaše jméno")} defaultValue={profile?.name ?? ""} />
               <Field label="E-mail" name="email" placeholder="vas@email.cz" defaultValue={email} disabled />
             </div>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle>Preference</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t("Preference")}</CardTitle></CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <SelectField label="Měna" name="currency" value={profile?.currency ?? "CZK"} items={currencyOptions} />
+            <SelectField label={t("Měna")} name="currency" value={profile?.currency ?? "CZK"} items={currencyOptions} />
+            <SelectField label="Jazyk" name="language" value={profile?.language ?? "cs"} items={languageOptions} />
             <details className="sm:col-span-2 rounded-xl border p-3">
-              <summary className="cursor-pointer py-1 font-medium">Další předvolby profilu</summary>
+              <summary className="cursor-pointer py-1 font-medium">{t("Další předvolby profilu")}</summary>
               <p className="my-3 text-sm text-muted-foreground">
-                Tyto volby se ukládají do profilu. Zobrazení aplikace zatím zůstává tmavé a vzdálenosti i spotřebu uvádíme v kilometrech a jednotkách záznamu.
+                {t("Tyto volby se ukládají do profilu. Zobrazení aplikace zatím zůstává tmavé a vzdálenosti i spotřebu uvádíme v kilometrech a jednotkách záznamu.")}
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
-                <SelectField label="Vzdálenost" name="distance_unit" value={profile?.distance_unit ?? "kilometers"} items={distanceOptions} />
+                <SelectField label={t("Vzdálenost")} name="distance_unit" value={profile?.distance_unit ?? "kilometers"} items={distanceOptions} />
                 <SelectField label="Objem paliva" name="fuel_volume_unit" value={profile?.fuel_volume_unit ?? "liters"} items={fuelVolumeOptions} />
-                <SelectField label="Energie" name="energy_unit" value={profile?.energy_unit ?? "kWh"} items={energyOptions} />
-                <SelectField label="Spotřeba paliva" name="consumption_format" value={profile?.consumption_format ?? "L/100 km"} items={consumptionOptions} />
-                <SelectField label="Spotřeba elektro" name="electric_consumption_format" value={profile?.electric_consumption_format ?? "kWh/100 km"} items={electricConsumptionOptions} />
-                <SelectField label="Jazyk" name="language" value={profile?.language ?? "cs"} items={languageOptions} />
-                <SelectField label="Motiv" name="theme" value={profile?.theme ?? "system"} items={themeOptions} />
+                <SelectField label={t("Energie")} name="energy_unit" value={profile?.energy_unit ?? "kWh"} items={energyOptions} />
+                <SelectField label={t("Spotřeba paliva")} name="consumption_format" value={profile?.consumption_format ?? "L/100 km"} items={consumptionOptions} />
+                <SelectField label={t("Spotřeba elektro")} name="electric_consumption_format" value={profile?.electric_consumption_format ?? "kWh/100 km"} items={electricConsumptionOptions} />
+                <SelectField label={t("Motiv")} name="theme" value={profile?.theme ?? "system"} items={themeOptions} />
               </div>
             </details>
             <div className="sm:col-span-2">
@@ -67,13 +69,13 @@ export default async function SettingsPage() {
           </CardContent>
         </Card>
         <Card id="notifications">
-          <CardHeader><CardTitle>Notifikace</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t("Notifikace")}</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <InstallGuide settings />
             <PushNotificationsCard vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="default_reminder_notify_before_days">Upozornit dní předem</Label>
+                <Label htmlFor="default_reminder_notify_before_days">{t("Upozornit dní předem")}</Label>
               </div>
               <Input
                 id="default_reminder_notify_before_days"
@@ -86,7 +88,7 @@ export default async function SettingsPage() {
                 aria-describedby="default_reminder_notify_before_days_status"
               />
               <p id="default_reminder_notify_before_days_status" className="text-xs text-muted-foreground">
-                Výchozí hodnota pro nové datumové a kombinované připomínky.
+                {t("Výchozí hodnota pro nové datumové a kombinované připomínky.")}
               </p>
               <PreferencesSubmit />
             </div>
@@ -94,7 +96,7 @@ export default async function SettingsPage() {
         </Card>
         </PreferencesForm>
         <Card>
-          <CardHeader><CardTitle>Aplikace a soukromí</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t("Aplikace a soukromí")}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <GarageExport />
           </CardContent>
@@ -105,10 +107,10 @@ export default async function SettingsPage() {
             <div className="rounded-[18px] border border-border bg-muted/35 p-4">
               <div className="flex items-center gap-2 font-semibold text-white">
                 <Mail className="size-4 text-[var(--accent)]" aria-hidden="true" />
-                Kontakt pro dotazy
+                {t("Kontakt pro dotazy")}
               </div>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Pokud máte dotaz, narazili jste na problém nebo chcete něco doplnit, napište přímo na e-mail níže.
+                {t("Pokud máte dotaz, narazili jste na problém nebo chcete něco doplnit, napište přímo na e-mail níže.")}
               </p>
             </div>
             <Button asChild variant="outline" className="w-full justify-start">
@@ -155,7 +157,7 @@ const electricConsumptionOptions = [
   ["mi/kWh", "mi/kWh"],
 ] as const;
 
-const languageOptions = [["cs", "Čeština"]] as const;
+const languageOptions = [["cs", "Čeština"], ["sk", "Slovenčina"]] as const;
 
 const themeOptions = [
   ["light", "Světlý"],
@@ -184,7 +186,7 @@ function Field({
   );
 }
 
-function SelectField({
+async function SelectField({
   label,
   name,
   value,
@@ -195,6 +197,7 @@ function SelectField({
   value: string;
   items: readonly (readonly [string, string])[];
 }) {
+  const t = await getTranslator();
   return (
     <div className="space-y-2">
       <Label htmlFor={name}>{label}</Label>
@@ -205,7 +208,7 @@ function SelectField({
         className="flex h-12 w-full rounded-[14px] border border-[rgba(148,163,184,0.46)] bg-[rgba(13,23,30,0.98)] px-3.5 text-sm text-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.09),0_0_0_1px_rgba(255,255,255,0.03)] outline-none transition-colors hover:border-[rgba(203,213,225,0.62)] focus-visible:border-ring focus-visible:bg-[rgba(16,30,39,1)] focus-visible:ring-3 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {items.map(([itemValue, itemLabel]) => (
-          <option key={itemValue} value={itemValue}>{itemLabel}</option>
+          <option key={itemValue} value={itemValue}>{t(itemLabel)}</option>
         ))}
       </select>
     </div>

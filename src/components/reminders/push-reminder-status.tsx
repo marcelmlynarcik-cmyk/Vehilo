@@ -1,4 +1,5 @@
 "use client";
+import { useTranslator } from "@/lib/i18n/client";
 
 import Link from "next/link";
 import { Bell, BellOff, Settings } from "lucide-react";
@@ -7,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { usePushState, type PushState } from "@/components/use-push-state";
 
 export function PushReminderStatus({ vapidPublicKey }: { vapidPublicKey: string }) {
+  const t = useTranslator();
   const [state] = usePushState(vapidPublicKey);
   const enabled = state === "subscribed";
   const blocked = state === "denied";
@@ -18,23 +20,23 @@ export function PushReminderStatus({ vapidPublicKey }: { vapidPublicKey: string 
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <Icon className={enabled ? "size-4 text-[var(--accent)]" : "size-4 text-muted-foreground"} aria-hidden="true" />
-            <div className="font-semibold text-white">Push notifikace</div>
-            <Badge variant={enabled ? "secondary" : "outline"}>{formatState(state)}</Badge>
+            <div className="font-semibold text-white">{t("Push notifikace")}</div>
+            <Badge variant={enabled ? "secondary" : "outline"}>{t(formatState(state))}</Badge>
           </div>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">{statusMessage(state)}</p>
+          <p className="mt-1 text-sm leading-6 text-muted-foreground">{t(statusMessage(state))}</p>
         </div>
         {!enabled ? (
           <Button type="button" variant="outline" size="sm" asChild className="shrink-0">
             <Link href="/settings#notifications">
               <Settings className="mr-2 size-4" aria-hidden="true" />
-              Nastavení
+              {t("Nastavení")}
             </Link>
           </Button>
         ) : null}
       </div>
       {blocked ? (
         <p className="mt-3 text-xs text-muted-foreground">
-          Povolení je blokované v prohlížeči. Změňte ho v nastavení webu a potom push připomínky znovu zapněte.
+          {t("Povolení je blokované v prohlížeči. Změňte ho v nastavení webu a potom push připomínky znovu zapněte.")}
         </p>
       ) : null}
     </div>
