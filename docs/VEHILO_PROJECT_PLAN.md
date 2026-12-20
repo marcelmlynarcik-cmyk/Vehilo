@@ -21,6 +21,12 @@
 - [ ] Confirm receipt after submission. Preserve the message and attachment for retry if sending fails.
 - [ ] Provide an admin inbox to review reports and attachments, filter by category and track resolution.
 
+## Later — optional VIN lookup
+
+- [ ] Revisit the [Czech vehicle registry API](https://dataovozidlech.cz/registraceApi) and investigate Slovak coverage separately. Verify official terms for use in Vehilo, zero-cost access, quotas and available fields before integration.
+- [ ] If feasible, let users request a lookup for new or existing vehicles. Preview technical data, source and verification date. Apply only confirmed changes and keep manual entry available.
+- [ ] Offer to create or update an STK reminder when the registry returns a valid expiry date. Avoid duplicates and preserve user edits.
+
 The following original scope is historical where it conflicts with the release order above.
 
 ## Project Summary
