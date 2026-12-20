@@ -1,3 +1,4 @@
+import { InstallGuide } from "@/components/settings/install-guide";
 import { GarageExport } from "@/components/settings/garage-export";
 import { Mail } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -68,6 +69,7 @@ export default async function SettingsPage() {
         <Card id="notifications">
           <CardHeader><CardTitle>Notifikace</CardTitle></CardHeader>
           <CardContent className="space-y-4">
+            <InstallGuide settings />
             <PushNotificationsCard vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">

@@ -1,17 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bell, BellOff, BellRing } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { usePushState, type PushState } from "@/components/use-push-state";
 
-export function PushNotificationsCard({ vapidPublicKey }: { vapidPublicKey: string }) {
+export function PushNotificationsCard({ vapidPublicKey, onFinish, onOffer }: {
+  vapidPublicKey: string;
+  onFinish?: () => void;
+  onOffer?: () => void;
+}) {
   const [state, setState] = usePushState(vapidPublicKey);
   const [message, setMessage] = useState("");
   const [testing, setTesting] = useState(false);
 
+  const [enabling, setEnabling] = useState(false);
+  const [started, setStarted] = useState(false);
+
+  useEffect(() => {
+    if (state === "unsubscribed") onOffer?.();
+  }, [state, onOffer]);
+
   async function subscribe() {
+    setStarted(true);
+    setEnabling(true);
     setMessage("");
 
     try {
@@ -19,6 +32,11 @@ export function PushNotificationsCard({ vapidPublicKey }: { vapidPublicKey: stri
 
       if (permission === "denied") {
         setState("denied");
+        return;
+      }
+
+      if (permission !== "granted") {
+        setMessage("Oznámení zůstala vypnutá. Můžete je zapnout později v nastavení.");
         return;
       }
 
@@ -43,6 +61,8 @@ export function PushNotificationsCard({ vapidPublicKey }: { vapidPublicKey: stri
     } catch (error) {
       setState("unsubscribed");
       setMessage(error instanceof Error ? error.message : "Push notifikace se nepodařilo zapnout.");
+    } finally {
+      setEnabling(false);
     }
   }
 
@@ -115,6 +135,27 @@ export function PushNotificationsCard({ vapidPublicKey }: { vapidPublicKey: stri
     }
   }
 
+  if (onFinish) {
+    if (!started && state !== "unsubscribed") return null;
+    return (
+      <section className="space-y-3 rounded-3xl border border-teal-400/30 bg-card p-5">
+        <h2 className="flex items-center gap-2 text-lg font-bold">
+          <Bell className="shrink-0 text-teal-300" />
+          {state === "subscribed" ? "Připomínky jsou zapnuté" : state === "denied" ? "Oznámení jsou blokována" : "Chcete dostávat připomínky?"}
+        </h2>
+        <p className="text-sm leading-6 text-muted-foreground">
+          {state === "unsubscribed" ? "Upozorníme vás na blížící se STK, servis a konec platnosti dokladů. Volbu můžete změnit v nastavení." : pushInstructions(state)}
+        </p>
+        <p role="status" className="text-sm empty:hidden">{message}</p>
+        <div className="flex flex-wrap gap-2">
+          {state === "unsubscribed" && <Button type="button" disabled={enabling} onClick={subscribe}>{enabling ? "Zapínám…" : "Zapnout připomínky"}</Button>}
+          {state === "subscribed" && <Button type="button" disabled={testing} onClick={sendTestNotification}>Test notifikací</Button>}
+          <Button type="button" variant="ghost" disabled={enabling || testing} onClick={onFinish}>{state === "unsubscribed" ? "Později" : "Hotovo"}</Button>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <div className="rounded-[18px] border border-border bg-muted/35 p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -140,7 +181,7 @@ export function PushNotificationsCard({ vapidPublicKey }: { vapidPublicKey: stri
               Vypnout
             </Button>
           ) : (
-            <Button type="button" variant="outline" size="sm" onClick={subscribe} disabled={state === "checking" || state === "unsupported" || state === "missing-key" || state === "denied"}>
+            <Button type="button" variant="outline" size="sm" onClick={subscribe} disabled={enabling || state === "checking" || state === "unsupported" || state === "missing-key" || state === "denied"}>
               <Bell className="mr-2 size-4" aria-hidden="true" />
               Zapnout
             </Button>

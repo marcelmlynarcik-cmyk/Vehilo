@@ -11,3 +11,10 @@ Use a disposable garage and separate test data. Run the checks in Chromium at 39
 7. Edit each record, verify the changed field after reopening, then confirm deletion. Check the list and notification after every operation.
 8. With a production build, load the public page, wait for the service worker to control it and go offline. Navigate to /dashboard and expect the public offline page. Restore connectivity.
 9. Separately test a private file upload and download, push delivery on a physical device, and account isolation with two test users against a staging backend. A simulated backend cannot verify these integrations.
+
+## First mobile launch
+
+- With fresh browser storage, sign in on iPhone Safari. Verify the Share and Add to Home Screen steps. Skip, reload and reopen the guide from Settings. Expect no permission request in Safari.
+- Open the home screen app on iOS 16.4 or newer. Expect the reminder offer without installation steps. Choose Later and relaunch. Check that the offer stays dismissed.
+- On Android Chrome, verify both the manual instructions and the native install action when available. Cancel the native prompt and continue without installing. Repeat in a fresh browser with installation accepted.
+- Check that only an explicit enable action requests permission. Dismiss, deny and grant in separate runs. For a granted subscription, send a test notification and verify delivery. Confirm blocked, unsupported and subscribed devices receive no repeated offer.

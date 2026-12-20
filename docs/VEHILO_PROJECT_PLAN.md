@@ -9,8 +9,8 @@
 
 ## Next product checklist
 
-- [ ] On first launch or after registration, offer one skippable installation guide per device. Show iPhone Safari steps or Android installation instructions with the native prompt when available. Skip installation steps in standalone mode. Allow reopening the guide from Settings.
-- [ ] After the guide, ask whether the user wants reminder notifications. Explain the benefit and offer “Later”. Request browser permission only on explicit consent. On iPhone, continue this step in the installed app. Handle unsupported, denied and already enabled states without repeated prompts.
+- [x] On first launch or after registration, offer one skippable installation guide per device. Show iPhone Safari steps or Android installation instructions with the native prompt when available. Skip installation steps in standalone mode. Allow reopening the guide from Settings.
+- [x] After the guide, ask whether the user wants reminder notifications. Explain the benefit and offer “Later”. Request browser permission only on explicit consent. On iPhone, continue this step in the installed app. Handle unsupported, denied and already enabled states without repeated prompts.
 - [ ] Add Čeština and Slovenčina to Settings. Persist the choice in the profile across sessions and devices. Localize the full interface, guide, errors, dates, numbers and notifications. Keep Czech as the default and preserve currency and units when switching.
 - [ ] Test fresh registration and relaunch in both languages on iPhone and Android, including skipping installation, declining notifications and changing language after sign-in.
 

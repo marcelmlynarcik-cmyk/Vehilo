@@ -1,3 +1,4 @@
+import { InstallGuide } from "@/components/settings/install-guide";
 import { GarageRecovery } from "@/components/app-shell/garage-recovery";
 import Link from "next/link";
 import { ArrowUpRight, Car, Plus, Bell, FileText } from "lucide-react";
@@ -21,7 +22,7 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ vehicle?: string }>;
 }) {
-  const { data: garage, error } = await loadGarageData();
+  const { data: garage, error, authenticated } = await loadGarageData();
   if (error) return <GarageRecovery dashboard />;
   const id = (await searchParams).vehicle;
   const data = garageView(garage, id);
@@ -49,6 +50,7 @@ export default async function DashboardPage({
   }));
   return (
     <div className="space-y-5">
+      {authenticated && <InstallGuide />}
       <section
         className="relative isolate overflow-hidden rounded-[26px] border bg-cover bg-[center_66%] p-5 sm:p-7"
         style={{
