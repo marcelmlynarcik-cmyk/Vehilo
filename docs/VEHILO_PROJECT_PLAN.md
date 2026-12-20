@@ -4,7 +4,7 @@
 
 1. Complete the [visual and usability audit](UX_AUDIT.md), deploy priority fixes and verify the main mobile and desktop workflows. Resolve outstanding usability issues before acquisition work.
 2. SEO and organic adoption. Review public search intent, titles, canonical URLs, crawlability, internal links, performance and the path from search result to first vehicle. Verify indexing and measure search clicks and sign-ups with privacy in mind. Keep private garage data out of search results.
-3. Next product work after SEO is first-run guidance and Slovak language support. See the checklist below.
+3. Next product work after SEO is first-run guidance, Slovak language support and in-app feedback. See the checklist below.
 4. Continue with opt-in alerts for sustained consumption increases, unusually high spending and expensive upcoming service. Show the comparison period and sample size, prevent repeated notifications and support dismissal. Then revisit tire sets and vehicle valuation.
 
 ## Next product checklist
@@ -13,6 +13,13 @@
 - [ ] After the guide, ask whether the user wants reminder notifications. Explain the benefit and offer “Later”. Request browser permission only on explicit consent. On iPhone, continue this step in the installed app. Handle unsupported, denied and already enabled states without repeated prompts.
 - [ ] Add Čeština and Slovenčina to Settings. Persist the choice in the profile across sessions and devices. Localize the full interface, guide, errors, dates, numbers and notifications. Keep Czech as the default and preserve currency and units when switching.
 - [ ] Test fresh registration and relaunch in both languages on iPhone and Android, including skipping installation, declining notifications and changing language after sign-in.
+
+### In-app feedback
+
+- [ ] Add “Spätná väzba” (SK) / “Zpětná vazba” (CS) to the menu. Let users choose a bug report, comment or suggestion and describe it in their own words.
+- [ ] Allow an optional photo from the camera or an existing image or screenshot. Show a preview and let users remove or replace it before sending. Validate image type and size on the server and keep attachments private.
+- [ ] Confirm receipt after submission. Preserve the message and attachment for retry if sending fails.
+- [ ] Provide an admin inbox to review reports and attachments, filter by category and track resolution.
 
 The following original scope is historical where it conflicts with the release order above.
 
