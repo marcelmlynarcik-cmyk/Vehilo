@@ -372,3 +372,22 @@ create table if not exists public.gsc_connections (
 alter table public.gsc_connections enable row level security;
 revoke all on public.gsc_connections from public, anon, authenticated;
 grant select, insert, update, delete on public.gsc_connections to service_role;
+
+-- Authenticated submissions go through the server for quotas and image decoding.
+-- Keeping the bounded preview with its report makes retries and account deletion atomic.
+create table if not exists public.feedback (
+  id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  category text not null check (category in ('bug','idea','comment')),
+  message text not null check (char_length(btrim(message)) between 1 and 3000),
+  image text check (octet_length(image) between 1 and 600000),
+  has_image boolean generated always as (image is not null) stored,
+  status text not null default 'new' check (status in ('new','open','resolved')),
+  created_at timestamptz not null default now()
+);
+create index if not exists feedback_created on public.feedback (created_at desc);
+create index if not exists feedback_by_user on public.feedback (user_id, created_at desc);
+alter table public.feedback enable row level security;
+revoke all on public.feedback from public, anon, authenticated;
+grant select, insert on public.feedback to service_role;
+grant update (status) on public.feedback to service_role;

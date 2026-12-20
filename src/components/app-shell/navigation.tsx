@@ -1,4 +1,5 @@
 import {
+  MessageSquarePlus,
   BarChart3,
   TrendingUp,
   Bell,
@@ -23,6 +24,7 @@ export const navigationItems = [
   { href: "/statistics", label: "Statistiky", icon: BarChart3 },
   { href: "/predictions", label: "Predikce", icon: TrendingUp },
   { href: "/settings", label: "Nastavení", icon: Settings },
+  { href: "/feedback", label: "Zpětná vazba", icon: MessageSquarePlus },
 ];
 
 export const adminNavigationItem = { href: "/admin", label: "Admin", icon: ShieldCheck };

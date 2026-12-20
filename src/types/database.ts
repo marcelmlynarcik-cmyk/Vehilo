@@ -19,6 +19,21 @@ export type Json =
 export interface Database {
   public: {
     Tables: {
+      feedback: {
+        Row: {
+          id: string;
+          user_id: string;
+          category: "bug" | "idea" | "comment";
+          message: string;
+          image: string | null;
+          has_image: boolean;
+          created_at: string;
+          status: "new" | "open" | "resolved";
+        };
+        Insert: { id: string; user_id: string; category: "bug" | "idea" | "comment"; message: string; image: string | null };
+        Update: { status: "new" | "open" | "resolved" };
+        Relationships: [];
+      };
       gsc_connections: {
         Row: { admin_id: string; encrypted_token: string; report: Json };
         Insert: { admin_id: string; encrypted_token: string; report: Json };

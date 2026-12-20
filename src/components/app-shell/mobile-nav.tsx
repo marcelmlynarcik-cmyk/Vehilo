@@ -93,7 +93,7 @@ function MobileMenu({ pathname, isAdmin }: { pathname: string; isAdmin: boolean 
         <Menu className="size-5" strokeWidth={2.2} aria-hidden="true" />
         Menu
       </SheetTrigger>
-      <SheetContent side="bottom" className="pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+      <SheetContent side="bottom" className="max-h-[90dvh] overflow-y-auto pb-[max(1.25rem,env(safe-area-inset-bottom))]">
         <SheetHeader className="text-left">
           <SheetTitle>Menu</SheetTitle>
           <SheetDescription>{t("Všechny sekce Vehilo.")}</SheetDescription>

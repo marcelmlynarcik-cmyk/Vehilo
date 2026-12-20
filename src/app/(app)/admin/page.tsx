@@ -12,6 +12,7 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
+import Link from "next/link";
 import { MetricCard } from "@/components/shared/metric-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { ChartCard } from "@/components/charts/basic-charts";
@@ -43,6 +44,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-6">
       <PageHeader title="Admin" description="Využití aplikace, registrace a stav push připomínek." />
+
+      <Link href="/admin/feedback" className="inline-flex min-h-11 items-center rounded-xl border px-4 font-semibold text-teal-300">Zpětná vazba uživatelů →</Link>
 
       {overview.errors.length > 0 && (
         <Alert>

@@ -17,10 +17,10 @@
 
 ### In-app feedback
 
-- [ ] Add “Spätná väzba” (SK) / “Zpětná vazba” (CS) to the menu. Let users choose a bug report, comment or suggestion and describe it in their own words.
-- [ ] Allow an optional photo from the camera or an existing image or screenshot. Show a preview and let users remove or replace it before sending. Validate image type and size on the server and keep attachments private.
-- [ ] Confirm receipt after submission. Preserve the message and attachment for retry if sending fails.
-- [ ] Provide an admin inbox to review reports and attachments, filter by category and track resolution.
+- [x] Add “Spätná väzba” (SK) / “Zpětná vazba” (CS) to the menu. Let users choose a bug report, comment or suggestion and describe it in their own words.
+- [x] Allow an optional photo from the camera or an existing image or screenshot. Show a preview and let users remove or replace it before sending. Validate image type and size on the server and keep attachments private.
+- [x] Confirm receipt after submission. Preserve the message and attachment for retry if sending fails.
+- [x] Provide an admin inbox to review reports and attachments, filter by category and track resolution.
 
 ## Later — optional VIN lookup
 

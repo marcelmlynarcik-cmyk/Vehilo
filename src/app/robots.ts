@@ -13,6 +13,7 @@ export default function robots(): MetadataRoute.Robots {
         "/dashboard",
         "/documents",
         "/expenses",
+        "/feedback",
         "/fuel-energy",
         "/reminders",
         "/service",

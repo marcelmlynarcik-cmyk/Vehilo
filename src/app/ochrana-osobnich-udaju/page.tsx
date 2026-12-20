@@ -32,6 +32,7 @@ export default function PrivacyPage() {
             "profilová nastavení v aplikaci, např. měna, jednotky, jazyk a motiv,",
             "údaje o vozidlech, které uživatel zadá, např. název, značka, model, nájezd, typ pohonu, SPZ nebo VIN, pokud je uživatel vyplní,",
             "záznamy o výdajích, tankování, nabíjení, servisu, připomínkách a dokumentech,",
+            "dobrovolnou zpětnou vazbu propojenou s účtem včetně případného obrázku, kterou správci využívají k řešení chyb a zlepšování aplikace,",
             "přílohy nahrané uživatelem, např. účtenky, faktury, fotografie nebo dokumenty,",
             "technické údaje potřebné pro provoz, zabezpečení a řešení chyb, např. IP adresa, informace o prohlížeči, čas požadavku a přihlašovací cookies.",
           ]}

@@ -18,3 +18,9 @@ Use a disposable garage and separate test data. Run the checks in Chromium at 39
 - Open the home screen app on iOS 16.4 or newer. Expect the reminder offer without installation steps. Choose Later and relaunch. Check that the offer stays dismissed.
 - On Android Chrome, verify both the manual instructions and the native install action when available. Cancel the native prompt and continue without installing. Repeat in a fresh browser with installation accepted.
 - Check that only an explicit enable action requests permission. Dismiss, deny and grant in separate runs. For a granted subscription, send a test notification and verify delivery. Confirm blocked, unsupported and subscribed devices receive no repeated offer.
+
+## Feedback
+
+- In Czech and Slovak, open Feedback from the mobile menu and desktop sidebar. Check all three categories, required message and optional photo preview, replacement and removal.
+- Simulate a lost response and retry without editing. Verify the draft survives and only one report exists. Reject non-images, invalid categories and oversized attachments.
+- Verify that a non-admin cannot open the inbox or fetch a known attachment. As admin, filter by type and status, open the private image, change the status and verify it after reload.
