@@ -33,6 +33,7 @@ export default async function VehiclesPage() {
 
   return (
     <div className="space-y-6">
+      <Link href="/family" className="inline-flex min-h-11 items-center rounded-xl border px-4 font-semibold text-teal-300">Rodinná garáž →</Link>
       <VehiclesHero
         activeVehicles={activeVehicles.length}
         archivedVehicles={archivedVehicles}

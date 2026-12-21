@@ -116,6 +116,7 @@ export default async function VehicleDetailPage({
         <MetricCard title={t("Provoz na km")} value={cost.km && cost.operating != null ? t.currency(cost.operating / cost.km, vehicle.currency, 2) : "—"} description={t("Bez pořizovací ceny")} icon={Gauge} />
       </div>
 
+      <Link className="inline-flex min-h-11 items-center text-teal-300" href={`/family?car=${vehicle.id}`}>Rodinná garáž · {t.locale === "sk-SK" ? "Zdieľať a zobraziť históriu" : "Sdílet a zobrazit historii"} →</Link>
       <OwnershipCard cost={cost} id={vehicle.id} />
 
       <Tabs defaultValue="overview">

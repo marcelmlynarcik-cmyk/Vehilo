@@ -108,6 +108,10 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
+      <LegalSection title="Rodinná garáž">
+        <p>Na žádost majitele odešleme přes FORPSI pozvánku platnou sedm dní. Pozvaný uvidí e-mail majitele a název vozidla. Po přijetí uvidí stav tachometru a historii tankování, nabíjení a výdajů včetně popisů a jmen řidičů. Majitel vidí adresy pozvaných a může přístup kdykoli ukončit. Záznamy zůstávají majiteli i po odchodu řidiče. Po smazání účtu řidiče se jeho jméno u záznamů nezobrazuje.</p>
+      </LegalSection>
+
       <LegalSection title="Jak dlouho údaje uchováváme">
         <p>Účet můžete sami smazat v Nastavení v části Aplikace a soukromí. Po výmazu účtu proběhne odstranění souborů na pozadí.</p>
         <p>

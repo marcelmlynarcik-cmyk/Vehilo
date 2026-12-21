@@ -547,3 +547,147 @@ begin
 end $$;
 revoke all on function public.delete_own_account(text) from public,anon;
 grant execute on function public.delete_own_account(text) to authenticated;
+
+-- Vehicle sharing is a narrow projection. The original owner-only policies stay in force.
+create table if not exists public.vehicle_shares (
+ id uuid primary key default gen_random_uuid(),
+ vehicle_id uuid not null references public.vehicles on delete cascade,
+ owner_id uuid not null references auth.users on delete cascade,
+ recipient text not null,
+ member_id uuid references auth.users on delete cascade,
+ access_mode text not null check(access_mode in ('read','drive')),
+ expires_at timestamptz not null default now()+interval '7 days',
+ unique(vehicle_id,recipient), unique(vehicle_id,member_id)
+);
+create index if not exists shares_member on public.vehicle_shares(member_id);
+create index if not exists shares_recipient on public.vehicle_shares(recipient);
+create table if not exists public.family_quota (
+ owner_id uuid primary key references auth.users on delete cascade,
+ since timestamptz not null default now(), sent integer not null default 1
+);
+create table if not exists public.family_authors (
+ expense uuid unique references public.expenses on delete cascade,
+ energy uuid unique references public.energy_entries on delete cascade,
+ driver uuid references auth.users on delete set null,
+ check(num_nonnulls(expense,energy)=1)
+);
+alter table public.vehicle_shares enable row level security;
+alter table public.family_quota enable row level security;
+alter table public.family_authors enable row level security;
+revoke all on public.vehicle_shares,public.family_quota,public.family_authors from public,anon,authenticated;
+
+create or replace function public.family_change(op text, item uuid, payload jsonb)
+returns text language plpgsql security definer set search_path='' as $$
+declare
+ me uuid := auth.uid();
+ address text;
+ recipient_email text := lower(btrim(payload->>'email'));
+ mode_name text := payload->>'mode';
+ car public.vehicles%rowtype;
+ share public.vehicle_shares%rowtype;
+ entry uuid;
+ kind text;
+ km integer;
+ cost numeric;
+ volume numeric;
+ full_flag boolean;
+ day_key date;
+begin
+ select lower(email) into address from auth.users where id=me and email_confirmed_at is not null;
+ if address is null then return 'denied'; end if;
+ if op='invite' then
+   select * into car from public.vehicles where id=item and user_id=me and status='active' for update;
+   if not found then return 'denied'; end if;
+   if mode_name is null or mode_name not in ('read','drive') or recipient_email is null
+     or length(recipient_email)>254 or recipient_email !~ '^[^@[:space:],;<>]+@[^@[:space:],;<>]+[.][^@[:space:],;<>]+$'
+     or recipient_email=address then return 'invalid'; end if;
+   delete from public.vehicle_shares where vehicle_id=item and member_id is null and expires_at<=now();
+   if exists(select from public.vehicle_shares where vehicle_id=item and recipient=recipient_email) then return 'duplicate'; end if;
+   insert into public.family_quota as q(owner_id) values(me)
+     on conflict(owner_id) do update set
+       sent=case when q.since<=now()-interval '1 day' then 1 else q.sent+1 end,
+       since=case when q.since<=now()-interval '1 day' then now() else q.since end
+     where q.sent<10 or q.since<=now()-interval '1 day';
+   if not found then return 'limit'; end if;
+   insert into public.vehicle_shares(vehicle_id,owner_id,recipient,access_mode)
+     values(item,me,recipient_email,mode_name);
+   return 'invited';
+ end if;
+ select * into share from public.vehicle_shares where id=item for update;
+ if not found then return 'denied'; end if;
+ if op='remove' and (share.owner_id=me or share.member_id=me or
+    (share.member_id is null and share.recipient=address)) then
+   delete from public.vehicle_shares where id=item;
+   return 'removed';
+ elsif op='mode' and share.owner_id=me and mode_name in ('read','drive') then
+   update public.vehicle_shares set access_mode=mode_name where id=item;
+   return 'changed';
+ end if;
+ select * into car from public.vehicles where id=share.vehicle_id and user_id=share.owner_id and status='active' for update;
+ if not found then return 'denied'; end if;
+ if op='accept' and share.member_id is null and share.recipient=address and share.expires_at>now() and me<>share.owner_id then
+   update public.vehicle_shares set member_id=me where id=item;
+   return 'accepted';
+ end if;
+ if op is null or share.member_id is distinct from me or share.access_mode<>'drive' or op not in ('expense','energy') then return 'denied'; end if;
+ day_key := (payload->>'date')::date;
+ km := nullif(payload->>'km','')::integer;
+ cost := (payload->>'amount')::numeric;
+ if day_key is null or day_key > (now() at time zone 'Europe/Prague')::date or day_key < date '1900-01-01'
+    or cost is null or cost not between 0 and 100000000 or km not between 0 and 10000000 then return 'invalid'; end if;
+ if op='expense' then
+   if coalesce(length(btrim(payload->>'description')),0) not between 1 and 120 then return 'invalid'; end if;
+   insert into public.expenses(user_id,vehicle_id,date,mileage,description,amount,currency,category)
+     values(car.user_id,car.id,day_key,km,btrim(payload->>'description'),round(cost,2),car.currency,
+       case when payload->>'category' in ('STK','Parkování','Pojištění','Dálniční známka','Pneumatiky','Mýto','Mytí a detailing')
+       then payload->>'category' else 'Ostatní' end) returning id into entry;
+   insert into public.family_authors(expense,driver) values(entry,me);
+ else
+   volume := (payload->>'quantity')::numeric;
+   if volume is null or volume not between 0.001 and 100000 or km is null or km<=0 then return 'invalid'; end if;
+   full_flag := coalesce((payload->>'full')::boolean,false);
+   kind := case when car.powertrain_type='electric' or (car.powertrain_type='plug_in_hybrid' and payload->>'kind'='charging') then 'charging'
+      when car.powertrain_type in ('lpg','cng') then car.powertrain_type else 'fuel' end;
+   insert into public.energy_entries(user_id,vehicle_id,date,mileage,entry_type,fuel_type,quantity,quantity_unit,total_price,unit_price,full_tank,full_charge)
+     values(car.user_id,car.id,day_key,km,kind,case when kind='charging' then 'electricity' else car.fuel_type end,volume,
+     case kind when 'charging' then 'kWh' when 'cng' then 'kg' else 'liters' end,round(cost,2),round(cost/volume,2),
+     case when kind<>'charging' then full_flag end,case when kind='charging' then full_flag end) returning id into entry;
+   insert into public.family_authors(energy,driver) values(entry,me);
+ end if;
+ if km>car.current_mileage then update public.vehicles set current_mileage=km where id=car.id; end if;
+ return 'saved';
+end $$;
+
+create or replace function public.family_list()
+returns jsonb language sql stable security definer set search_path='' as $$
+ select coalesce(jsonb_agg(jsonb_build_object('id',s.id,'car',v.name,'vehicle',v.id,'mode',s.access_mode,
+  'owner',s.owner_id=auth.uid(),'accepted',s.member_id is not null,'active',v.status='active',
+  'email',case when s.owner_id=auth.uid() then s.recipient else u.email end,
+  'km',case when s.member_id=auth.uid() then v.current_mileage end,
+  'currency',v.currency,'power',v.powertrain_type,'expires',s.expires_at) order by v.name,s.recipient),'[]')
+ from public.vehicle_shares s join public.vehicles v on v.id=s.vehicle_id and v.user_id=s.owner_id
+ join auth.users u on u.id=s.owner_id
+ where (s.member_id is not null or s.expires_at>now()) and
+   (s.owner_id=auth.uid() or s.member_id=auth.uid() or (s.member_id is null and v.status='active' and
+     exists(select from auth.users where id=auth.uid() and email_confirmed_at is not null and lower(email)=s.recipient)))
+$$;
+
+create or replace function public.family_history(car_id uuid, page_no integer)
+returns jsonb language sql stable security definer set search_path='' as $$
+ with car as (
+  select v.* from public.vehicles v where v.id=car_id and (v.user_id=auth.uid() or
+   (v.status='active' and exists(select from public.vehicle_shares s where s.vehicle_id=v.id and s.owner_id=v.user_id and s.member_id=auth.uid())))
+ ), entries as (
+  select e.id,e.date,e.created_at,e.description as title,e.amount,e.currency,e.mileage,a.driver,a.expense is null as owner,
+    null::numeric quantity,null::text unit
+  from car c join public.expenses e on e.vehicle_id=c.id and e.user_id=c.user_id left join public.family_authors a on a.expense=e.id
+  union all
+  select e.id,e.date,e.created_at,null,e.total_price,c.currency,e.mileage,a.driver,a.energy is null,e.quantity,e.quantity_unit
+  from car c join public.energy_entries e on e.vehicle_id=c.id and e.user_id=c.user_id left join public.family_authors a on a.energy=e.id
+ ), recent as (select * from entries order by date desc,created_at desc,id limit 21 offset greatest(0,least(page_no,5000))*20)
+ select coalesce(jsonb_agg(jsonb_build_object('id',e.id,'date',date,'title',title,'amount',amount,'currency',e.currency,
+  'km',mileage,'owner',owner,'author',p.name,'quantity',quantity,'unit',unit) order by date desc,e.created_at desc,e.id),'[]')
+ from recent e left join public.profiles p on e.driver=p.id
+$$;
+revoke all on function public.family_change(text,uuid,jsonb),public.family_list(),public.family_history(uuid,integer) from public,anon;
+grant execute on function public.family_change(text,uuid,jsonb),public.family_list(),public.family_history(uuid,integer) to authenticated;

@@ -1,4 +1,5 @@
 import {
+  Users,
   MessageSquarePlus,
   BarChart3,
   TrendingUp,
@@ -21,6 +22,7 @@ export const navigationItems = [
   { href: "/service", label: "Servis", icon: Wrench },
   { href: "/reminders", label: "Připomínky", icon: Bell },
   { href: "/documents", label: "Dokumenty", icon: FileText },
+  { href: "/family", label: "Rodinná garáž", icon: Users },
   { href: "/statistics", label: "Statistiky", icon: BarChart3 },
   { href: "/predictions", label: "Predikce", icon: TrendingUp },
   { href: "/settings", label: "Nastavení", icon: Settings },

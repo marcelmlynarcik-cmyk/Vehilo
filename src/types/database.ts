@@ -341,6 +341,9 @@ export interface Database {
     Views: Record<string, never>;
     Functions: {
       delete_own_account: { Args: { confirmation:string }; Returns:boolean };
+      family_list: { Args: never; Returns: Json };
+      family_history: { Args: {car_id:string; page_no:number}; Returns:Json };
+      family_change: { Args: {op:string; item:string; payload:Json}; Returns:string };
       record_activity: { Args: never; Returns: undefined };
       inactive_accounts: { Args: never; Returns: { uid:string; address:string; lang:string; seen:string; deadline:string; stage:"hello"|"first"|"final"|"delete"|null }[] };
       retire_account: { Args: { target:string; expected:string; expected_email:string }; Returns:boolean };
