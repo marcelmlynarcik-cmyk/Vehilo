@@ -408,3 +408,13 @@ alter table public.smart_alert_events enable row level security;
 revoke all on public.smart_alert_events from public, anon, authenticated;
 grant select, insert, delete on public.smart_alert_events to service_role;
 alter table public.profiles add column if not exists monthly_push boolean not null default false;
+
+-- One welcome delivery claim per verified account, accessible only on the server.
+create table if not exists public.welcome_emails (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  claimed_at timestamptz not null default now(),
+  status text not null default 'pending' check (status in ('pending','accepted','failed'))
+);
+alter table public.welcome_emails enable row level security;
+revoke all on public.welcome_emails from public, anon, authenticated;
+grant select,insert,update on public.welcome_emails to service_role;

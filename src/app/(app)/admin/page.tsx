@@ -1,3 +1,4 @@
+import { MailPanel } from "./mail-panel";
 import { SearchConsole } from "./search-console";
 import {
   Activity,
@@ -104,6 +105,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </div>
       )}
 
+      <MailPanel />
       {adminState.userId && <SearchConsole id={adminState.userId} status={(await searchParams).gsc} />}
 
       <details className="rounded-2xl border border-border p-4 text-sm">

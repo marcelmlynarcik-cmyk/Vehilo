@@ -19,6 +19,12 @@ export type Json =
 export interface Database {
   public: {
     Tables: {
+      welcome_emails: {
+        Row: { user_id: string; status: string; claimed_at: string };
+        Insert: { user_id: string };
+        Update: { status: "accepted" | "failed" };
+        Relationships: [];
+      };
       smart_alert_events: {
         Row: { user_id: string; alert_key: string; channel: string; created_at: string };
         Insert: { user_id: string; alert_key: string; channel: string };
