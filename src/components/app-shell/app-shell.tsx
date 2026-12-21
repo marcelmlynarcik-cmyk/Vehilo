@@ -1,3 +1,4 @@
+import { AccountActivity } from "./activity";
 import { getTranslator } from "@/lib/i18n/server";
 import { LanguageProvider } from "@/lib/i18n/client";
 import { GarageRecovery } from "./garage-recovery";
@@ -23,6 +24,7 @@ export async function AppShell({ children, configured, authenticated, profile, i
   return (
     <LanguageProvider language={profile?.language}>
     <div lang={profile?.language === "sk" ? "sk" : "cs"} className="flex min-h-dvh text-foreground">
+      {authenticated && <AccountActivity />}
       <Sidebar profile={profile} isAdmin={isAdmin} />
       <div className="flex min-w-0 flex-1 flex-col">
         <a href="#obsah" className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-xl focus:bg-card focus:p-4">{t("Přejít k obsahu")}</a>

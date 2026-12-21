@@ -430,3 +430,100 @@ create table if not exists public.monthly_emails (
 alter table public.monthly_emails enable row level security;
 revoke all on public.monthly_emails from public, anon, authenticated;
 grant select,insert,update on public.monthly_emails to service_role;
+
+-- Start a fresh observation period for existing accounts. No historical guesses.
+create table if not exists public.account_activity (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  active_at timestamptz not null default now(),
+  hello_at timestamptz, first_at timestamptz, final_at timestamptz,
+  lease_until timestamptz
+);
+create table if not exists public.retired_files (
+  bucket text not null, path text not null, primary key(bucket,path)
+);
+alter table public.account_activity enable row level security;
+alter table public.retired_files enable row level security;
+revoke all on public.account_activity,public.retired_files from public,anon,authenticated;
+grant select,delete on public.retired_files to service_role;
+grant select,update on public.account_activity to service_role;
+insert into public.account_activity(user_id) select id from auth.users on conflict do nothing;
+
+create or replace function public.record_activity() returns void
+language sql security definer set search_path='' as $$
+  insert into public.account_activity(user_id)
+  select id from auth.users where id=auth.uid()
+  on conflict(user_id) do update set active_at=now(),hello_at=null,first_at=null,final_at=null,lease_until=null
+  where account_activity.active_at < now()-interval '10 minutes';
+$$;
+revoke all on function public.record_activity() from public,anon;
+grant execute on function public.record_activity() to authenticated;
+
+create or replace function public.account_visit() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  if tg_table_schema='auth' then
+    if tg_op='UPDATE' and new.last_sign_in_at is not distinct from old.last_sign_in_at
+      and new.email is not distinct from old.email then return null; end if;
+    insert into public.account_activity(user_id,active_at) values(new.id,greatest(clock_timestamp(),new.last_sign_in_at))
+    on conflict(user_id) do update set active_at=excluded.active_at,hello_at=null,first_at=null,final_at=null,lease_until=null;
+  elsif auth.role()='authenticated' then
+    perform public.record_activity();
+  end if;
+  return null;
+end $$;
+revoke all on function public.account_visit() from public,anon,authenticated;
+drop trigger if exists vehilo_sign_in on auth.users;
+create trigger vehilo_sign_in after insert or update of last_sign_in_at,email on auth.users
+for each row execute function public.account_visit();
+do $$
+declare tab text;
+begin
+  foreach tab in array array['profiles','vehicles','expenses','service_entries','energy_entries','documents','reminders','feedback'] loop
+    execute format('drop trigger if exists vehilo_activity on public.%I',tab);
+    execute format('create trigger vehilo_activity after insert or update or delete on public.%I for each statement execute function public.account_visit()',tab);
+  end loop;
+end $$;
+
+create or replace function public.inactive_accounts()
+returns table(uid uuid,address text,lang text,seen timestamptz,deadline timestamptz,stage text)
+language sql stable security definer set search_path='' as $$
+  with candidates as (
+    select a.*,u.email,p.language,
+      greatest(a.active_at+case when exists(select from public.vehicles v where v.user_id=a.user_id)
+        then interval '24 months' else interval '12 months' end,
+        a.first_at+interval '30 days', a.final_at+interval '7 days') as due
+    from public.account_activity a join auth.users u on u.id=a.user_id
+    join public.profiles p on p.id=u.id
+    where a.active_at+interval '6 months'<=now() and u.email_confirmed_at is not null
+      and u.email is not null and (u.last_sign_in_at is null or u.last_sign_in_at<=a.active_at)
+      and not exists(select from public.gsc_connections g where g.admin_id=u.id)
+  )
+  select user_id,email::text,language::text,active_at,due,
+    case when lease_until>now() then null
+      when first_at is null and due<=now()+interval '30 days' then 'first'
+      when first_at is not null and final_at is null and due<=now()+interval '7 days' then 'final'
+      when first_at is not null and final_at is not null and due<=now() then 'delete'
+      when hello_at is null and first_at is null then 'hello' end
+  from candidates order by user_id
+$$;
+revoke all on function public.inactive_accounts() from public,anon,authenticated;
+grant execute on function public.inactive_accounts() to service_role;
+
+-- Lock both records and recompute eligibility inside the deletion transaction.
+create or replace function public.retire_account(target uuid, expected timestamptz, expected_email text)
+returns boolean language plpgsql security definer set search_path='' as $$
+begin
+  perform 1 from auth.users where id=target for update;
+  perform 1 from public.account_activity where user_id=target for update;
+  if not exists(select from public.inactive_accounts() where uid=target and seen=expected
+    and address=expected_email and stage='delete') then return false; end if;
+  insert into public.retired_files(bucket,path)
+    select bucket_id,name from storage.objects where split_part(name,'/',1)=target::text
+      and bucket_id in ('vehicle-photos','receipts','service-invoices','documents')
+      and (owner_id is null or owner_id=target::text)
+    on conflict do nothing;
+  delete from auth.users where id=target;
+  return found;
+end $$;
+revoke all on function public.retire_account(uuid,timestamptz,text) from public,anon,authenticated;
+grant execute on function public.retire_account(uuid,timestamptz,text) to service_role;

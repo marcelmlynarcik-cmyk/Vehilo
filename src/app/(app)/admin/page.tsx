@@ -1,3 +1,5 @@
+import { inactivitySummary } from "@/lib/inactivity";
+import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { MailPanel } from "./mail-panel";
 import { SearchConsole } from "./search-console";
 import {
@@ -105,6 +107,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </div>
       )}
 
+      <InactiveAccounts />
       <MailPanel />
       {adminState.userId && <SearchConsole id={adminState.userId} status={(await searchParams).gsc} />}
 
@@ -118,4 +121,21 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       </details>
     </div>
   );
+}
+
+async function InactiveAccounts() {
+  const db = getSupabaseAdminClient();
+  const summary = db ? await inactivitySummary(db).catch(() => null) : null;
+  const nearest = summary?.nearest;
+  return <section className="rounded-2xl border p-4 text-sm">
+    <h2 className="mb-3 text-lg font-bold">Neaktivní účty</h2>
+    {!summary ? <p>Statistiky nejsou dostupné.</p> : <>
+      <div className="grid grid-cols-2 gap-3">
+        {[[ "Bez aktivity 6+ měsíců", summary.inactive ],["Plánovaný výmaz do 30 dnů",summary.planned]].map(([label,count])=>
+          <div className="rounded-xl bg-muted/40 p-3" key={label}>{label}<strong className="block text-xl">{count}</strong></div>)}
+      </div>
+      {nearest && <p>Nejbližší termín · {new Date(nearest).toLocaleDateString("cs-CZ",{timeZone:"Europe/Prague"})}</p>}
+      <p className="mt-2 text-muted-foreground">Bez vozidel 12 měsíců, s vozidly 24 měsíců. Výmaz vyžaduje obě upozornění. Správci jsou vynecháni.</p>
+    </>}
+  </section>;
 }

@@ -19,6 +19,18 @@ export type Json =
 export interface Database {
   public: {
     Tables: {
+      account_activity: {
+        Row: { user_id:string; active_at:string; hello_at:string|null; first_at:string|null; final_at:string|null; lease_until:string|null };
+        Insert: never;
+        Update: { hello_at?:string; first_at?:string; final_at?:string; lease_until?:string|null };
+        Relationships: [];
+      };
+      retired_files: {
+        Row: { bucket:string; path:string };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       monthly_emails: {
         Row: { user_id: string; month: string; status: string; claimed_at: string };
         Insert: { user_id: string; month: string };
@@ -327,7 +339,11 @@ export interface Database {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      record_activity: { Args: never; Returns: undefined };
+      inactive_accounts: { Args: never; Returns: { uid:string; address:string; lang:string; seen:string; deadline:string; stage:"hello"|"first"|"final"|"delete"|null }[] };
+      retire_account: { Args: { target:string; expected:string; expected_email:string }; Returns:boolean };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };

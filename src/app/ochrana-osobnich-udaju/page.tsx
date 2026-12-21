@@ -69,7 +69,7 @@ export default function PrivacyPage() {
           items={[
             "Vercel - hosting webové aplikace a technický provoz,",
             "Supabase - databáze, autentizace, úložiště souborů a serverová infrastruktura,",
-            "FORPSI - odesílání uvítacích zpráv a volitelných měsíčních přehledů,",
+            "FORPSI - odesílání uvítacích zpráv, upozornění na neaktivitu a volitelných měsíčních přehledů,",
             "Google - přihlášení přes Google účet.",
           ]}
         />
@@ -92,6 +92,19 @@ export default function PrivacyPage() {
           Vehilo používá technické cookies a podobné technologie potřebné pro přihlášení, zabezpečení,
           nastavení uživatele, PWA funkčnost a základní provoz aplikace. Tyto technologie jsou nezbytné pro
           fungování služby. Marketingové ani analytické cookies nejsou v aktuální verzi používány.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Neaktivní účty">
+        <p>
+          U běžných účtů evidujeme čas poslední aktivity. Přihlášení nebo používání aplikace online obnoví lhůtu.
+          Účet bez vozidel smažeme nejdříve po 12 měsících neaktivity, s vozidly (včetně archivovaných)
+          po 24 měsících. Výmaz zahrnuje záznamy, fotografie a přílohy.
+        </p>
+        <p>
+          Po šesti měsících odešleme připomenutí. Nejméně 30 a 7 dní před výmazem odešleme na ověřený
+          e-mail dvě provozní upozornění. Uchováváme časy odeslání do další aktivity nebo výmazu účtu.
+          Export záznamů najdete v nastavení. Přílohy si stáhněte samostatně.
         </p>
       </LegalSection>
 

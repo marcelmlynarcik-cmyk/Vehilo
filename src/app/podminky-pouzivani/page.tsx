@@ -73,6 +73,19 @@ export default function TermsPage() {
         </p>
       </LegalSection>
 
+      <LegalSection title="Neaktivní účty">
+        <p>
+          U běžných účtů evidujeme čas poslední aktivity. Přihlášení nebo používání aplikace online obnoví lhůtu.
+          Účet bez vozidel smažeme nejdříve po 12 měsících neaktivity, s vozidly (včetně archivovaných)
+          po 24 měsících. Výmaz zahrnuje záznamy, fotografie a přílohy.
+        </p>
+        <p>
+          Po šesti měsících odešleme připomenutí. Nejméně 30 a 7 dní před výmazem odešleme na ověřený
+          e-mail dvě provozní upozornění. Uchováváme časy odeslání do další aktivity nebo výmazu účtu.
+          Export záznamů najdete v nastavení. Přílohy si stáhněte samostatně.
+        </p>
+      </LegalSection>
+
       <LegalSection title="Export a výmaz účtu">
         <p>
           Export dat nebo výmaz účtu lze vyžádat e-mailem na{" "}

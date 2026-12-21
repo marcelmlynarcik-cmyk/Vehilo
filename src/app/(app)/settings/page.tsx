@@ -120,6 +120,9 @@ export default async function SettingsPage() {
         <Card>
           <CardHeader><CardTitle>{t("Aplikace a soukromí")}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
+            <p id="export" className="scroll-mt-32 text-sm text-muted-foreground">{sk
+              ? "Účet bez vozidiel vymažeme po 12 mesiacoch neaktivity, s vozidlami po 24. Po pol roku pošleme pripomenutie a pred vymazaním upozornenia 30 a 7 dní vopred. Použitie aplikácie lehotu obnoví."
+              : "Účet bez vozidel smažeme po 12 měsících neaktivity, s vozidly po 24. Po půl roce pošleme připomenutí a před smazáním upozornění 30 a 7 dní předem. Použití aplikace lhůtu obnoví."}</p>
             <GarageExport />
           </CardContent>
         </Card>
