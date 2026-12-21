@@ -122,27 +122,25 @@ async function VehicleCard({ vehicle, data }: { vehicle: Vehicle; data: GarageDa
     <Card className="overflow-hidden rounded-[26px]">
       <CardContent className="p-0">
         <div className="space-y-5 p-5 md:p-6">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 gap-4">
-              <Link href={`/vehicles/${vehicle.id}`} className="hidden size-16 overflow-hidden rounded-[18px] border border-border bg-muted sm:block" aria-label={`Detail ${vehicle.name}`}>
-                {vehicle.photo_url ? (
-                  <Image unoptimized width={800} height={600} src={vehicle.photo_url} alt={vehicle.name} className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center">
-                    <Car className="size-7 text-muted-foreground" aria-hidden="true" />
-                  </div>
-                )}
-              </Link>
-              <div className="min-w-0">
-                <Link href={`/vehicles/${vehicle.id}`} className="text-xl font-bold tracking-tight text-white hover:text-[var(--accent)]">
-                  {vehicle.name}
-                </Link>
-                <div className="mt-1 truncate text-sm text-muted-foreground">
-                  {subtitle || t("Bez doplňujících údajů")}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <Link href={`/vehicles/${vehicle.id}`} className="col-start-2 row-span-2 row-start-1 block aspect-[4/3] w-24 overflow-hidden rounded-2xl border border-border bg-muted sm:col-start-1 sm:row-span-1 sm:size-16" aria-label={`Detail ${vehicle.name}`}>
+              {vehicle.photo_url ? (
+                <Image unoptimized width={800} height={600} src={vehicle.photo_url} alt={vehicle.name} className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center">
+                  <Car className="size-7 text-muted-foreground" aria-hidden="true" />
                 </div>
+              )}
+            </Link>
+            <div className="col-start-1 row-start-1 min-w-0 [overflow-wrap:anywhere] sm:col-start-2">
+              <Link href={`/vehicles/${vehicle.id}`} className="text-xl font-bold tracking-tight text-white hover:text-[var(--accent)]">
+                {vehicle.name}
+              </Link>
+              <div className="mt-1 text-sm text-muted-foreground sm:truncate">
+                {subtitle || t("Bez doplňujících údajů")}
               </div>
             </div>
-            <Badge variant={vehicle.status === "active" ? "default" : "secondary"} className="shrink-0">
+            <Badge variant={vehicle.status === "active" ? "default" : "secondary"} className="justify-self-start">
               {t(formatStatus(vehicle.status))}
             </Badge>
           </div>
