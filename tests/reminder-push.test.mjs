@@ -92,7 +92,7 @@ function setup(t, count = 1) {
   });
   const send = t.mock.method(webpush, "sendNotification", async (subscription, payload) => {
     assert.ok(webpush.generateRequestDetails(subscription, payload).body.length);
-    assert.equal(JSON.parse(payload).url, db.profiles[0].smart_push ? "/predictions" : "/reminders");
+    assert.equal(JSON.parse(payload).url, db.profiles[0].monthly_push ? "/statistics?month=2026-12#monthly" : db.profiles[0].smart_push ? "/predictions" : "/reminders");
   });
   return { db, send };
 }
@@ -202,4 +202,24 @@ test("smart digest requires opt-in and reserves each device once across concurre
   db.push_subscriptions.push({ ...db.push_subscriptions[0], id: "another" });
   await run();
   assert.equal(send.mock.callCount(), 2);
+});
+
+test("monthly digest uses Prague midnight, previous year, separate consent and one delivery", async t => {
+  const { deliverSmartAlerts } = await import("../src/lib/push/smart-delivery.ts");
+  const { db, send } = setup(t, 0);
+  db.vehicles[0].status = "active";
+  db.smart_alert_events = [];
+  db.service_entries = [];
+  db.energy_entries = [];
+  db.expenses = [{ user_id: "u", vehicle_id: "v", currency: "EUR", amount: 125, date: "2026-12-10" }];
+  const first = new Date("2026-12-31T23:05Z");
+  await deliverSmartAlerts(first);
+  db.profiles[0].monthly_push = true;
+  await deliverSmartAlerts(new Date("2026-12-31T22:59Z"));
+  assert.equal(send.mock.callCount(), 0);
+  await Promise.all([deliverSmartAlerts(first), deliverSmartAlerts(first)]);
+  assert.equal(send.mock.callCount(), 1);
+  assert.match(JSON.parse(send.mock.calls[0].arguments[1]).body, /125 EUR/);
+  await deliverSmartAlerts(new Date("2027-02-01T07:00Z"));
+  assert.equal(send.mock.callCount(), 1);
 });

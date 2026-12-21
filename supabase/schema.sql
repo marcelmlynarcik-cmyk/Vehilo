@@ -407,3 +407,4 @@ create table if not exists public.smart_alert_events (
 alter table public.smart_alert_events enable row level security;
 revoke all on public.smart_alert_events from public, anon, authenticated;
 grant select, insert, delete on public.smart_alert_events to service_role;
+alter table public.profiles add column if not exists monthly_push boolean not null default false;

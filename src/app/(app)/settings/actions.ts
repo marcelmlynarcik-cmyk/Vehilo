@@ -62,6 +62,7 @@ export async function updatePreferences(formData: FormData) {
   const payload: Database["public"]["Tables"]["profiles"]["Insert"] = {
     id: user.id,
     ...(formData.has("service_alert_limit") ? {
+      ...(formData.has("monthly_present") ? { monthly_push: formData.get("monthly_push") === "on" } : {}),
       smart_push: formData.get("smart_push") === "on",
       service_alert_limit: amount,
     } : {}),

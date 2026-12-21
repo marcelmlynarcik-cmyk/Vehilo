@@ -219,3 +219,20 @@ test("expensive service messages respect currency, threshold, overdue dates and 
   due.time--;
   assert.equal(messages().length, 0);
 });
+
+test("monthly costs, consumption, partial readings and incomparable currency", async () => {
+  const { monthlyReports } = await import("../src/lib/calculations/monthly.ts");
+  const data = { vehicles: [{ ...vehicle, currency: "EUR" }], expenses: [
+    { ...row(-40, 100), amount: 110, currency: "EUR" }, { ...row(-1, null), amount: 20, currency: "EUR" }
+  ], energyEntries: [0,1].map(i => ({ ...row(-20+i*10, 200+i*500), total_price: 40,
+    quantity: 25, full_tank: true, quantity_unit: "liters", entry_type: "fuel" })), serviceEntries: [] };
+  const report = () => monthlyReports(data,"2026-03")[0];
+  assert.equal(report().delta,-10);
+  assert.equal(report().current.perKm,0.2);
+  assert.equal(report().current.consumption[0].value,5);
+  data.expenses[1].currency = "CZK";
+  assert.equal(report().current.total,null);
+  assert.equal(report().delta,null);
+  data.energyEntries.pop();
+  assert.equal(report().current.km,null);
+});

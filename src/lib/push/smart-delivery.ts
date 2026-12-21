@@ -3,16 +3,25 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { predictions } from "@/lib/calculations/predictions";
 import { smartMessages } from "@/lib/calculations/alert-messages";
 import { sendReminderNotification } from "@/lib/push/reminder-delivery";
+import { pragueDay, reportMessage, shiftMonth } from "@/lib/calculations/monthly";
 import type { GarageData } from "@/types/domain";
 
 // Called by the daily job after reminder delivery has configured VAPID.
-export async function deliverSmartAlerts() {
+export async function deliverSmartAlerts(now = new Date()) {
+  const day = pragueDay(now);
+  const smart = await deliverBatch(null).catch(() => ({ sent: 0, failed: 1 }));
+  if (!day.endsWith("-01")) return smart;
+  const monthly = await deliverBatch(shiftMonth(day.slice(0,7), -1)).catch(() => ({ sent: 0, failed: 1 }));
+  return { sent: smart.sent + monthly.sent, failed: smart.failed + monthly.failed };
+}
+
+async function deliverBatch(month: string | null) {
   const db = getSupabaseAdminClient();
   if (!db) throw new Error("Missing admin client");
   const totals = { sent: 0, failed: 0 };
   let cursor = "";
   while (true) {
-    let query = db.from("profiles").select("*").eq("smart_push", true).order("id").limit(50);
+    let query = db.from("profiles").select("*").eq(month ? "monthly_push" : "smart_push", true).order("id").limit(50);
     if (cursor) query = query.gt("id", cursor);
     const { data: profiles } = await query.throwOnError();
     for (const profile of profiles) {
@@ -35,7 +44,7 @@ export async function deliverSmartAlerts() {
           rows("vehicles"), rows("expenses"), rows("energy_entries"), rows("service_entries"), rows("reminders"),
         ]);
         const garage = { profile, vehicles, expenses, energyEntries, serviceEntries, reminders, documents: [] } as GarageData;
-        const messages = predictions(garage).flatMap(f => smartMessages(f, garage.profile));
+        const messages = month ? reportMessage(garage, month) : predictions(garage).flatMap(f => smartMessages(f, garage.profile));
         if (!messages.length) continue;
         for (const device of devices) {
           const scope = { user_id: user, channel: device.id };
@@ -46,7 +55,7 @@ export async function deliverSmartAlerts() {
           if (!claimed.length) continue;
           const body = claimed.length === 1 ? messages.find(m => m.key === claimed[0].alert_key)!.body
             : (profile.language === "sk" ? "Nové upozornenia v garáži" : "Nová upozornění v garáži") + " (" + claimed.length + ")";
-          const result = await sendReminderNotification({ title: "Vehilo", body }, device, "/predictions");
+          const result = await sendReminderNotification({ title: "Vehilo", body }, device, month ? "/statistics?month=" + month + "#monthly" : "/predictions");
           if (result.ok) totals.sent++;
           else {
             totals.failed++;

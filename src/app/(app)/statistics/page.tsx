@@ -1,3 +1,4 @@
+import { MonthlyReport } from "@/components/monthly-report";
 import { getTranslator } from "@/lib/i18n/server";
 import Link from "next/link";
 import { BarChart3 } from "lucide-react";
@@ -32,7 +33,8 @@ import {
 import { buildConsumptionTrendSeries } from "@/lib/calculations/energy";
 import { loadGarageData } from "@/lib/data/garage";
 
-export default async function StatisticsPage() {
+export default async function StatisticsPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
+  const { month } = await searchParams;
   const t = await getTranslator();
   const { data } = await loadGarageData();
   if (!data.vehicles.length) return (
@@ -59,6 +61,7 @@ export default async function StatisticsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title={t("Statistiky")} description={t("Pokročilá analytika skutečných nákladů, spotřeby, servisu, odpisů a porovnání vozidel.")} />
+      <MonthlyReport data={data} requested={typeof month === "string" ? month : undefined} />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <MetricCard title={t("Provozní náklady")} value={t.currency(calculateRecordedCost(data), currency)} description={t("Výdaje, palivo a servis")} icon={BarChart3} />
         <MetricCard title={t("Denní provoz")} value={t.currency(calculateDailyOperatingCost(data), currency)} description={t("Od prvního záznamu")} icon={BarChart3} />

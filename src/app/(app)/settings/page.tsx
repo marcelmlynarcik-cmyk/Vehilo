@@ -75,6 +75,11 @@ export default async function SettingsPage() {
           <CardContent className="space-y-4">
             <InstallGuide settings />
             <PushNotificationsCard vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
+            <input type="hidden" name="monthly_present" value="1" />
+            <label className="flex items-center gap-3 rounded-2xl border p-4 text-sm">
+              <input type="checkbox" className="size-5 shrink-0 accent-teal-400" name="monthly_push" defaultChecked={profile?.monthly_push ?? false} />
+              {sk ? "Prvý deň v mesiaci poslať prehľad nákladov na zariadenia so zapnutými notifikáciami" : "První den v měsíci poslat přehled nákladů na zařízení se zapnutými oznámeními"}
+            </label>
             <fieldset className="space-y-3 rounded-2xl border border-white/10 p-4">
               <label className="flex items-center gap-3 font-semibold">
                 <input type="checkbox" className="size-5 accent-teal-400" name="smart_push" defaultChecked={profile?.smart_push ?? false} />
