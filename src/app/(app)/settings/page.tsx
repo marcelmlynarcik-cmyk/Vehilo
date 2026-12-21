@@ -1,3 +1,4 @@
+import { DeleteAccount } from "@/components/settings/delete-account";
 import { serviceLimit } from "@/lib/calculations/alert-messages";
 import { getTranslator } from "@/lib/i18n/server";
 import { InstallGuide } from "@/components/settings/install-guide";
@@ -124,6 +125,7 @@ export default async function SettingsPage() {
               ? "Účet bez vozidiel vymažeme po 12 mesiacoch neaktivity, s vozidlami po 24. Po pol roku pošleme pripomenutie a pred vymazaním upozornenia 30 a 7 dní vopred. Použitie aplikácie lehotu obnoví."
               : "Účet bez vozidel smažeme po 12 měsících neaktivity, s vozidly po 24. Po půl roce pošleme připomenutí a před smazáním upozornění 30 a 7 dní předem. Použití aplikace lhůtu obnoví."}</p>
             <GarageExport />
+            <DeleteAccount sk={sk} />
           </CardContent>
         </Card>
         <Card>

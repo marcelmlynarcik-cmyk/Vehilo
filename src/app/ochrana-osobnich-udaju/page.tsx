@@ -109,6 +109,7 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection title="Jak dlouho údaje uchováváme">
+        <p>Účet můžete sami smazat v Nastavení v části Aplikace a soukromí. Po výmazu účtu proběhne odstranění souborů na pozadí.</p>
         <p>
           Údaje uchováváme po dobu existence uživatelského účtu. Pokud uživatel požádá o výmaz účtu nebo
           konkrétních dat, budou data odstraněna bez zbytečného odkladu, pokud není nutné uchovat část údajů

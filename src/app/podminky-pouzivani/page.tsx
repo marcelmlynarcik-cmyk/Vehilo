@@ -87,6 +87,7 @@ export default function TermsPage() {
       </LegalSection>
 
       <LegalSection title="Export a výmaz účtu">
+        <p>V Nastavení v části Aplikace a soukromí můžete exportovat záznamy a trvale smazat vlastní účet po potvrzení přihlašovacího e-mailu.</p>
         <p>
           Export dat nebo výmaz účtu lze vyžádat e-mailem na{" "}
           <a className="font-medium underline-offset-4 hover:underline" href={legalMailto("Vehilo - export nebo výmaz účtu")}>

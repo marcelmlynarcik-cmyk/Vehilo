@@ -159,6 +159,11 @@ async function Landing({
                 </div>
               </div>
 
+              {(params.auth === "deleted" || params.auth === "deleted-sk") && (
+                <p role="status" className="rounded-xl border border-teal-400/40 p-3 text-teal-200">
+                  {params.auth === "deleted-sk" ? "Tvoj účet Vehilo bol vymazaný." : "Tvůj účet Vehilo byl smazán."}
+                </p>
+              )}
               {(params.auth === "missing-supabase" || params.auth === "google-error") ? (
                 <div role="alert" className="max-w-xl rounded-lg border border-red-300/30 bg-red-500/10 p-3 text-sm text-red-100">
                   {params.auth === "missing-supabase"

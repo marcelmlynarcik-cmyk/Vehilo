@@ -340,6 +340,7 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      delete_own_account: { Args: { confirmation:string }; Returns:boolean };
       record_activity: { Args: never; Returns: undefined };
       inactive_accounts: { Args: never; Returns: { uid:string; address:string; lang:string; seen:string; deadline:string; stage:"hello"|"first"|"final"|"delete"|null }[] };
       retire_account: { Args: { target:string; expected:string; expected_email:string }; Returns:boolean };

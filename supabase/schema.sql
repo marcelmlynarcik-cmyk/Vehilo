@@ -527,3 +527,23 @@ begin
 end $$;
 revoke all on function public.retire_account(uuid,timestamptz,text) from public,anon,authenticated;
 grant execute on function public.retire_account(uuid,timestamptz,text) to service_role;
+
+-- No caller-supplied user id. A stale form cannot delete a different account.
+create or replace function public.delete_own_account(confirmation text)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare target uuid := auth.uid();
+begin
+  if target is null or nullif(btrim(confirmation),'') is null then return false; end if;
+  perform 1 from auth.users where id=target and lower(email)=lower(btrim(confirmation))
+    and email_confirmed_at is not null for update;
+  if not found then return false; end if;
+  insert into public.retired_files(bucket,path)
+    select bucket_id,name from storage.objects where split_part(name,'/',1)=target::text
+      and bucket_id in ('vehicle-photos','receipts','service-invoices','documents')
+      and (owner_id is null or owner_id=target::text)
+    on conflict do nothing;
+  delete from auth.users where id=target;
+  return found;
+end $$;
+revoke all on function public.delete_own_account(text) from public,anon;
+grant execute on function public.delete_own_account(text) to authenticated;

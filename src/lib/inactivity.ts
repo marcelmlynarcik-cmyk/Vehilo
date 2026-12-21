@@ -85,12 +85,20 @@ export async function runInactivity() {
       } catch { totals.failed++; }
     }));
   }
-  const {data:files} = await db.from("retired_files").select("*").limit(500).throwOnError();
+  totals.failed += await cleanRetiredFiles(db);
+  return totals;
+}
+
+export async function cleanRetiredFiles(db: Client, owner?: string) {
+  let failed = 0;
+  let query = db.from("retired_files").select("*").limit(500);
+  if (owner) query = query.like("path", owner + "/%");
+  const {data:files} = await query.throwOnError();
   for (const bucket of new Set(files.map(f=>f.bucket))) {
     const paths = files.filter(f=>f.bucket===bucket).map(f=>f.path);
     const {error} = await db.storage.from(bucket).remove(paths);
-    if (error) totals.failed++;
+    if (error) failed++;
     else await db.from("retired_files").delete().eq("bucket",bucket).in("path",paths).throwOnError();
   }
-  return totals;
+  return failed;
 }
