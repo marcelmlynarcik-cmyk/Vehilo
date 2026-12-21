@@ -75,6 +75,11 @@ export default async function SettingsPage() {
           <CardContent className="space-y-4">
             <InstallGuide settings />
             <PushNotificationsCard vapidPublicKey={process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? ""} />
+            <input type="hidden" name="email_present" value="1" />
+            <label className="flex items-center gap-3 rounded-2xl border p-4 text-sm">
+              <input type="checkbox" className="size-5 shrink-0 accent-teal-400" name="monthly_email" defaultChecked={profile?.monthly_email ?? false} />
+              {sk ? "Prvý deň v mesiaci poslať na e-mail účtu prehľad nákladov, fotky vozidiel a blížiace sa termíny." : "První den v měsíci poslat na e-mail účtu přehled nákladů, fotky vozidel a blížící se termíny."}
+            </label>
             <input type="hidden" name="monthly_present" value="1" />
             <label className="flex items-center gap-3 rounded-2xl border p-4 text-sm">
               <input type="checkbox" className="size-5 shrink-0 accent-teal-400" name="monthly_push" defaultChecked={profile?.monthly_push ?? false} />

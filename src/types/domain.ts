@@ -164,6 +164,7 @@ export interface Profile {
   theme: string;
   smart_push?: boolean;
   monthly_push?: boolean;
+  monthly_email?: boolean;
   service_alert_limit?: number | null;
   default_reminder_notify_before_days: number;
   created_at: string;

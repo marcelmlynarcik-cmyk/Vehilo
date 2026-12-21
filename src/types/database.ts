@@ -19,6 +19,12 @@ export type Json =
 export interface Database {
   public: {
     Tables: {
+      monthly_emails: {
+        Row: { user_id: string; month: string; status: string; claimed_at: string };
+        Insert: { user_id: string; month: string };
+        Update: { status: "accepted" | "failed" };
+        Relationships: [];
+      };
       welcome_emails: {
         Row: { user_id: string; status: string; claimed_at: string };
         Insert: { user_id: string };
@@ -67,6 +73,7 @@ export interface Database {
           theme: string;
           smart_push?: boolean;
           monthly_push?: boolean;
+          monthly_email?: boolean;
           service_alert_limit?: number | null;
           default_reminder_notify_before_days: number;
           created_at: string;

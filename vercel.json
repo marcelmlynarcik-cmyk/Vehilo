@@ -1,6 +1,7 @@
 {
   "regions": ["fra1"],
   "crons": [
+    { "path": "/api/cron/monthly-email", "schedule": "0 8 1 * *" },
     {
       "path": "/api/cron/search-console",
       "schedule": "0 10 * * *"

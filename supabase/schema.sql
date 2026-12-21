@@ -418,3 +418,15 @@ create table if not exists public.welcome_emails (
 alter table public.welcome_emails enable row level security;
 revoke all on public.welcome_emails from public, anon, authenticated;
 grant select,insert,update on public.welcome_emails to service_role;
+
+alter table public.profiles add column if not exists monthly_email boolean not null default false;
+create table if not exists public.monthly_emails (
+  user_id uuid references auth.users(id) on delete cascade,
+  month date not null,
+  claimed_at timestamptz not null default now(),
+  status text not null default 'pending' check (status in ('pending','accepted','failed')),
+  primary key(user_id, month)
+);
+alter table public.monthly_emails enable row level security;
+revoke all on public.monthly_emails from public, anon, authenticated;
+grant select,insert,update on public.monthly_emails to service_role;

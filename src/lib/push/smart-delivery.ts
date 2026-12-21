@@ -4,7 +4,7 @@ import { predictions } from "@/lib/calculations/predictions";
 import { smartMessages } from "@/lib/calculations/alert-messages";
 import { sendReminderNotification } from "@/lib/push/reminder-delivery";
 import { pragueDay, reportMessage, shiftMonth } from "@/lib/calculations/monthly";
-import type { GarageData } from "@/types/domain";
+import { reportGarage } from "@/lib/data/report-garage";
 
 // Called by the daily job after reminder delivery has configured VAPID.
 export async function deliverSmartAlerts(now = new Date()) {
@@ -31,19 +31,7 @@ async function deliverBatch(month: string | null) {
         const { data: devices } = await db.from("push_subscriptions").select("*")
           .eq("user_id", user).eq("enabled", true).throwOnError();
         if (!devices.length) continue;
-        async function rows(table: "vehicles" | "expenses" | "service_entries" | "energy_entries" | "reminders") {
-          const result = [];
-          for (let start = 0; ; start += 500) {
-            const { data } = await db!.from(table).select("*").eq("user_id", user)
-              .order("id").range(start, start + 499).throwOnError();
-            result.push(...data);
-            if (data.length < 500) return result;
-          }
-        }
-        const [vehicles, expenses, energyEntries, serviceEntries, reminders] = await Promise.all([
-          rows("vehicles"), rows("expenses"), rows("energy_entries"), rows("service_entries"), rows("reminders"),
-        ]);
-        const garage = { profile, vehicles, expenses, energyEntries, serviceEntries, reminders, documents: [] } as GarageData;
+        const garage = await reportGarage(db, profile);
         const messages = month ? reportMessage(garage, month) : predictions(garage).flatMap(f => smartMessages(f, garage.profile));
         if (!messages.length) continue;
         for (const device of devices) {

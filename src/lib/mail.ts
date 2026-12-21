@@ -5,6 +5,10 @@ import { getSupabaseAdminClient } from "@/lib/supabase/admin";
 import { welcomeContent } from "@/lib/welcome";
 
 export async function mail(to: string, name: string | null, language: string, mode: "verify" | "test" | "welcome") {
+  return sendContent(to, welcomeContent(name, language), mode);
+}
+
+export async function sendContent(to: string, content: ReturnType<typeof welcomeContent>, mode: "verify" | "test" | "welcome" | "report", attachments: { cid: string; content: Buffer; filename: string }[] = []) {
   const { SMTP_HOST: host, SMTP_USER: user, SMTP_PASSWORD: pass, SMTP_PORT } = process.env;
   if (host !== "smtp.forpsi.com" || SMTP_PORT !== "465" || user !== "info@vehilo.eu" || !pass) return "config";
   try {
@@ -17,9 +21,8 @@ export async function mail(to: string, name: string | null, language: string, mo
       await transport.verify();
       return "verified";
     }
-    const content = welcomeContent(name, language);
     if (mode === "test") content.subject = "[TEST] " + content.subject;
-    const sent = await transport.sendMail({ from: { name: "Vehilo", address: user }, to: { name: "", address: to }, ...content });
+    const sent = await transport.sendMail({ from: { name: "Vehilo", address: user }, to: { name: "", address: to }, ...content, attachments });
     return sent.accepted.length ? "accepted" : "failed";
   } catch (error) {
     return (error as {code?: string})?.code === "EAUTH" ? "auth" : "failed";

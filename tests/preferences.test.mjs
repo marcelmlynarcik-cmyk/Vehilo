@@ -63,6 +63,7 @@ test("smart notifications require an explicit choice and a positive whole servic
   const writes = mockProfile([{ status: 200, data: { id: "owner" } }, { status: 200, data: { id: "owner" } }]);
   const form = new FormData();
   form.set("smart_push", "on");
+  for (const key of ["email_present","monthly_present","monthly_email"]) form.set(key,"on");
   form.set("service_alert_limit", "-20");
   assert.ok((await updatePreferences(form)).error);
   assert.equal(writes.length, 0);
@@ -70,9 +71,13 @@ test("smart notifications require an explicit choice and a positive whole servic
   assert.equal((await updatePreferences(form)).error, "");
   assert.equal(writes[0].service_alert_limit, 250);
   assert.equal(writes[0].smart_push, true);
+  assert.equal(writes[0].monthly_email, true);
+  assert.equal(writes[0].monthly_push, false);
+  form.delete("monthly_email");
   form.delete("smart_push");
   form.set("service_alert_limit", "");
   assert.equal((await updatePreferences(form)).error, "");
   assert.equal(writes[1].service_alert_limit, null);
   assert.equal(writes[1].smart_push, false);
+  assert.equal(writes[1].monthly_email, false);
 });

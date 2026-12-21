@@ -69,9 +69,14 @@ export default function PrivacyPage() {
           items={[
             "Vercel - hosting webové aplikace a technický provoz,",
             "Supabase - databáze, autentizace, úložiště souborů a serverová infrastruktura,",
+            "FORPSI - odesílání uvítacích zpráv a volitelných měsíčních přehledů,",
             "Google - přihlášení přes Google účet.",
           ]}
         />
+      </LegalSection>
+
+      <LegalSection title="Měsíční přehled e-mailem">
+        <p>Po zapnutí v nastavení posíláme na ověřený e-mail účtu přehled nákladů, jízdních údajů, fotografií vozidel a termínů. Odběr lze kdykoli vypnout v nastavení oznámení. Pro zamezení duplicit evidujeme identifikátor účtu, měsíc, čas a stav odeslání do zrušení účtu.</p>
       </LegalSection>
 
       <LegalSection title="Platby a marketing">
