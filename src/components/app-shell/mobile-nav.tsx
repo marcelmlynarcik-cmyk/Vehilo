@@ -1,11 +1,11 @@
 "use client";
 import { useTranslator } from "@/lib/i18n/client";
 
-import Link from "next/link";
-import { useState } from "react";
+import Link, { useLinkStatus } from "next/link";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { SignOutButton } from "./sign-out-button";
-import { Menu } from "lucide-react";
+import { LoaderCircle, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -19,12 +19,47 @@ import { adminNavigationItem, mobileNavigationItems, navigationItems } from "@/c
 import { QuickAdd } from "@/components/app-shell/quick-add";
 import { cn } from "@/lib/utils";
 
+function PendingIcon({ children }: { children: React.ReactNode }) {
+  const { pending } = useLinkStatus();
+  return pending ? <LoaderCircle aria-hidden="true" className="size-5 animate-spin" /> : children;
+}
+
 export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const t = useTranslator();
   const pathname = usePathname();
 
+  const nav = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    // WebKit can retain the keyboard-sized fixed layer after the viewport recovers.
+    const viewport = window.visualViewport;
+    let timer: number;
+    function settle() {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const bar = nav.current;
+        if (!bar || !bar.offsetHeight || (viewport && viewport.scale !== 1)) return;
+        // Recompute fixed positioning without storing a keyboard offset.
+        bar.style.bottom = "1px";
+        void bar.offsetHeight;
+        bar.style.removeProperty("bottom");
+      }, 250);
+    }
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    viewport?.addEventListener("resize", settle, options);
+    window.addEventListener("resize", settle, options);
+    window.addEventListener("pageshow", settle, options);
+    document.addEventListener("focusout", settle, options);
+    document.addEventListener("visibilitychange", settle, options);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, []);
+
   return (
-    <nav className="pointer-events-none fixed inset-x-0 bottom-0 z-40 transform-gpu px-3 pt-5 lg:hidden">
+    <nav ref={nav} className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pt-5 lg:hidden">
       <div className="pointer-events-auto mx-auto grid max-w-[520px] grid-cols-5 items-end gap-1 rounded-t-[28px] border border-border bg-[rgba(8,17,23,0.94)] px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-20px_55px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-[22px]">
         {mobileNavigationItems.slice(0, 2).map((item) => {
           const Icon = item.icon;
@@ -40,8 +75,8 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
                 active && "bg-[rgba(39,211,162,0.1)] text-[var(--accent)]"
               )}
             >
-              <Link aria-current={active ? "page" : undefined} href={item.href}>
-                <Icon className="size-5" strokeWidth={2.2} aria-hidden="true" />
+              <Link aria-current={active ? "page" : undefined} href={item.href} className="touch-manipulation active:bg-teal-400/20">
+                <PendingIcon><Icon className="size-5" strokeWidth={2.2} aria-hidden="true" /></PendingIcon>
                 {t(item.label)}
               </Link>
             </Button>
@@ -62,8 +97,8 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
                 active && "bg-[rgba(39,211,162,0.1)] text-[var(--accent)]"
               )}
             >
-              <Link aria-current={active ? "page" : undefined} href={item.href}>
-                <Icon className="size-5" strokeWidth={2.2} aria-hidden="true" />
+              <Link aria-current={active ? "page" : undefined} href={item.href} className="touch-manipulation active:bg-teal-400/20">
+                <PendingIcon><Icon className="size-5" strokeWidth={2.2} aria-hidden="true" /></PendingIcon>
                 {t(item.label)}
               </Link>
             </Button>

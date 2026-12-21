@@ -11,80 +11,15 @@ import type {
 import { hasSupabaseConfig } from "@/lib/supabase/config";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
-const emptyVehicleData: GarageData = {
-  profile: null,
-  vehicles: [],
-  expenses: [],
-  energyEntries: [],
-  serviceEntries: [],
-  reminders: [],
-  documents: [],
-};
+import { loadGarageData } from "@/lib/data/garage";
 
 export async function loadVehicleListData() {
-  const context = await getAuthenticatedContext();
-
-  if (!context) {
-    return emptyVehicleData;
-  }
-
-  const { supabase, userId } = context;
-  const [
-    profileResult,
-    vehiclesResult,
-    expensesResult,
-    energyResult,
-    serviceResult,
-    documentsResult,
-  ] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
-    supabase
-      .from("vehicles")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("expenses")
-      .select("*")
-      .eq("user_id", userId)
-      .order("date", { ascending: false }),
-    supabase
-      .from("energy_entries")
-      .select("*")
-      .eq("user_id", userId)
-      .order("date", { ascending: false }),
-    supabase
-      .from("service_entries")
-      .select("*")
-      .eq("user_id", userId)
-      .order("date", { ascending: false }),
-    supabase
-      .from("documents")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false }),
-  ]);
-
-  throwFirstError(
-    profileResult.error?.message,
-    vehiclesResult.error?.message,
-    expensesResult.error?.message,
-    energyResult.error?.message,
-    serviceResult.error?.message,
-    documentsResult.error?.message,
-  );
-
-  const vehicles = await signVehiclePhotos((vehiclesResult.data ?? []) as Vehicle[], supabase);
-
-  return {
-    profile: (profileResult.data ?? null) as Profile | null,
-    vehicles,
-    expenses: (expensesResult.data ?? []) as Expense[],
-    energyEntries: (energyResult.data ?? []) as EnergyEntry[],
-    serviceEntries: (serviceResult.data ?? []) as ServiceEntry[],
-    reminders: [],
-    documents: (documentsResult.data ?? []) as VehicleDocument[],
-  } satisfies GarageData;
+  // The protected layout already loaded this user's garage in the same request.
+  const { data } = await loadGarageData();
+  if (!data.vehicles.some(v => v.photo_url && !/^https?:\/\//i.test(v.photo_url))) return data;
+  const supabase = await getSupabaseServerClient();
+  if (!supabase) return data;
+  return { ...data, vehicles: await signVehiclePhotos(data.vehicles, supabase) };
 }
 
 export async function loadVehicleDetailData(vehicleId: string) {
