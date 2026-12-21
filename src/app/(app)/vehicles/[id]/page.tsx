@@ -9,7 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MetricCard } from "@/components/shared/metric-card";
-import { calculateDepreciation, calculateVehicleCost, drivenMileage, formatNumber } from "@/lib/calculations/costs";
+import { OwnershipCard } from "@/components/ownership-card";
+import { ownership } from "@/lib/calculations/ownership";
+import { formatNumber } from "@/lib/calculations/costs";
 import { loadVehicleDetailData } from "@/lib/data/vehicles";
 import type { EnergyEntry, Expense, ServiceEntry, VehicleDocument } from "@/types/domain";
 
@@ -27,15 +29,14 @@ export default async function VehicleDetailPage({
   }
 
   const { data, vehicle } = detail;
-  const totalCost = calculateVehicleCost(data, vehicle.id);
+  const cost = ownership(data, vehicle);
   const expenses = data.expenses.filter((entry) => entry.vehicle_id === vehicle.id);
   const energyEntries = data.energyEntries.filter((entry) => entry.vehicle_id === vehicle.id);
   const serviceEntries = data.serviceEntries.filter((entry) => entry.vehicle_id === vehicle.id);
   const reminders = data.reminders.filter((entry) => entry.vehicle_id === vehicle.id);
   const documents = data.documents.filter((entry) => entry.vehicle_id === vehicle.id);
   const subtitle = [vehicle.brand, vehicle.model, vehicle.generation, vehicle.engine].filter(Boolean).join(" ");
-  const drivenSincePurchase = drivenMileage(vehicle);
-  const costPerKm = drivenSincePurchase > 0 ? totalCost / drivenSincePurchase : 0;
+
   const expenseTotal = sumExpenses(expenses);
   const energyTotal = sumEnergy(energyEntries);
   const serviceTotal = sumService(serviceEntries);
@@ -104,16 +105,18 @@ export default async function VehicleDetailPage({
 
       <div className="grid gap-3 min-[380px]:grid-cols-2 xl:grid-cols-4">
         <Link href={`/expenses?vehicle=${vehicle.id}`}>
-          <MetricCard title={t("Výdaje")} value={t.currency(expenseTotal, vehicle.currency)} description={`${expenses.length} ${t("záznamů")}`} icon={ReceiptText} />
+          <MetricCard title={t("Výdaje")} value={expenses.some(r => r.currency !== vehicle.currency) ? "—" : t.currency(expenseTotal, vehicle.currency)} description={`${expenses.length} ${t("záznamů")}`} icon={ReceiptText} />
         </Link>
         <Link href="/fuel-energy">
           <MetricCard title={t("Palivo a energie")} value={t.currency(energyTotal, vehicle.currency)} description={`${energyEntries.length} ${t("záznamů")}`} icon={Fuel} />
         </Link>
         <Link href={`/service?vehicle=${vehicle.id}`}>
-          <MetricCard title="Servis" value={t.currency(serviceTotal, vehicle.currency)} description={`${serviceEntries.length} ${t("záznamů")}`} icon={Wrench} />
+          <MetricCard title="Servis" value={serviceEntries.some(r => r.currency !== vehicle.currency) ? "—" : t.currency(serviceTotal, vehicle.currency)} description={`${serviceEntries.length} ${t("záznamů")}`} icon={Wrench} />
         </Link>
-        <MetricCard title="Cena za km" value={`${t.currency(costPerKm, vehicle.currency, 2)}/km`} description={`${formatNumber(drivenSincePurchase)} ${t("km od koupě")}`} icon={Gauge} />
+        <MetricCard title={t("Provoz na km")} value={cost.km && cost.operating != null ? t.currency(cost.operating / cost.km, vehicle.currency, 2) : "—"} description={t("Bez pořizovací ceny")} icon={Gauge} />
       </div>
+
+      <OwnershipCard cost={cost} id={vehicle.id} />
 
       <Tabs defaultValue="overview">
         <div className="-mx-4 touch-pan-x overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0">
@@ -145,7 +148,7 @@ export default async function VehicleDetailPage({
                 <DetailRow label={t("Pojišťovna")} value={vehicle.insurance_provider} />
                 <DetailRow label={t("Kupní cena")} value={vehicle.purchase_price == null ? null : t.currency(vehicle.purchase_price, vehicle.currency)} />
                 <DetailRow label={t("Aktuální hodnota")} value={vehicle.current_value == null ? null : t.currency(vehicle.current_value, vehicle.currency)} />
-                <DetailRow label={t("Ztráta hodnoty")} value={t.currency(calculateDepreciation(vehicle), vehicle.currency)} />
+                <DetailRow label={t("Ztráta hodnoty")} value={cost.loss == null ? null : t.currency(Math.max(0,cost.loss), vehicle.currency)} />
                 <DetailRow label={t("Hlavní řidič")} value={vehicle.primary_driver} />
               </CardContent>
             </Card>

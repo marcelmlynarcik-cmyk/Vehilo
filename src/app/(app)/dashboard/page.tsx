@@ -1,3 +1,4 @@
+import { fleetOwnership } from "@/lib/calculations/ownership";
 import { getTranslator } from "@/lib/i18n/server";
 import { InstallGuide } from "@/components/settings/install-guide";
 import { GarageRecovery } from "@/components/app-shell/garage-recovery";
@@ -13,7 +14,6 @@ import {
   buildCostCategorySeries,
   buildMonthlyTotalCostSeries,
   calculateCurrentMonthCost,
-  calculateOperatingCostPerKm,
   calculateRecordedCost,
   } from "@/lib/calculations/costs";
 
@@ -31,7 +31,7 @@ export default async function DashboardPage({
   const currency = data.profile?.currency ?? "CZK";
   const first = !garage.vehicles.length;
   const hasCosts = data.expenses.length + data.serviceEntries.length + data.energyEntries.length > 0;
-  const costPerKm = calculateOperatingCostPerKm(data);
+  const costPerKm = fleetOwnership(data,currency).operatingRate;
   const urgent = data.reminders.filter((r) => r.status === "overdue" || r.status === "due_soon").length;
   const expiring = data.documents.filter(
     (d) => d.status === "expired" || d.status === "expiring_soon",
@@ -85,7 +85,7 @@ export default async function DashboardPage({
             {[
               [t("Tento měsíc"), t.currency(calculateCurrentMonthCost(data), currency)],
               [t("Provoz celkem"), t.currency(calculateRecordedCost(data), currency)],
-              [t("Provoz na km"), hasCosts && costPerKm > 0 ? t.currency(costPerKm, currency, 2) : "—"],
+              [t("Provoz na km"), hasCosts && costPerKm != null && costPerKm > 0 ? t.currency(costPerKm, currency, 2) : "—"],
             ].map(([label, value]) => (
               <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-2 sm:block">
                 <dt className="text-sm text-slate-300">{label}</dt>

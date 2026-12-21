@@ -1,3 +1,4 @@
+import { ownership } from "./ownership";
 import type {
   EnergyEntry,
   Expense,
@@ -35,20 +36,6 @@ export function calculateRecordedCost(data: GarageData) {
   return sumExpenses(data.expenses) + sumEnergyCost(data.energyEntries) + sumServiceCost(data.serviceEntries);
 }
 
-export function calculatePureOwnershipCost(data: GarageData) {
-  return calculateRecordedCost(data) + data.vehicles.reduce((total, vehicle) => total + calculateVehicleAcquisitionCost(vehicle), 0);
-}
-
-export function calculateOperatingCostPerKm(data: GarageData) {
-  const mileage = totalDrivenMileage(data.vehicles);
-
-  if (mileage === 0) {
-    return 0;
-  }
-
-  return calculateRecordedCost(data) / mileage;
-}
-
 export function calculateDailyOperatingCost(data: GarageData, date = new Date()) {
   const total = calculateRecordedCost(data);
   const firstDate = firstCostDate(data);
@@ -64,17 +51,6 @@ export function calculateDailyOperatingCost(data: GarageData, date = new Date())
 
 export function totalMileage(vehicles: Vehicle[]) {
   return vehicles.reduce((total, vehicle) => total + Number(vehicle.current_mileage), 0);
-}
-
-export function drivenMileage(vehicle: Vehicle) {
-  const currentMileage = Number(vehicle.current_mileage);
-  const purchaseMileage = vehicle.purchase_mileage == null ? 0 : Number(vehicle.purchase_mileage);
-
-  return Math.max(0, currentMileage - purchaseMileage);
-}
-
-export function totalDrivenMileage(vehicles: Vehicle[]) {
-  return vehicles.reduce((total, vehicle) => total + drivenMileage(vehicle), 0);
 }
 
 export function calculateDepreciation(vehicle: Vehicle) {
@@ -95,20 +71,6 @@ export function calculateVehicleCost(data: GarageData, vehicleId: string) {
   const services = data.serviceEntries.filter((entry) => entry.vehicle_id === vehicleId);
 
   return sumExpenses(expenses) + sumEnergyCost(energy) + sumServiceCost(services);
-}
-
-export function calculateTotalOwnershipCost(data: GarageData) {
-  return calculatePureOwnershipCost(data);
-}
-
-export function calculateCostPerKm(data: GarageData) {
-  const mileage = totalDrivenMileage(data.vehicles);
-
-  if (mileage === 0) {
-    return 0;
-  }
-
-  return calculateTotalOwnershipCost(data) / mileage;
 }
 
 export function calculateAverageMonthlyCost(data: GarageData) {
@@ -204,15 +166,15 @@ export function buildVehicleCostSeries(data: GarageData) {
 export function buildVehicleCostPer100KmSeries(data: GarageData) {
   return data.vehicles
     .map((vehicle) => {
-      const mileage = drivenMileage(vehicle);
+      const {km: mileage, operating} = ownership(data, vehicle);
 
-      if (mileage <= 0) {
+      if (mileage == null || operating == null) {
         return null;
       }
 
       return {
         name: vehicle.name,
-        value: roundMoney((calculateVehicleCost(data, vehicle.id) / mileage) * 100),
+        value: roundMoney((operating / mileage) * 100),
       };
     })
     .filter((point): point is { name: string; value: number } => point !== null)
@@ -328,18 +290,6 @@ export function calculateCurrentMonthCost(data: GarageData, date = new Date()) {
     .reduce((total, entry) => total + Number(entry.total_cost), 0);
 
   return expenses + energy + services;
-}
-
-function calculateVehicleAcquisitionCost(vehicle: Vehicle) {
-  if (vehicle.purchase_price == null) {
-    return 0;
-  }
-
-  if (vehicle.current_value != null) {
-    return Math.max(0, Number(vehicle.purchase_price) - Number(vehicle.current_value));
-  }
-
-  return Number(vehicle.purchase_price);
 }
 
 function firstCostDate(data: GarageData) {

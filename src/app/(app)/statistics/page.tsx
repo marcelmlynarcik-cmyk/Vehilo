@@ -1,3 +1,4 @@
+import { fleetOwnership } from "@/lib/calculations/ownership";
 import { MonthlyReport } from "@/components/monthly-report";
 import { getTranslator } from "@/lib/i18n/server";
 import Link from "next/link";
@@ -20,12 +21,9 @@ import {
   buildVehicleCostPer100KmSeries,
   buildVehicleCostSeries,
   calculateAverageMonthlyCost,
-  calculateCostPerKm,
   calculateDailyOperatingCost,
-  calculateOperatingCostPerKm,
   calculateRecordedCost,
   calculateTotalDepreciation,
-  calculateTotalOwnershipCost,
   findMostExpensiveCategory,
   findMostExpensiveMonth,
   findMostExpensiveVehicle,
@@ -42,6 +40,7 @@ export default async function StatisticsPage({ searchParams }: { searchParams: P
       actions={<Link className="rounded-xl border px-4 py-3 font-semibold text-teal-300" href="/vehicles/new">{t("Přidat vozidlo")}</Link>} />
   );
   const currency = data.profile?.currency ?? "CZK";
+  const fleet = fleetOwnership(data, currency);
   const monthlyTotalCosts = buildMonthlyTotalCostSeries(data);
   const cumulativeTotalCosts = buildCumulativeTotalCostSeries(data);
   const costCategories = buildCostCategorySeries(data).map(point => ({ ...point, name: t(point.name) }));
@@ -65,9 +64,9 @@ export default async function StatisticsPage({ searchParams }: { searchParams: P
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <MetricCard title={t("Provozní náklady")} value={t.currency(calculateRecordedCost(data), currency)} description={t("Výdaje, palivo a servis")} icon={BarChart3} />
         <MetricCard title={t("Denní provoz")} value={t.currency(calculateDailyOperatingCost(data), currency)} description={t("Od prvního záznamu")} icon={BarChart3} />
-        <MetricCard title={t("Provoz na km")} value={`${t.currency(calculateOperatingCostPerKm(data), currency, 2)}/km`} description={t("Bez pořizovací ceny")} icon={BarChart3} />
-        <MetricCard title={t("Vlastnické náklady")} value={t.currency(calculateTotalOwnershipCost(data), currency)} description={t("Provoz + čistá pořizovací cena")} icon={BarChart3} />
-        <MetricCard title={t("Celkem na km")} value={`${t.currency(calculateCostPerKm(data), currency, 2)}/km`} description={t("Včetně vlastnictví")} icon={BarChart3} />
+        <MetricCard title={t("Provoz na km")} value={fleet.operatingRate == null ? "—" : t.currency(fleet.operatingRate, currency, 2)+"/km"} description={t("Bez pořizovací ceny")} icon={BarChart3} />
+        <MetricCard title={t("Vlastnické náklady")} value={fleet.total == null ? "—" : t.currency(fleet.total, currency)} description={t("Provoz + čistá pořizovací cena")} icon={BarChart3} />
+        <MetricCard title={t("Celkem na km")} value={fleet.perKm == null ? "—" : t.currency(fleet.perKm, currency, 2)+"/km"} description={t("Včetně vlastnictví")} icon={BarChart3} />
         <MetricCard title={t("Měsíční průměr")} value={t.currency(calculateAverageMonthlyCost(data), currency)} description={t("Z reálných provozních záznamů")} icon={BarChart3} />
         <MetricCard title="Odpis hodnoty" value={t.currency(calculateTotalDepreciation(data.vehicles), currency)} description={t("Pořizovací minus aktuální hodnota")} icon={BarChart3} />
         <MetricCard title={t("Nejdražší měsíc")} value={mostExpensiveMonth ? t.currency(mostExpensiveMonth.value, currency) : "-"} description={mostExpensiveMonth?.name ?? t("Čeká na náklady")} icon={BarChart3} />
