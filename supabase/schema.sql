@@ -595,20 +595,28 @@ declare
 begin
  select lower(email) into address from auth.users where id=me and email_confirmed_at is not null;
  if address is null then return 'denied'; end if;
- if op='invite' then
+ if op in ('invite','resend') then
    select * into car from public.vehicles where id=item and user_id=me and status='active' for update;
    if not found then return 'denied'; end if;
-   if mode_name is null or mode_name not in ('read','drive') or recipient_email is null
-     or length(recipient_email)>254 or recipient_email !~ '^[^@[:space:],;<>]+@[^@[:space:],;<>]+[.][^@[:space:],;<>]+$'
-     or recipient_email=address then return 'invalid'; end if;
-   delete from public.vehicle_shares where vehicle_id=item and member_id is null and expires_at<=now();
-   if exists(select from public.vehicle_shares where vehicle_id=item and recipient=recipient_email) then return 'duplicate'; end if;
+   if op='resend' then
+     perform 1 from public.vehicle_shares
+       where id::text=payload->>'share' and owner_id=me and vehicle_id=item
+         and recipient=recipient_email and member_id is null and expires_at>now() for update;
+     if not found then return 'denied'; end if;
+   else
+     if mode_name is null or mode_name not in ('read','drive') or recipient_email is null
+       or length(recipient_email)>254 or recipient_email !~ '^[^@[:space:],;<>]+@[^@[:space:],;<>]+[.][^@[:space:],;<>]+$'
+       or recipient_email=address then return 'invalid'; end if;
+     delete from public.vehicle_shares where vehicle_id=item and member_id is null and expires_at<=now();
+     if exists(select from public.vehicle_shares where vehicle_id=item and recipient=recipient_email) then return 'duplicate'; end if;
+   end if;
    insert into public.family_quota as q(owner_id) values(me)
      on conflict(owner_id) do update set
        sent=case when q.since<=now()-interval '1 day' then 1 else q.sent+1 end,
        since=case when q.since<=now()-interval '1 day' then now() else q.since end
      where q.sent<10 or q.since<=now()-interval '1 day';
    if not found then return 'limit'; end if;
+   if op='resend' then return 'invited'; end if;
    insert into public.vehicle_shares(vehicle_id,owner_id,recipient,access_mode)
      values(item,me,recipient_email,mode_name);
    return 'invited';

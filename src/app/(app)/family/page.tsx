@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { getTranslator } from "@/lib/i18n/server";
-import { loadVehicleListData } from "@/lib/data/vehicles";
+import { loadGarageData } from "@/lib/data/garage";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { pragueDay } from "@/lib/calculations/monthly";
-import { FamilyForm } from "./form";
+import { FamilyForm, OwnerForms } from "./form";
 
 type Share = {
   id: string;
@@ -48,9 +48,9 @@ export default async function Family({
   );
   const db = await getSupabaseServerClient();
   if (!db) return <p>{error}</p>;
-  const [params, data, list] = await Promise.all([
+  const [params, { data }, list] = await Promise.all([
     searchParams,
-    loadVehicleListData(),
+    loadGarageData(),
     db.rpc("family_list"),
   ]);
   if (list.error) return <p role="alert">{error}</p>;
@@ -285,6 +285,7 @@ export default async function Family({
             </section>
           ) : (
             <section className={panel}>
+              <OwnerForms>
               <h2 className="text-xl font-bold">{car.name}</h2>
               {car.active && (
                 <>
@@ -328,6 +329,16 @@ export default async function Family({
                     <p>
                       {s.accepted ? t("Aktivní") : until(s)} · {role(s)}
                     </p>
+                    {car.active && !s.accepted && (
+                      <FamilyForm
+                        op="resend"
+                        item={car.id}
+                        label={say("Poslat znovu", "Poslať znova")}
+                      >
+                        <input type="hidden" name="share" value={s.id} />
+                        <input type="hidden" name="email" value={s.email} />
+                      </FamilyForm>
+                    )}
                     <FamilyForm
                       op="mode"
                       item={s.id}
@@ -346,6 +357,7 @@ export default async function Family({
                     />
                   </div>
                 ))}
+              </OwnerForms>
             </section>
           )}
           {history && (

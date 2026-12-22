@@ -9,10 +9,10 @@ export function AccountActivity() {
       if (document.visibilityState !== "visible" || Date.now() < next) return;
       next = Date.now() + 600000;
       try {
-        const { error } = await getSupabaseBrowserClient().rpc("record_activity");
-        if (error) next = 0;
+        const { error } = await getSupabaseBrowserClient().rpc("record_activity").retry(false);
+        if (error) next = Date.now() + 30000;
       } catch {
-        next = 0;
+        next = Date.now() + 30000;
       }
     }
     const controller = new AbortController();

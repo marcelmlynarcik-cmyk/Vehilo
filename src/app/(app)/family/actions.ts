@@ -10,13 +10,14 @@ export async function changeShare(_: string, form: FormData) {
   const field = (key: string) => String(form.get(key) ?? "").trim();
   const op = field("op");
   const item = field("item");
-  if (!["invite", "accept", "remove", "mode", "expense", "energy"].includes(op))
+  if (!["invite", "resend", "accept", "remove", "mode", "expense", "energy"].includes(op))
     return "invalid";
   const email = field("email").toLowerCase();
-  if (op === "invite" && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(email))
+  if ((op === "invite" || op === "resend") && !/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(email))
     return "invalid";
   const payload = {
     email,
+    share: field("share"),
     mode: field("mode"),
     date: field("date"),
     amount: field("amount"),
@@ -39,8 +40,8 @@ export async function changeShare(_: string, form: FormData) {
     ? "Pozvánka do rodinnej garáže Vehilo"
     : "Pozvánka do rodinné garáže Vehilo";
   const message = sk
-    ? "Majiteľ vozidla ťa pozýva do svojej garáže. Do 7 dní sa prihlás cez Google touto e-mailovou adresou a v menu otvor Rodinnú garáž. Ak pozvanie nepoznáš, ignoruj ho."
-    : "Majitel vozidla tě zve do své garáže. Do 7 dnů se přihlas přes Google touto e-mailovou adresou a v nabídce otevři Rodinnou garáž. Pokud pozvání nepoznáváš, ignoruj ho.";
+    ? "Majiteľ vozidla ťa pozýva do svojej garáže. Prihlás sa cez Google touto e-mailovou adresou a v menu otvor Rodinnú garáž. Ak pozvanie nepoznáš, ignoruj ho."
+    : "Majitel vozidla tě zve do své garáže. Přihlas se přes Google touto e-mailovou adresou a v nabídce otevři Rodinnou garáž. Pokud pozvání nepoznáváš, ignoruj ho.";
   const link = "https://www.vehilo.eu/family";
   const result = await sendContent(
     email,
