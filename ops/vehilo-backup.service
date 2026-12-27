@@ -1,0 +1,18 @@
+[Unit]
+Description=Encrypted Vehilo backup and restore verification
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=vehilo-backup
+EnvironmentFile=/etc/vehilo/backup.env
+RuntimeDirectory=vehilo-backup
+Environment=TMPDIR=/run/vehilo-backup RESTIC_CACHE_DIR=/run/vehilo-backup/cache
+ExecStart=/opt/vehilo/scripts/backup.sh
+TimeoutStartSec=2h
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true

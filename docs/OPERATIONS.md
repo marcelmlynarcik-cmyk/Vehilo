@@ -23,3 +23,64 @@ The owner dashboard counts enabled subscriptions and the current outcome of reco
 3. Restore the database to the isolated target using provider-supported recovery. Restore matching object versions separately. Compare table counts, bucket settings and object checksums.
 4. Use two test accounts to verify owner-only access to vehicle photos, invoices, receipts and documents. Verify signed links expire. Run the reminder tests with mock delivery.
 5. Record the backup timestamp, elapsed recovery time, missing data and operator approval before considering any production cutover. Remove temporary copies according to the agreed retention policy.
+
+## Daily encrypted backup (prepared, activation requires infrastructure)
+
+Target a 24-hour recovery point. Use a small always-on Linux host outside Vercel
+and Supabase, with PostgreSQL 17 clients, Python 3, rclone, Restic 0.18+, curl
+and systemd. The timer runs at 02:15 UTC with up to ten minutes of jitter.
+Allow RAM for two full plaintext copies in /run plus cache. Disable swap or
+encrypt it. Use a dedicated encrypted volume if the data outgrows tmpfs.
+
+1. Provision a private off-site Restic repository in a separate account with
+   immutable versions or an append-only server. Use independent maintenance
+   credentials. Escrow the random repository password offline. Check provider
+   storage, read, request and egress charges before activation. Each verification
+   reads the source twice and restores the entire snapshot once.
+2. Install scripts/backup.sh under /opt/vehilo/scripts as root. Create an
+   unprivileged vehilo-backup user. Supply /etc/vehilo/backup.env (root 0600)
+   with PGHOST, PGPORT, PGUSER, PGDATABASE, PGSSLMODE=verify-full, PGSSLROOTCERT,
+   PGPASSFILE, RCLONE_CONFIG, STORAGE_REMOTE, RESTIC_REPOSITORY,
+   RESTIC_PASSWORD_FILE, destination credentials and HEARTBEAT_URL. Use absolute
+   paths outside home, private credential files and a direct or session pool
+   connection. Use a read-only role with complete visibility including RLS,
+   Auth and Storage. Test pg_dump access. The rclone S3 remote must point to the
+   Supabase project root with all buckets, for example STORAGE_REMOTE=supabase:.
+   Restrict and rotate secrets. Never put them in Git or client variables.
+3. Initialize the repository once with restic init. Configure an independent
+   HTTPS heartbeat accepting success at the configured URL and failure at /fail.
+   Require alerts for failure and silence over 30 hours. Never set local-test
+   outside synthetic tests. Check actual alert receipt, including a missed job.
+4. Install both ops units under /etc/systemd/system, run systemctl daemon-reload,
+   then systemctl start vehilo-backup.service. Check the journal, remote
+   snapshot ID and heartbeat. Restore from another host before running
+   systemctl enable --now vehilo-backup.timer. Confirm the next two scheduled
+   runs independently. No production timer or alert is provisioned by Git.
+5. Review retention monthly with separate credentials. Start with 14 daily
+   and 4 weekly snapshots. Preview restic forget --tag vehilo --group-by tags
+   --keep-daily 14 --keep-weekly 4 --dry-run. Respect retention locks and
+   deletion obligations. Pruning is never part of the backup job.
+
+### Recovery scope and evidence
+
+The archive contains public, auth and storage in one PostgreSQL snapshot.
+It omits session, refresh token, one-time token and flow state rows. Protect
+the dump as sensitive personal and authentication data. Storage is separate.
+Inventory changes during export fail the job. Empty buckets are recorded.
+The daily check restores the exact snapshot, verifies hashes and reads the
+archive. Run tests/backup.sh on an isolated Linux test host with initdb,
+pg_ctl and openssl on PATH to exercise actual SQL restore with synthetic data.
+
+Monthly, restore a recent remote snapshot in an isolated compatible Supabase
+environment. Follow the recovery drill above. Review pg_restore --list and
+prepare a selective plan for the target version. Preserve managed schemas,
+roles, extensions and triggers. Restore users and identities with original
+UUIDs before dependent public rows. Avoid duplicate profile creation by
+reviewing signup triggers. Recreate private buckets and policies and upload
+files through Storage APIs with their original paths and ownership. Do not
+import storage.objects into live Storage. Compare SHA256SUMS, row counts,
+ownership, RLS and family permissions, then test fresh Google login using
+test credentials. Keep OAuth configuration, deployment secrets and external
+integrations in a separate secure recovery inventory. Record recovery time,
+snapshot ID, discrepancies and alert results. A local drill cannot establish
+provider backup availability, PITR or live recoverability.
