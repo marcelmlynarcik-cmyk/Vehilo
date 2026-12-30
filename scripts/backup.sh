@@ -36,8 +36,13 @@ for table in 'auth users' 'auth identities' 'public profiles' 'public vehicles' 
   grep -Fq " TABLE DATA $table " contents
 done
 mkdir files
-rclone copy "$STORAGE_REMOTE" files --log-level ERROR
-rclone check "$STORAGE_REMOTE" files --download --log-level ERROR
+# Destination S3 credentials must never be sent to the source endpoint.
+(
+  unset AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN AWS_PROFILE
+  export AWS_SHARED_CREDENTIALS_FILE=/dev/null AWS_CONFIG_FILE=/dev/null AWS_EC2_METADATA_DISABLED=true
+  rclone copy "$STORAGE_REMOTE" files --log-level ERROR
+  rclone check "$STORAGE_REMOTE" files --download --log-level ERROR
+)
 inventory > after.jsonl
 cmp objects.jsonl after.jsonl
 python3 - <<'PY'

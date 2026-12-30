@@ -84,3 +84,28 @@ test credentials. Keep OAuth configuration, deployment secrets and external
 integrations in a separate secure recovery inventory. Record recovery time,
 snapshot ID, discrepancies and alert results. A local drill cannot establish
 provider backup availability, PITR or live recoverability.
+
+### S3 transport rehearsal
+
+Run `python3 tests/backup-s3.py` from the repository root in an isolated
+Python environment with moto[server] 5.2.7 and boto3. Use the same CLI tools
+as for tests/backup.sh. The test starts two loopback S3 endpoints with
+disposable keys, creates the four source buckets, copies an object, backs up
+to a separate encrypted Restic repository and restores into a new database.
+A size mismatch must fail the next export. This does not test vendor access,
+TLS, billing, immutable retention or external alerts.
+
+For production, configure dedicated Supabase S3 credentials in the protected
+rclone config with env_auth=false. Never use destination keys for rclone.
+Use a private bucket in a separate account. For Cloudflare R2 Standard,
+use the exact S3 endpoint shown for the selected jurisdiction, for example
+RESTIC_REPOSITORY=s3:https://ACCOUNT.eu.r2.cloudflarestorage.com/BUCKET
+for EU jurisdiction. Scope AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY to
+the destination bucket only. Keep the Restic password in a different vault.
+Verify retention independently. A writable bucket alone does not protect
+against deletion. Avoid a blanket retention lock on Restic's locks/ prefix.
+
+Forecast monthly traffic before enabling the timer. At 30 runs, copying and
+checking every source object consumes roughly 60 times the Storage size in
+source reads, plus database exports. Restoring every snapshot reads about
+30 times a full backup from the destination. Monitor both providers' quotas.
