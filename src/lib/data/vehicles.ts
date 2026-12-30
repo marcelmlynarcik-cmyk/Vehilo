@@ -11,6 +11,7 @@ import type {
 import { hasSupabaseConfig } from "@/lib/supabase/config";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
+import { garageView } from "@/lib/calculations/garage-view";
 import { loadGarageData } from "@/lib/data/garage";
 
 export async function loadVehicleListData() {
@@ -22,7 +23,20 @@ export async function loadVehicleListData() {
   return { ...data, vehicles: await signVehiclePhotos(data.vehicles, supabase) };
 }
 
+async function withSignedPhoto(vehicle: Vehicle) {
+  if (!vehicle.photo_url || /^https?:\/\//i.test(vehicle.photo_url)) return vehicle;
+  const client = await getSupabaseServerClient();
+  return client ? (await signVehiclePhotos([vehicle], client))[0] : { ...vehicle, photo_url: null };
+}
+
 export async function loadVehicleDetailData(vehicleId: string) {
+  const snapshot = await loadGarageData();
+  const cached = snapshot.data.vehicles.find(v => v.id === vehicleId);
+  if (cached && snapshot.completeHistory) {
+    const vehicle = await withSignedPhoto(cached);
+    return { vehicle, data: { ...garageView(snapshot.data, vehicleId), profile: null, vehicles: [vehicle] } };
+  }
+  // Missing or truncated snapshots still need vehicle-specific queries.
   const context = await getAuthenticatedContext();
 
   if (!context) {
@@ -107,6 +121,11 @@ export async function loadVehicleDetailData(vehicleId: string) {
 }
 
 export async function loadVehicleFormContext(vehicleId?: string) {
+  const { data, error } = await loadGarageData();
+  const cached = data.vehicles.find(v => v.id === vehicleId);
+  if (!error && (!vehicleId || cached)) {
+    return { profile: data.profile, vehicle: cached ? await withSignedPhoto(cached) : null };
+  }
   const context = await getAuthenticatedContext();
 
   if (!context) {
@@ -185,23 +204,22 @@ async function signVehiclePhotos(
   vehicles: Vehicle[],
   supabase: NonNullable<Awaited<ReturnType<typeof getSupabaseServerClient>>>,
 ) {
-  return Promise.all(
-    vehicles.map(async (vehicle) => {
-      if (!vehicle.photo_url || /^https?:\/\//i.test(vehicle.photo_url)) {
-        return vehicle;
-      }
-
-      const { data, error } = await supabase.storage
-        .from("vehicle-photos")
-        .createSignedUrl(vehicle.photo_url, 60 * 60);
-
-      if (error || !data?.signedUrl) {
-        return vehicle;
-      }
-
-      return { ...vehicle, photo_url: data.signedUrl };
-    }),
-  );
+  const paths = [...new Set(vehicles.flatMap(v =>
+    v.photo_url && !/^https?:\/\//i.test(v.photo_url) ? [v.photo_url] : []))];
+  if (!paths.length) return vehicles;
+  const storage = supabase.storage.from("vehicle-photos");
+  const signed = new Map<string, string>();
+  if (paths.length === 1) {
+    const { data } = await storage.createSignedUrl(paths[0], 3600);
+    if (data?.signedUrl) signed.set(paths[0], data.signedUrl);
+  } else {
+    const { data } = await storage.createSignedUrls(paths, 3600);
+    for (const row of data ?? []) {
+      if (row.path && row.signedUrl && !row.error) signed.set(row.path, row.signedUrl);
+    }
+  }
+  return vehicles.map(v => !v.photo_url || /^https?:\/\//i.test(v.photo_url)
+    ? v : { ...v, photo_url: signed.get(v.photo_url) ?? null });
 }
 
 export async function loadServiceBook(vehicleId: string) {

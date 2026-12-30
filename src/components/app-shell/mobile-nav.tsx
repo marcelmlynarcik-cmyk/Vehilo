@@ -38,7 +38,7 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         const bar = nav.current;
-        if (!bar || !bar.offsetHeight || (viewport && viewport.scale !== 1)) return;
+        if (document.hidden || !bar || !bar.offsetHeight || (viewport && viewport.scale !== 1)) return;
         // Recompute fixed positioning without storing a keyboard offset.
         bar.style.bottom = "1px";
         void bar.offsetHeight;
@@ -48,6 +48,8 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
     const controller = new AbortController();
     const options = { signal: controller.signal };
     viewport?.addEventListener("resize", settle, options);
+    viewport?.addEventListener("scroll", settle, options);
+    window.addEventListener("orientationchange", settle, options);
     window.addEventListener("resize", settle, options);
     window.addEventListener("pageshow", settle, options);
     document.addEventListener("focusout", settle, options);

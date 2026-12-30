@@ -25,3 +25,18 @@ test("successful, denied and rate-limited reads are not repeated", async () => {
     assert.equal(calls, 1);
   }
 });
+
+test("network rejection before a response retries once, application errors do not", async () => {
+  let calls = 0;
+  const result = await garageRead(async () => {
+    if (++calls === 1) throw new TypeError("fetch failed");
+    return { status: 200 };
+  });
+  assert.equal(result.status, 200);
+  assert.equal(calls, 2);
+  await assert.rejects(garageRead(async () => {
+    calls++;
+    throw new TypeError("invalid input");
+  }), /invalid input/);
+  assert.equal(calls, 3);
+});

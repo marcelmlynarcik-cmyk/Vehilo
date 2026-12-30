@@ -1,4 +1,4 @@
-const CACHE_VERSION = "vehilo-pwa-v2";
+const CACHE_VERSION = "vehilo-pwa-v3";
 const APP_SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
@@ -7,7 +7,6 @@ const APP_SHELL_ASSETS = [
   "/manifest.json",
   "/pwa/icons/icon-512.png",
   "/logo/Logo.png",
-  "/pozadie/vehilo-hero-background.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -26,7 +25,7 @@ self.addEventListener("activate", (event) => {
       .then((cacheNames) =>
         Promise.all(
           cacheNames
-            .filter((cacheName) => !cacheName.startsWith(CACHE_VERSION))
+            .filter((cacheName) => cacheName.startsWith("vehilo-pwa-") && ![APP_SHELL_CACHE, STATIC_CACHE].includes(cacheName))
             .map((cacheName) => caches.delete(cacheName)),
         ),
       )
@@ -45,7 +44,6 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
-        .then((response) => response)
         .catch(() => caches.match("/offline.html")),
     );
     return;
@@ -65,8 +63,9 @@ self.addEventListener("fetch", (event) => {
         }
 
         return fetch(request).then((response) => {
+          if (!response.ok || response.redirected || response.status === 206) return response;
           const responseToCache = response.clone();
-          caches.open(STATIC_CACHE).then((cache) => cache.put(request, responseToCache));
+          caches.open(STATIC_CACHE).then((cache) => cache.put(request, responseToCache)).catch(() => {});
           return response;
         });
       }),

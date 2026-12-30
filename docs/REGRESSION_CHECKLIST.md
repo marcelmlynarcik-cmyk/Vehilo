@@ -24,3 +24,33 @@ Use a disposable garage and separate test data. Run the checks in Chromium at 39
 - In Czech and Slovak, open Feedback from the mobile menu and desktop sidebar. Check all three categories, required message and optional photo preview, replacement and removal.
 - Simulate a lost response and retry without editing. Verify the draft survives and only one report exists. Reject non-images, invalid categories and oversized attachments.
 - Verify that a non-admin cannot open the inbox or fetch a known attachment. As admin, filter by type and status, open the private image, change the status and verify it after reload.
+
+## PWA performance audit against 48e71cb
+
+Production builds on the same cloud machine, loopback Supabase fixture with
+65 ms delay per response, one private vehicle without a photo and empty
+history. Measurements cover full HTTP responses including server rendering
+after one warmup, median of five requests. Counts include Auth. They exclude
+client-side activity and prefetching.
+
+| Route | Calls before → after | Median ms before → after | Repeat after, 11 samples |
+| --- | --- | --- | --- |
+| Dashboard | 8 → 8 | 230 → 276 | 285 |
+| Vehicle detail | 14 → 8 | 421 → 352 | 305 |
+| Edit vehicle | 10 → 8 | 360 → 227 | 248 |
+| Settings | 8 → 8 | 235 → 243 | 215 |
+
+The dashboard was slower in this sample. The mock returns fixed counts and
+does not measure PostgreSQL query cost or production latency. Monitor the five
+exact history counts with larger accounts. All five tables have indexes
+starting with user_id. Detail falls back to targeted reads on partial results.
+Repeat on physical iOS before drawing conclusions about WebKit or the keyboard.
+
+- In mobile Chromium check first load after hydration, service worker control,
+  offline navigation and automatic return to the requested URL on reconnect.
+  Check a temporary 503 during garage reads and the first profile upsert.
+  Verify an invalid session redirects to the public site without profile data.
+- At 390 × 844 focus a field, reduce height to 480, restore 844 and blur.
+  The bottom bar should end at 844 with no horizontal overflow. Dispatch
+  persisted pageshow and online together. Expect one refresh and unchanged
+  unsaved input. On device also check standalone mode after one minute hidden.

@@ -18,6 +18,7 @@ export interface GarageLoadResult {
   configured: boolean;
   authenticated: boolean;
   authUnavailable?: boolean;
+  completeHistory?: boolean;
   isAdmin?: boolean;
   data: GarageData;
   error?: string;
@@ -63,7 +64,7 @@ export const loadGarageData = cache(async (): Promise<GarageLoadResult> => {
       configured: true,
       authenticated: false,
       data: emptyGarageData,
-      authUnavailable: userError.name === "AuthRetryableFetchError" || (userError.status ?? 0) >= 500,
+      authUnavailable: userError.name === "AuthRetryableFetchError" || [408, 429].includes(userError.status ?? 0) || (userError.status ?? 0) >= 500,
       error: userError.message,
     };
   }
@@ -87,11 +88,11 @@ export const loadGarageData = cache(async (): Promise<GarageLoadResult> => {
   ] = await Promise.all([
     garageRead(signal => supabase.from("profiles").select("*").eq("id", user.id).abortSignal(signal).maybeSingle().retry(false)),
     garageRead(signal => supabase.from("vehicles").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).abortSignal(signal).retry(false)),
-    garageRead(signal => supabase.from("expenses").select("*").eq("user_id", user.id).order("date", { ascending: false }).abortSignal(signal).retry(false)),
-    garageRead(signal => supabase.from("energy_entries").select("*").eq("user_id", user.id).order("date", { ascending: false }).abortSignal(signal).retry(false)),
-    garageRead(signal => supabase.from("service_entries").select("*").eq("user_id", user.id).order("date", { ascending: false }).abortSignal(signal).retry(false)),
-    garageRead(signal => supabase.from("reminders").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).abortSignal(signal).retry(false)),
-    garageRead(signal => supabase.from("documents").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).abortSignal(signal).retry(false)),
+    garageRead(signal => supabase.from("expenses").select("*", { count: "exact" }).eq("user_id", user.id).order("date", { ascending: false }).abortSignal(signal).retry(false)),
+    garageRead(signal => supabase.from("energy_entries").select("*", { count: "exact" }).eq("user_id", user.id).order("date", { ascending: false }).abortSignal(signal).retry(false)),
+    garageRead(signal => supabase.from("service_entries").select("*", { count: "exact" }).eq("user_id", user.id).order("date", { ascending: false }).abortSignal(signal).retry(false)),
+    garageRead(signal => supabase.from("reminders").select("*", { count: "exact" }).eq("user_id", user.id).order("created_at", { ascending: false }).abortSignal(signal).retry(false)),
+    garageRead(signal => supabase.from("documents").select("*", { count: "exact" }).eq("user_id", user.id).order("created_at", { ascending: false }).abortSignal(signal).retry(false)),
   ]);
 
   const failed = Object.entries({
@@ -104,6 +105,9 @@ export const loadGarageData = cache(async (): Promise<GarageLoadResult> => {
   return {
     configured: true,
     authenticated: true,
+    // PostgREST can cap rows independently for each table.
+    completeHistory: !failed && [expensesResult, energyResult, serviceResult, remindersResult, documentsResult]
+      .every(result => result.data && result.count === result.data.length),
     isAdmin: isAdminEmail(user.email),
     data: {
       profile: (profileResult.data ?? null) as Profile | null,

@@ -70,5 +70,9 @@
       </p>
       <a href="/dashboard">Zkusit znovu</a>
     </main>
+    <script>
+      // Reload the requested URL only when connectivity changes.
+      window.addEventListener("online", () => location.reload(), { once: true });
+    </script>
   </body>
 </html>
