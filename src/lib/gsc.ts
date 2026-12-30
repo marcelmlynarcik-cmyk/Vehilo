@@ -45,7 +45,17 @@ export async function exchange(fields: Record<string, string>) {
 }
 
 type Row = { keys?: string[]; clicks: number; impressions: number; ctr: number; position: number };
+type SitemapStatus = {
+  status: "pending" | "processed" | "missing" | "unavailable" | "unread";
+  downloaded?: string;
+  submitted?: number;
+  errors?: number;
+  warnings?: number;
+};
+
 export type Report = {
+  sitemap?: SitemapStatus;
+  history?: { day: string; indexed: number; total: number; unknown: number }[];
   source?: "service" | "oauth";
   fallbackStage?: string;
   site: string;
@@ -59,6 +69,38 @@ export type Report = {
   daily?: { date: string; clicks: number; impressions: number }[];
   inspections?: { url: string; verdict: string; reason: string; crawled: string | null }[];
 };
+
+export function withHistory(current: Report, previous?: Report): Report {
+  const history = [...(previous?.history ?? [])];
+  for (const report of [previous, current]) {
+    if (!report?.updatedAt || !report.inspections?.length || report.site !== current.site) continue;
+    const day = report.updatedAt.slice(0, 10);
+    if (history.at(-1)?.day === day) history.pop();
+    history.push({
+      day, total: report.inspections.length,
+      indexed: report.inspections.filter(i => i.verdict === "PASS").length,
+      unknown: report.inspections.filter(i => i.verdict === "UNKNOWN").length,
+    });
+  }
+  return { ...current, history: history.slice(-90) };
+}
+
+async function sitemapStatus(endpoint: string, headers: HeadersInit): Promise<SitemapStatus> {
+  try {
+    const data = await google(endpoint, { headers });
+    const map = data.sitemap?.find((item: { path: string }) => item.path === publicSiteUrl + "/sitemap.xml");
+    if (!map) return { status: "missing" };
+    const web = map.contents?.find((entry: { type: string }) => entry.type === "web");
+    return {
+      status: map.isPending ? "pending" : map.lastDownloaded ? "processed" : "unread",
+      ...(map.lastDownloaded && { downloaded: String(map.lastDownloaded) }),
+      ...(web?.submitted != null && { submitted: Number(web.submitted) }),
+      errors: Number(map.errors ?? 0), warnings: Number(map.warnings ?? 0),
+    };
+  } catch {
+    return { status: "unavailable" };
+  }
+}
 
 export class SiteMissing extends Error {}
 
@@ -82,8 +124,9 @@ export async function getReport(token: string, urls: string[] = []): Promise<Rep
     });
     return data.rows ?? [];
   }
-  const [total, queries, pages, prior, days] = await Promise.all([
+  const [total, queries, pages, prior, days, sitemap] = await Promise.all([
     rows([]), rows(["query"]), rows(["page"]), rows([], previous), rows(["date"]),
+    sitemapStatus(api + "/" + encodeURIComponent(site) + "/sitemaps", headers),
   ]);
   const daily = Array.from({ length: 28 }, (_, i) => {
     const date = day(30 - i);
@@ -108,7 +151,7 @@ export async function getReport(token: string, urls: string[] = []): Promise<Rep
   }
   const inspections = await Promise.all(urls.map(inspect));
   return {
-    site, ...period, totals: total[0] ?? null, queries, pages, daily, inspections,
+    site, ...period, totals: total[0] ?? null, queries, pages, daily, inspections, sitemap,
     previous: { ...previous, totals: prior[0] ?? null }, updatedAt: new Date().toISOString(),
   };
 }

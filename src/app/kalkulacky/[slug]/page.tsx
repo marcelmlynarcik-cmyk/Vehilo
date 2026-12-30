@@ -27,6 +27,7 @@ export default async function CalculatorPage(props: Props) {
     <main className="min-h-dvh bg-[#f4f1ea] text-[#101418]">
       <div className="mx-auto max-w-5xl space-y-7 px-4 py-8 sm:px-8">
         <Link className="inline-block py-2 font-semibold" href="/">← Vehilo</Link>
+        <Link href="/kalkulacky" className="ml-4 inline-block py-2 font-semibold text-emerald-800 underline">Všechny kalkulačky</Link>
         <header className="space-y-3">
           <p className="font-semibold text-emerald-800">Zdarma bez registrace</p>
           <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-5xl">{tool.title}</h1>

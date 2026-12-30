@@ -284,6 +284,7 @@ async function Landing({
 
       <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 md:px-8">
         <h2 className="text-3xl font-semibold tracking-tight">Kalkulačky zdarma bez registrace</h2>
+        <Link className="inline-block py-3 font-semibold underline underline-offset-4" href="/kalkulacky">Porovnat výpočty a příklady nákladů na auto →</Link>
         <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {calculators.map(tool => (
             <Link key={tool.slug} href={"/kalkulacky/" + tool.slug}

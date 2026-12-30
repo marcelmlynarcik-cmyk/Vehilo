@@ -1,7 +1,7 @@
 import "server-only";
 import { getVercelOidcToken } from "@vercel/oidc";
 import sitemap from "@/app/sitemap";
-import { exchange, FederationError, federationEnabled, getReport, seal, serviceReport, unseal } from "@/lib/gsc";
+import { exchange, FederationError, federationEnabled, getReport, seal, serviceReport, unseal, withHistory, type Report } from "@/lib/gsc";
 import type { getSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export function inspectionUrls() {
@@ -12,8 +12,9 @@ type AdminClient = NonNullable<ReturnType<typeof getSupabaseAdminClient>>;
 
 export async function refreshReport(db: AdminClient, id: string, serviceOnly = false) {
   const table = db.from("gsc_connections");
-  const { data, error } = await table.select("encrypted_token").eq("admin_id", id).maybeSingle();
+  const { data, error } = await table.select("encrypted_token, report").eq("admin_id", id).maybeSingle();
   if (error || (!data && !serviceOnly)) throw new Error("Missing connection");
+  const previous = data?.report as Report | undefined;
   let fallbackStage: string | undefined;
   if (federationEnabled) {
     const report = await serviceReport(getVercelOidcToken, inspectionUrls()).catch(failure => {
@@ -24,8 +25,8 @@ export async function refreshReport(db: AdminClient, id: string, serviceOnly = f
     if (report) {
       // Preserve the existing encrypted OAuth grant until the owner removes it.
       const saved = data
-        ? await table.update({ report }).eq("admin_id", id).select("admin_id").single()
-        : await table.insert({ admin_id: id, encrypted_token: "", report });
+        ? await table.update({ report: withHistory(report, previous) }).eq("admin_id", id).select("admin_id").single()
+        : await table.insert({ admin_id: id, encrypted_token: "", report: withHistory(report) });
       if (saved.error) throw new Error("Report update failed");
       return;
     }
@@ -37,7 +38,7 @@ export async function refreshReport(db: AdminClient, id: string, serviceOnly = f
   });
   const report = await getReport(grant.access_token, inspectionUrls());
   const saved = await table.update({
-    report: { ...report, source: "oauth", ...(fallbackStage ? { fallbackStage } : {}) },
+    report: { ...withHistory(report, previous), source: "oauth", ...(fallbackStage ? { fallbackStage } : {}) },
     ...(grant.refresh_token ? { encrypted_token: seal(grant.refresh_token, id) } : {}),
   }).eq("admin_id", id).select("admin_id").single();
   if (saved.error) throw new Error("Report update failed");

@@ -25,6 +25,7 @@ export async function SearchConsole({ id, status }: { id: string; status?: strin
   const result = await db?.from("gsc_connections").select("report").eq("admin_id", id).maybeSingle();
   const report = result?.data?.report as Report | undefined;
   const previous = report?.previous;
+  const map = report?.sitemap;
   const inspections = report?.inspections ?? [];
   const indexed = inspections.filter(item => item.verdict === "PASS").length;
   const metrics = [
@@ -76,6 +77,31 @@ export async function SearchConsole({ id, status }: { id: string; status?: strin
                 }))} />
             ))}
           </div>
+        )}
+        <section className="space-y-2 rounded-xl border p-4 text-sm">
+          <h3 className="font-semibold">Mapa webu · <a className="text-teal-300 underline" href="/sitemap.xml">sitemap.xml</a></h3>
+          {!map ? <p>Stav se zobrazí po příští aktualizaci.</p> :
+            map.status === "unavailable" ? <p>Stav mapy se nepodařilo načíst.</p> :
+            map.status === "missing" ? <p>Google mapu v seznamu této služby nevrátil. Ověřte její odeslání v Search Console.</p> :
+            <>
+              <p>{map.status === "pending" ? "Čeká na zpracování" : map.status === "unread" ? "Bez potvrzeného stažení" : "Staženo"}
+                {map.downloaded && " · poslední stažení " + date(map.downloaded)}</p>
+              <p>Webové adresy podle Googlu: {map.submitted ?? "—"} · chyby: {map.errors} · upozornění: {map.warnings}</p>
+            </>}
+          <a className="inline-block py-1 text-teal-300 underline"
+            href={"https://search.google.com/search-console/sitemaps?resource_id=" + encodeURIComponent(report.site)}>
+            Otevřít mapy webu v Google Search Console
+          </a>
+        </section>
+        {!!report.history?.length && (
+          <details>
+            <summary className="cursor-pointer py-3 font-semibold">Vývoj indexace</summary>
+            {report.history.slice().reverse().map(point => (
+              <p key={point.day} className="border-t py-2 text-sm">
+                {date(point.day)} · potvrzeno {point.indexed} z {point.total} · neověřeno {point.unknown}
+              </p>
+            ))}
+          </details>
         )}
         {inspections.length > 0 && (
           <details>

@@ -83,7 +83,17 @@ export default async function SeoLandingPage({ params }: SeoLandingPageProps) {
         <div className="min-w-0">
           <h2 className="text-2xl font-bold">{page.exampleTitle}</h2>
           <p className="mt-3 leading-7">{page.example}</p>
-          {calculators.filter(tool => tool.topic === slug).map(tool => (
+          <p className="mt-4 leading-7">
+            {slug === "dokumenty-k-vozidlu" ? "Z faktur za opravy zjistíte, kolik stojí provoz auta." :
+              slug === "pripominky-stk-servisu" ? "Do ročního rozpočtu započítejte i technickou kontrolu a pravidelný servis." :
+              slug === "servisni-historie-vozidla" ? "Sečtěte cenu oprav za rok a přidejte ji k výdajům za palivo." :
+              "Chcete porovnat cenu jedné jízdy s dlouhodobými náklady?"}{" "}
+            <Link href="/kalkulacky" className="font-semibold text-emerald-800 underline">Vyberte si výpočet nákladů na auto.</Link>
+          </p>
+          {calculators.filter(tool => tool.topic === slug ||
+            (tool.slug === "cena-za-kilometr" && ["dokumenty-k-vozidlu", "servisni-historie-vozidla"].includes(slug)) ||
+            (tool.slug === "naklady-na-vlastnictvi-auta" && ["pripominky-stk-servisu", "evidence-nakladu-na-auto"].includes(slug)) ||
+            (tool.slug === "cena-cesty" && slug === "sprava-auta")).map(tool => (
             <Link key={tool.slug} href={"/kalkulacky/" + tool.slug}
               className="mt-2 block py-3 font-semibold text-emerald-800 underline underline-offset-4">
               {tool.title} →

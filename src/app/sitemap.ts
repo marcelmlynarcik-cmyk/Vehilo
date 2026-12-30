@@ -6,16 +6,20 @@ import { publicSiteUrl } from "@/lib/site";
 export default function sitemap(): MetadataRoute.Sitemap {
   const homeUrl = `${publicSiteUrl}/`;
 
+  // Update only for substantive edits to the corresponding pages.
+  const calculatorLinks = "2026-12-30";
   return [
-    { url: homeUrl, changeFrequency: "weekly", priority: 1 },
-    ...calculators.map(({ slug }) => ({ url: `${publicSiteUrl}/kalkulacky/${slug}` })),
+    { url: homeUrl, lastModified: calculatorLinks, changeFrequency: "weekly", priority: 1 },
+    { url: `${publicSiteUrl}/kalkulacky`, lastModified: calculatorLinks },
+    ...calculators.map(({ slug }) => ({ url: `${publicSiteUrl}/kalkulacky/${slug}`, lastModified: calculatorLinks })),
     ...seoPages.map((page) => ({
       url: `${publicSiteUrl}/${page.slug}`,
+      lastModified: calculatorLinks,
       changeFrequency: "monthly" as const,
       priority: 0.75,
     })),
-    { url: `${publicSiteUrl}/ochrana-osobnich-udaju`, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${publicSiteUrl}/podminky-pouzivani`, changeFrequency: "monthly", priority: 0.5 },
-    { url: `${publicSiteUrl}/kontakt`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${publicSiteUrl}/ochrana-osobnich-udaju`, lastModified: "2026-12-21" },
+    { url: `${publicSiteUrl}/podminky-pouzivani`, lastModified: "2026-12-21" },
+    { url: `${publicSiteUrl}/kontakt`, lastModified: "2026-12-15" },
   ];
 }

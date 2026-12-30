@@ -10,7 +10,7 @@ const hooks = registerHooks({
     return next(name, context);
   },
 });
-const { seal, unseal, getReport, SiteMissing, serviceReport } = await import("../src/lib/gsc.ts");
+const { seal, unseal, getReport, SiteMissing, serviceReport, withHistory } = await import("../src/lib/gsc.ts");
 hooks.deregister();
 
 test("encrypted grants are bound to one admin and pending OAuth state", () => {
@@ -99,4 +99,38 @@ test("federation errors identify the failed stage without exposing credentials",
   await assert.rejects(serviceReport(async () => "fake", []), { stage: "sts" });
   await assert.rejects(serviceReport(async () => { throw new Error("private"); }, []),
     { stage: "oidc", message: "Search Console federation failed" });
+});
+
+test("sitemap diagnostics use the selected property and isolate Google failures", async t => {
+  let response = { sitemap: [
+    { path: "https://www.vehilo.eu/other.xml" },
+    { path: "https://www.vehilo.eu/sitemap.xml", lastDownloaded: "2026-12-20T10:00:00Z",
+      warnings: "2", errors: "1", contents: [{type:"image", submitted:"40"}, {type:"web", submitted:"15"}] },
+  ] };
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (url.endsWith("/sitemaps")) {
+      assert.ok(url.endsWith("/sc-domain%3Avehilo.eu/sitemaps"));
+      assert.equal(init.body, undefined);
+      return response ? Response.json(response) : new Response(null, {status:503});
+    }
+    return Response.json(init.body ? { rows: [{ clicks: 4 }] } : { siteEntry: [{siteUrl:"sc-domain:vehilo.eu"}] });
+  });
+  assert.deepEqual((await getReport("fixture")).sitemap, {
+    status:"processed", downloaded:"2026-12-20T10:00:00Z", submitted:15, errors:1, warnings:2,
+  });
+  response = {};
+  assert.equal((await getReport("fixture")).sitemap.status, "missing");
+  response = null;
+  const report = await getReport("fixture");
+  assert.equal(report.sitemap.status, "unavailable");
+  assert.equal(report.totals.clicks, 4);
+});
+
+test("index history imports the last report and replaces same-day checks", () => {
+  const snapshot = (day, verdict) => ({site:"sc-domain:vehilo.eu", updatedAt:day+"T10:00:00Z",
+    inspections:[{verdict:"PASS"},{verdict}]});
+  const first = withHistory(snapshot("2026-12-22","UNKNOWN"),snapshot("2026-12-21","NEUTRAL"));
+  assert.equal(first.history[1].unknown,1);
+  const next = withHistory(snapshot("2026-12-22","PASS"),first);
+  assert.deepEqual(next.history.map(h=>h.indexed),[1,2]);
 });
