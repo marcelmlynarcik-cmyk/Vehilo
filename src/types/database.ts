@@ -342,6 +342,7 @@ export interface Database {
     Functions: {
       delete_own_account: { Args: { confirmation:string }; Returns:boolean };
       family_list: { Args: never; Returns: Json };
+      family_month: { Args: {car_id:string; month_start:string}; Returns:Json };
       family_history: { Args: {car_id:string; page_no:number}; Returns:Json };
       family_change: { Args: {op:string; item:string; payload:Json}; Returns:string };
       record_activity: { Args: never; Returns: undefined };

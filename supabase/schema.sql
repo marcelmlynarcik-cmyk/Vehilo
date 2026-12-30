@@ -699,3 +699,33 @@ returns jsonb language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.family_change(text,uuid,jsonb),public.family_list(),public.family_history(uuid,integer) from public,anon;
 grant execute on function public.family_change(text,uuid,jsonb),public.family_list(),public.family_history(uuid,integer) to authenticated;
+
+-- Monthly aggregates expose the same records as family_history, without user IDs.
+create or replace function public.family_month(car_id uuid, month_start date)
+returns jsonb language sql stable security definer set search_path='' as $$
+ with car as (
+   select v.id,v.user_id,v.currency from public.vehicles v
+   where v.id=car_id and (v.user_id=auth.uid() or
+     (v.status='active' and exists(select from public.vehicle_shares s
+       where s.vehicle_id=v.id and s.owner_id=v.user_id and s.member_id=auth.uid())))
+ ), entries as (
+   select a.driver,a.expense is null as owner,e.currency,e.amount as costs,0::numeric as energy
+   from car c join public.expenses e on e.vehicle_id=c.id and e.user_id=c.user_id
+   left join public.family_authors a on a.expense=e.id
+   where e.date>=month_start and e.date<month_start+interval '1 month'
+   union all
+   select a.driver,a.energy is null,c.currency,0::numeric,e.total_price
+   from car c join public.energy_entries e on e.vehicle_id=c.id and e.user_id=c.user_id
+   left join public.family_authors a on a.energy=e.id
+   where e.date>=month_start and e.date<month_start+interval '1 month'
+ ), totals as (
+   select driver,owner,currency,sum(costs) costs,sum(energy) energy,count(*) records
+   from entries group by driver,owner,currency
+ )
+ select coalesce(jsonb_agg(jsonb_build_object('owner',t.owner,'author',nullif(btrim(p.name),''),
+   'currency',t.currency,'costs',t.costs,'energy',t.energy,'records',t.records)
+   order by t.currency,t.owner desc,t.costs+t.energy desc,t.driver),'[]'::jsonb)
+ from totals t left join public.profiles p on p.id=t.driver
+$$;
+revoke all on function public.family_month(uuid,date) from public,anon;
+grant execute on function public.family_month(uuid,date) to authenticated;

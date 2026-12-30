@@ -1,3 +1,5 @@
+import { SharedCars } from "@/components/app-shell/shared-cars";
+import { loadShares } from "@/lib/data/family";
 import { getTranslator } from "@/lib/i18n/server";
 import Image from "next/image";
 import Link from "next/link";
@@ -25,15 +27,14 @@ import { formatNumber, sumEnergyCost, sumServiceCost } from "@/lib/calculations/
 import type { GarageData, Vehicle } from "@/types/domain";
 
 export default async function VehiclesPage() {
-  const t = await getTranslator();
-  const data = await loadVehicleListData();
+  const [t, data, shares] = await Promise.all([getTranslator(), loadVehicleListData(), loadShares()]);
   const activeVehicles = data.vehicles.filter((vehicle) => vehicle.status === "active");
   const archivedVehicles = data.vehicles.filter(vehicle => vehicle.status === "archived").length;
   const totalMileage = data.vehicles.reduce((total, vehicle) => total + vehicle.current_mileage, 0);
 
   return (
     <div className="space-y-6">
-      <Link href="/family" className="inline-flex min-h-11 items-center rounded-xl border px-4 font-semibold text-teal-300">Rodinná garáž →</Link>
+      <SharedCars shares={shares} sk={t.locale === "sk-SK"} />
       <VehiclesHero
         activeVehicles={activeVehicles.length}
         archivedVehicles={archivedVehicles}
@@ -43,7 +44,7 @@ export default async function VehiclesPage() {
       {data.vehicles.length === 0 ? (
         <EmptyState
           icon={Car}
-          title={t("Zatím žádné vozidlo")}
+          title={shares?.some(s => !s.owner) ? (t.locale === "sk-SK" ? "Zatiaľ bez vlastného vozidla" : "Zatím bez vlastního vozidla") : t("Zatím žádné vozidlo")}
           description={t("Přidejte první skutečné vozidlo. Vehilo přizpůsobí pole pro palivo, energii a servis podle typu pohonu.")}
         />
       ) : (

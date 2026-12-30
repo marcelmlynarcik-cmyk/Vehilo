@@ -5,20 +5,10 @@ import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { pragueDay } from "@/lib/calculations/monthly";
 import { FamilyForm, OwnerForms } from "./form";
 
-type Share = {
-  id: string;
-  vehicle: string;
-  car: string;
-  owner: boolean;
-  accepted: boolean;
-  active: boolean;
-  email: string;
-  mode: "drive" | "read";
-  expires: string;
-  power: string;
-  currency: string;
-  km: number | null;
-};
+import { loadShares, type Share } from "@/lib/data/family";
+import { familyMonth, type DriverTotal } from "@/lib/calculations/family-month";
+import { DriverSummary } from "./summary";
+
 type Entry = {
   id: string;
   date: string;
@@ -38,7 +28,7 @@ const input =
 export default async function Family({
   searchParams,
 }: {
-  searchParams: Promise<{ car?: string; p?: string }>;
+  searchParams: Promise<{ car?: string; p?: string; month?: string }>;
 }) {
   const t = await getTranslator();
   const say = (cs: string, sk: string) => (t.locale === "sk-SK" ? sk : cs);
@@ -48,13 +38,12 @@ export default async function Family({
   );
   const db = await getSupabaseServerClient();
   if (!db) return <p>{error}</p>;
-  const [params, { data }, list] = await Promise.all([
+  const [params, { data }, shares] = await Promise.all([
     searchParams,
     loadGarageData(),
-    db.rpc("family_list"),
+    loadShares(),
   ]);
-  if (list.error) return <p role="alert">{error}</p>;
-  const shares = list.data as unknown as Share[];
+  if (!shares) return <p role="alert">{error}</p>;
   const cars = [
     ...data.vehicles.map((v) => ({
       id: v.id,
@@ -66,13 +55,18 @@ export default async function Family({
       .filter((s) => !s.owner && s.accepted)
       .map((s) => ({ id: s.vehicle, name: s.car, active: s.active, share: s })),
   ];
-  const car = cars.find((c) => c.id === params.car) ?? cars[0];
+  const car = params.car ? cars.find((c) => c.id === params.car) : cars[0];
+  const pending = shares.some(s => !s.owner && !s.accepted);
   const guest = car?.share;
   const page = Math.min(5000, Math.max(0, parseInt(params.p ?? "0", 10) || 0));
-  const history =
-    car && (!guest || car.active)
-      ? await db.rpc("family_history", { car_id: car.id, page_no: page })
-      : null;
+  const today = pragueDay(new Date());
+  const month = familyMonth(params.month, today);
+  const [history, totals] = car && (!guest || car.active)
+    ? await Promise.all([
+        db.rpc("family_history", { car_id: car.id, page_no: page }),
+        db.rpc("family_month", { car_id: car.id, month_start: month + "-01" }),
+      ])
+    : [null, null];
   const rows = (history?.data ?? []) as unknown as Entry[];
   const read = say("Pouze čtení", "Iba čítanie");
   const drive = say("Čtení a přidávání", "Čítanie a pridávanie");
@@ -81,7 +75,6 @@ export default async function Family({
     new Date(d).toLocaleDateString(t.locale, { timeZone: "Europe/Prague" });
   const until = (s: Share) =>
     "Pozvánka do" + " " + date(s.expires);
-  const today = pragueDay(new Date());
   const charge = guest?.power === "electric";
   const hybrid = guest?.power === "plug_in_hybrid";
   return (
@@ -118,7 +111,7 @@ export default async function Family({
           <Link
             className={
               "rounded-xl border p-3 [overflow-wrap:anywhere] " +
-              (c.id === car.id ? "bg-primary text-primary-foreground" : "")
+              (c.id === car?.id ? "bg-primary text-primary-foreground" : "")
             }
             href={"/family?car=" + c.id}
             key={c.id}
@@ -129,7 +122,9 @@ export default async function Family({
         ))}
       </nav>
       {!car ? (
-        <Link href="/vehicles/new">
+        params.car && !shares.some(s => !s.owner && s.vehicle === params.car) ? (
+          <p role="status">{say("Toto vozidlo už není dostupné.", "Toto vozidlo už nie je dostupné.")} <Link href="/family" className="underline">Rodinná garáž</Link></p>
+        ) : pending ? null : <Link href="/vehicles/new">
           {say("Přidat vlastní vozidlo", "Pridať vlastné vozidlo")} →
         </Link>
       ) : (
@@ -145,7 +140,7 @@ export default async function Family({
           {guest ? (
             <section className={panel}>
               <h2 className="text-xl font-bold">
-                {car.name} · {guest.km} km
+                {car.name}{car.active && guest.km != null && " · " + guest.km + " km"}
               </h2>
               <p>
                 {guest.email} · {role(guest)}
@@ -360,6 +355,10 @@ export default async function Family({
               </OwnerForms>
             </section>
           )}
+          {totals && (
+            <DriverSummary car={car.id} sk={t.locale === "sk-SK"} month={month} latest={today.slice(0,7)}
+              rows={totals.error ? null : totals.data as unknown as DriverTotal[]} />
+          )}
           {history && (
             <section className={panel}>
               <h2 className="text-xl font-bold">
@@ -389,12 +388,12 @@ export default async function Family({
               ))}
               <div className="flex gap-4 text-primary">
                 {page > 0 && (
-                  <Link href={`/family?car=${car.id}&p=${page - 1}`}>
+                  <Link href={`/family?car=${car.id}&month=${month}&p=${page - 1}`}>
                     ← {say("Novější", "Novšie")}
                   </Link>
                 )}
                 {rows.length > 20 && (
-                  <Link href={`/family?car=${car.id}&p=${page + 1}`}>
+                  <Link href={`/family?car=${car.id}&month=${month}&p=${page + 1}`}>
                     {say("Starší", "Staršie")} →
                   </Link>
                 )}

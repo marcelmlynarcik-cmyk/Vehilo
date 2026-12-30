@@ -1,3 +1,5 @@
+import { SharedCars } from "@/components/app-shell/shared-cars";
+import { loadShares } from "@/lib/data/family";
 import { fleetOwnership } from "@/lib/calculations/ownership";
 import { getTranslator } from "@/lib/i18n/server";
 import { InstallGuide } from "@/components/settings/install-guide";
@@ -30,6 +32,8 @@ export default async function DashboardPage({
   const selected = garage.vehicles.find((v) => v.id === id);
   const currency = data.profile?.currency ?? "CZK";
   const first = !garage.vehicles.length;
+  const shares = first && authenticated ? await loadShares() : [];
+  const incoming = shares?.some(s => !s.owner);
   const hasCosts = data.expenses.length + data.serviceEntries.length + data.energyEntries.length > 0;
   const costPerKm = fleetOwnership(data,currency).operatingRate;
   const urgent = data.reminders.filter((r) => r.status === "overdue" || r.status === "due_soon").length;
@@ -51,7 +55,8 @@ export default async function DashboardPage({
   }));
   return (
     <div className="space-y-5">
-      {authenticated && <InstallGuide />}
+      {first && authenticated && <SharedCars shares={shares} sk={t.locale === "sk-SK"} />}
+      {authenticated && !incoming && <InstallGuide />}
       <section
         className="relative isolate overflow-hidden rounded-[26px] border bg-cover bg-[center_66%] p-5 sm:p-7"
         style={{
@@ -64,9 +69,9 @@ export default async function DashboardPage({
           {t("Moje garáž")}
         </p>
         <h1 className="break-words text-3xl font-extrabold tracking-tight sm:text-4xl">
-          {first ? t("Přidejte první vozidlo") : (selected?.name ?? t("Přehled garáže"))}
+          {incoming ? (t.locale === "sk-SK" ? "Vlastné vozidlo je voliteľné" : "Vlastní vozidlo je volitelné") : first ? t("Přidejte první vozidlo") : (selected?.name ?? t("Přehled garáže"))}
         </h1>
-        {first && (
+        {first && !incoming && (
           <p className="mt-3 max-w-lg text-base leading-relaxed text-slate-200">
             {t("Začněte názvem, značkou, modelem a stavem tachometru. Potom můžete zapsat první tankování, servis nebo termín STK.")}
           </p>

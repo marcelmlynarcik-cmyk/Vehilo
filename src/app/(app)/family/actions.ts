@@ -33,6 +33,10 @@ export async function changeShare(_: string, form: FormData) {
     .retry(false);
   if (error || !data) return "failed";
   if (data === "saved") revalidatePath("/(app)", "layout");
+  if (data === "accepted" || data === "removed") {
+    revalidatePath("/dashboard");
+    revalidatePath("/vehicles");
+  }
   revalidatePath("/family");
   if (data !== "invited") return data;
   const sk = field("lang") === "sk";
