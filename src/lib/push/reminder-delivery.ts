@@ -1,5 +1,6 @@
 import "server-only";
 
+import { supportMailto } from "@/lib/contact";
 import { after } from "next/server";
 import webpush, { type PushSubscription } from "web-push";
 import { getSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -11,7 +12,7 @@ type VehicleRow = Database["public"]["Tables"]["vehicles"]["Row"];
 type PushSubscriptionRow = Database["public"]["Tables"]["push_subscriptions"]["Row"];
 type NotificationKind = "due_soon" | "overdue";
 
-const vapidSubject = process.env.VAPID_SUBJECT ?? "mailto:marcel.mlynarcik@gmail.com";
+const vapidSubject = process.env.VAPID_SUBJECT || supportMailto;
 const vapidPublicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY;
 

@@ -3,63 +3,28 @@ import { publicMetadata } from "@/lib/public-metadata";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  BarChart3,
   Bell,
   Car,
   CheckCircle2,
   FileText,
-  Fuel,
   Gauge,
   LockKeyhole,
   ShieldCheck,
   Sparkles,
-  Wrench,
 } from "lucide-react";
 import { signInWithGoogle } from "@/app/auth/actions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { supportEmail, supportMailto } from "@/lib/contact";
 import { legalLinks } from "@/lib/legal";
-import { seoPages } from "@/lib/seo-pages";
+import { featurePages } from "@/lib/feature-pages";
+import { topicPages } from "@/lib/seo-pages";
 import { publicSiteLogoUrl, publicSiteUrl } from "@/lib/site";
 
 const heroMetrics = [
   { label: "Náklady", value: "Měsíce i celkem", tone: "text-emerald-300" },
   { label: "Provoz", value: "Kč/km", tone: "text-sky-300" },
   { label: "Termíny", value: "Servis a STK", tone: "text-amber-300" },
-];
-
-const productAreas = [
-  {
-    title: "Vozidla a garáž",
-    description: "Uložte jedno auto i více vozidel včetně nájezdu, typu pohonu, nákupních údajů a základních detailů.",
-    icon: Car,
-  },
-  {
-    title: "Náklady a provoz",
-    description: "Evidujte výdaje, servis, palivo a nabíjení. Dashboard počítá měsíční náklady, cenu za kilometr i celkové vlastnictví.",
-    icon: BarChart3,
-  },
-  {
-    title: "Palivo a nabíjení",
-    description: "Formuláře a přehledy se přizpůsobují benzínu, naftě, hybridům, elektromobilům, LPG i CNG.",
-    icon: Fuel,
-  },
-  {
-    title: "Servisní historie",
-    description: "Servisní záznamy ukládají typ práce, poskytovatele, díly, cenu, fakturu a poznámky ke konkrétnímu vozidlu.",
-    icon: Wrench,
-  },
-  {
-    title: "Připomínky v aplikaci",
-    description: "Datumové, kilometrové i kombinované připomínky jde vytvořit, upravit, odložit, dokončit nebo zopakovat.",
-    icon: Bell,
-  },
-  {
-    title: "Přílohy k záznamům",
-    description: "Výdaje podporují účtenky a servisní záznamy podporují faktury. Samostatný modul dokumentů se dál rozšiřuje.",
-    icon: FileText,
-  },
 ];
 
 const trustItems = [
@@ -155,10 +120,11 @@ async function Landing({
                 </form>
                 <div className="flex items-center gap-2 text-sm text-white/62">
                   <LockKeyhole className="size-4 text-emerald-300" aria-hidden="true" />
-                  Vaše data patří jen vašemu účtu.
+                  Vy rozhodujete, které auto budete sdílet.
                 </div>
               </div>
 
+              <a href="#funkce" className="inline-block py-2 font-semibold text-teal-300 underline underline-offset-4">Prohlédnout funkce bez přihlášení ↓</a>
               {(params.auth === "deleted" || params.auth === "deleted-sk") && (
                 <p role="status" className="rounded-xl border border-teal-400/40 p-3 text-teal-200">
                   {params.auth === "deleted-sk" ? "Tvoj účet Vehilo bol vymazaný." : "Tvůj účet Vehilo byl smazán."}
@@ -251,32 +217,29 @@ async function Landing({
         </div>
       </section>
 
-      <section className="mx-auto grid w-full max-w-7xl gap-8 px-4 py-12 sm:px-6 md:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:py-16">
-        <div className="space-y-4">
-          <Badge variant="outline" className="border-[#101418]/15 bg-white/60 text-[#101418]">
-            Co budete mít po ruce
-          </Badge>
-          <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-            Praktická garáž pro každodenní provoz, servis i dlouhodobé náklady.
-          </h2>
-          <p className="text-base leading-7 text-[#4b535b]">
-            Aplikace už pracuje s reálnými daty: vozidla, výdaje, tankování, nabíjení, servis, účtenky,
-            faktury a připomínky jsou navázané na konkrétní vozidlo a přihlášený účet.
-          </p>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          {productAreas.map((area) => {
+      <section id="funkce" className="mx-auto max-w-7xl scroll-mt-16 px-4 py-12 sm:px-6 md:px-8">
+        <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">Co všechno Vehilo umí?</h2>
+        <p className="mt-3 text-[#4b535b]">Otevřete si ukázku s příkladem přímo z aplikace. Bez registrace.</p>
+        <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {featurePages.map((area, index) => {
             const Icon = area.icon;
-
+            const featured = index === 0;
             return (
-              <article key={area.title} className="rounded-2xl border border-[#101418]/10 bg-white p-5 shadow-sm">
-                <div className="mb-5 flex size-10 items-center justify-center rounded-xl bg-[#101418] text-white">
-                  <Icon className="size-5" aria-hidden="true" />
-                </div>
-                <h3 className="text-base font-semibold">{area.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-[#5d656d]">{area.description}</p>
-              </article>
+              <Link key={area.slug} href={`/${area.slug}`}
+                className={`group flex flex-col rounded-3xl border p-5 transition-colors sm:p-6 ${featured
+                  ? "border-[#09161d] bg-[#09161d] text-white hover:bg-emerald-950 md:col-span-2 lg:col-span-1 lg:row-span-2"
+                  : "border-black/10 bg-white hover:border-emerald-700"}`}>
+                <Icon className={featured ? "size-6 text-teal-300" : "size-6 text-emerald-800"} aria-hidden="true" />
+                <h3 className="mt-3 text-xl font-bold">{area.title}</h3>
+                <p className={`my-3 text-sm leading-6 ${featured ? "text-white/80" : "text-[#4b535b]"}`}>{area.description}</p>
+                {featured && (
+                  <Image src="/ukazky/family.webp" width={390} height={844} alt="Ukázka oprávnění řidiče v rodinné garáži"
+                    className="mx-auto mb-4 hidden w-36 rounded-2xl border border-white/15 lg:block" />
+                )}
+                <span className={`mt-auto pt-2 text-sm font-semibold group-hover:underline ${featured ? "text-teal-300" : "text-emerald-800"}`}>
+                  Prohlédnout ukázku →
+                </span>
+              </Link>
             );
           })}
         </div>
@@ -306,7 +269,7 @@ async function Landing({
             </h2>
           </div>
           <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {seoPages.map((page) => {
+            {topicPages.map((page) => {
               const Icon = page.icon;
 
               return (

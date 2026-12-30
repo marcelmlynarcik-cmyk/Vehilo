@@ -2117,7 +2117,7 @@ All items below are `P0 – Launch blocker` and must be closed before activating
 - Confirmed Vercel `/auth/callback` URL is added to Supabase Auth redirect URLs.
 - Approved the refreshed landing page design as the visual direction for the rest of the app.
 - Confirmed the remaining plan still matches the intended direction.
-- Imported `Import golf data/My_Car_Costs_20260712-101336.csv` into Supabase for Google user `marcel.mlynarcik@gmail.com`.
+- Imported `Import golf data/My_Car_Costs_20260712-101336.csv` into Supabase for the original owner account.
 - Created vehicle `Golfík` as a diesel Volkswagen Golf with `420651` km and `CZK` currency.
 - Imported 8 expense records, 166 diesel fuel cost records and 31 service records.
 - Refined imported Golf metadata: Golf V 2.0 TDI 103 kW, manual, hatchback, plate `5AL0570`, purchased from AAA Auto Brno on 2016-04-25 with 189000 km for 150000 CZK.

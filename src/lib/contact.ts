@@ -1,3 +1,3 @@
-export const supportEmail = "marcel.mlynarcik@gmail.com";
+export const supportEmail = "info@vehilo.eu";
 
 export const supportMailto = `mailto:${supportEmail}`;

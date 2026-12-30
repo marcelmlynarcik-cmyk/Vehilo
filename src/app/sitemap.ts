@@ -18,8 +18,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.75,
     })),
-    { url: `${publicSiteUrl}/ochrana-osobnich-udaju`, lastModified: "2026-12-21" },
-    { url: `${publicSiteUrl}/podminky-pouzivani`, lastModified: "2026-12-21" },
-    { url: `${publicSiteUrl}/kontakt`, lastModified: "2026-12-15" },
+    { url: `${publicSiteUrl}/ochrana-osobnich-udaju`, lastModified: "2026-12-30" },
+    { url: `${publicSiteUrl}/podminky-pouzivani`, lastModified: "2026-12-30" },
+    { url: `${publicSiteUrl}/kontakt`, lastModified: "2026-12-30" },
   ];
 }

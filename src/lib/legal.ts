@@ -1,7 +1,9 @@
+import { supportEmail } from "@/lib/contact";
+
 export const legalOperator = {
   name: "Marcel Mlynarčík",
   location: "Nezamyslice, Česká republika",
-  email: "marcel.mlynarcik@gmail.com",
+  email: supportEmail,
   serviceName: "Vehilo",
   minimumAge: 15,
   effectiveDate: "4. srpna 2026",

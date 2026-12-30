@@ -1,3 +1,4 @@
+import { signInWithGoogle } from "@/app/auth/actions";
 import Image from "next/image";
 import { calculators } from "@/lib/calculators";
 import { publicMetadata } from "@/lib/public-metadata";
@@ -83,22 +84,30 @@ export default async function SeoLandingPage({ params }: SeoLandingPageProps) {
         <div className="min-w-0">
           <h2 className="text-2xl font-bold">{page.exampleTitle}</h2>
           <p className="mt-3 leading-7">{page.example}</p>
-          <p className="mt-4 leading-7">
-            {slug === "dokumenty-k-vozidlu" ? "Z faktur za opravy zjistíte, kolik stojí provoz auta." :
-              slug === "pripominky-stk-servisu" ? "Do ročního rozpočtu započítejte i technickou kontrolu a pravidelný servis." :
-              slug === "servisni-historie-vozidla" ? "Sečtěte cenu oprav za rok a přidejte ji k výdajům za palivo." :
-              "Chcete porovnat cenu jedné jízdy s dlouhodobými náklady?"}{" "}
-            <Link href="/kalkulacky" className="font-semibold text-emerald-800 underline">Vyberte si výpočet nákladů na auto.</Link>
-          </p>
-          {calculators.filter(tool => tool.topic === slug ||
-            (tool.slug === "cena-za-kilometr" && ["dokumenty-k-vozidlu", "servisni-historie-vozidla"].includes(slug)) ||
-            (tool.slug === "naklady-na-vlastnictvi-auta" && ["pripominky-stk-servisu", "evidence-nakladu-na-auto"].includes(slug)) ||
-            (tool.slug === "cena-cesty" && slug === "sprava-auta")).map(tool => (
-            <Link key={tool.slug} href={"/kalkulacky/" + tool.slug}
-              className="mt-2 block py-3 font-semibold text-emerald-800 underline underline-offset-4">
-              {tool.title} →
+          {slug === "rodinna-garaz" ? (
+            <Link href="/sprava-vice-vozidel" className="block py-4 font-semibold text-emerald-800 underline">
+              Jak oddělit vlastní auta od sdílených →
             </Link>
-          ))}
+          ) : (
+            <>
+              <p className="mt-4 leading-7">
+                {slug === "dokumenty-k-vozidlu" ? "Z faktur za opravy zjistíte, kolik stojí provoz auta." :
+                  slug === "pripominky-stk-servisu" ? "Do ročního rozpočtu započítejte i technickou kontrolu a pravidelný servis." :
+                  slug === "servisni-historie-vozidla" ? "Sečtěte cenu oprav za rok a přidejte ji k výdajům za palivo." :
+                  "Chcete porovnat cenu jedné jízdy s dlouhodobými náklady?"}{" "}
+                <Link href="/kalkulacky" className="font-semibold text-emerald-800 underline">Vyberte si výpočet nákladů na auto.</Link>
+              </p>
+              {calculators.filter(tool => tool.topic === slug ||
+                (tool.slug === "cena-za-kilometr" && ["dokumenty-k-vozidlu", "servisni-historie-vozidla", "statistiky-auta"].includes(slug)) ||
+                (tool.slug === "naklady-na-vlastnictvi-auta" && ["pripominky-stk-servisu", "evidence-nakladu-na-auto"].includes(slug)) ||
+                (tool.slug === "cena-cesty" && ["sprava-auta", "predikce-nakladu"].includes(slug))).map(tool => (
+                <Link key={tool.slug} href={"/kalkulacky/" + tool.slug}
+                  className="mt-2 block py-3 font-semibold text-emerald-800 underline underline-offset-4">
+                  {tool.title} →
+                </Link>
+              ))}
+            </>
+          )}
           <h2 className="mb-3 mt-8 text-xl font-bold">Časté otázky</h2>
           {page.questions.map(([question, answer]) => (
             <details key={question} className="border-t border-black/15">
@@ -118,12 +127,12 @@ export default async function SeoLandingPage({ params }: SeoLandingPageProps) {
         <div className="rounded-2xl bg-[#101418] p-6 text-white sm:p-8">
           <h2 className="text-2xl font-semibold">Vyzkoušet Vehilo zdarma</h2>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-white/70">
-            Přihlaste se přes Google a přidejte první vozidlo.
+            Přihlaste se přes Google a přidejte auto nebo přijměte pozvánku.
             Svou garáž pak otevřete na mobilu i počítači.
           </p>
-          <Button asChild className="mt-5 bg-white text-[#101418] hover:bg-white/90">
-            <Link href="/">Otevřít aplikaci</Link>
-          </Button>
+          <form action={signInWithGoogle}>
+            <Button type="submit" className="mt-5 bg-white text-[#101418] hover:bg-white/90">Pokračovat přes Google</Button>
+          </form>
         </div>
       </section>
 

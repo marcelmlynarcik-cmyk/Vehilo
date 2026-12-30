@@ -1,3 +1,4 @@
+import { featurePages } from "./feature-pages";
 import { BarChart3, Bell, Car, FileText, Fuel, Wrench, type LucideIcon } from "lucide-react";
 
 export type SeoPage = {
@@ -18,7 +19,7 @@ export type SeoPage = {
   questions: [string, string][];
 };
 
-export const seoPages: SeoPage[] = [
+export const topicPages: SeoPage[] = [
   {
     slug: "sprava-auta",
     title: "Správa auta online zdarma",
@@ -212,6 +213,8 @@ export const seoPages: SeoPage[] = [
     highlights: ["dokumenty k autu", "pojištění vozidla", "STK dokumenty", "kupní smlouva"],
   },
 ];
+
+export const seoPages = [...topicPages, ...featurePages];
 
 export function findSeoPage(slug: string) {
   return seoPages.find((page) => page.slug === slug) ?? null;
