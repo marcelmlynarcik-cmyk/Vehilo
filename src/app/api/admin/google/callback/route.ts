@@ -18,25 +18,31 @@ function finish(status: string) {
 }
 
 async function handle(request: NextRequest) {
+  function complete(status: string) {
+    if (request.method === "POST" && request.headers.get("accept") === "application/json") {
+      return NextResponse.json({ status }, { headers: { "Cache-Control": "no-store" } });
+    }
+    return finish(status);
+  }
   const post = request.method === "POST";
   if (post && request.headers.get("origin") !== publicSiteUrl) return new Response(null, { status: 403 });
   const admin = await getCurrentAdminState();
   if (!admin.isAdmin || !admin.userId) return new Response(null, { status: 403 });
   const id = admin.userId;
   const db = getSupabaseAdminClient();
-  if (!db) return finish("failed");
+  if (!db) return complete("failed");
   const table = db.from("gsc_connections");
   try {
     const action = post ? (await request.formData()).get("action") : null;
     if (action === "disconnect") {
       const { error } = await table.delete().eq("admin_id", id);
-      return finish(error ? "failed" : "removed");
+      return complete(error ? "failed" : "removed");
     }
     if (action === "refresh" || (action === "service" && federationEnabled)) {
       await refreshReport(db, id, action === "service");
-      return finish("ok");
+      return complete("ok");
     }
-    if (!configured) return finish("failed");
+    if (!configured) return complete("failed");
     if (action === "connect") {
       const state = randomBytes(32).toString("base64url");
       const verifier = randomBytes(48).toString("base64url");
@@ -55,18 +61,18 @@ async function handle(request: NextRequest) {
     const params = request.nextUrl.searchParams;
     const state = params.get("state");
     const pending = request.cookies.get(cookie)?.value;
-    if (!pending || !state) return finish("failed");
+    if (!pending || !state) return complete("failed");
     const verifier = unseal(pending, id + ":" + state);
     const code = params.get("code");
-    if (!code) return finish("cancelled");
+    if (!code) return complete("cancelled");
     const grant = await exchange({ code, code_verifier: verifier, grant_type: "authorization_code", redirect_uri: callback });
-    if (!grant.refresh_token) return finish("failed");
+    if (!grant.refresh_token) return complete("failed");
     const report = await getReport(grant.access_token, inspectionUrls());
     const result = await table.upsert({ admin_id: id, encrypted_token: seal(grant.refresh_token, id), report });
-    return finish(result.error ? "failed" : "ok");
+    return complete(result.error ? "failed" : "ok");
   } catch (error) {
-    if (error instanceof FederationError) return finish(error.stage);
-    return finish(error instanceof SiteMissing ? "missing" : "failed");
+    if (error instanceof FederationError) return complete(error.stage);
+    return complete(error instanceof SiteMissing ? "missing" : "failed");
   }
 }
 

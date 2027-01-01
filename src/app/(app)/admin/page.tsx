@@ -44,11 +44,47 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const adminState = await requireAdmin();
   const overview = await loadAdminOverview();
 
+  function renderMetrics(push: boolean) {
+    const metrics = overview.metrics.filter(({ key }) => pushKeys.has(key) === push);
+    const order = ["profiles", "registrations", "vehicles", "reminders"];
+    if (!push) metrics.sort((a, b) => (order.indexOf(a.key) + 1 || 10) - (order.indexOf(b.key) + 1 || 10));
+    if (!metrics.length) return null;
+    return (
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">{push ? "Push připomínky" : "Využití aplikace"}</h2>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          {metrics.map((metric) => (
+            <MetricCard
+              key={metric.key}
+              title={metric.label}
+              value={metric.value?.toLocaleString("cs-CZ") ?? "—"}
+              description={metric.description}
+              icon={metricIcons[metric.key as keyof typeof metricIcons] ?? BarChart3}
+            />
+          ))}
+        </div>
+        {push && (
+          <p className="text-xs text-muted-foreground">
+            Přijetí službou nepotvrzuje zobrazení připomínky na zařízení.
+          </p>
+        )}
+      </section>
+    );
+  }
+
   return (
     <div className="space-y-6">
-      <PageHeader title="Admin" description="Využití aplikace, registrace a stav push připomínek." />
-
-      <Link href="/admin/feedback" className="inline-flex min-h-11 items-center rounded-xl border px-4 font-semibold text-teal-300">Zpětná vazba uživatelů →</Link>
+      <PageHeader title="Administrace" description="Uživatelé, viditelnost ve vyhledávání a provoz Vehila." />
+      <nav aria-label="Sekce administrace" className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+        {[
+          ["/admin/feedback", "Zpětná vazba →"],
+          ["#seo", "Google a indexace"],
+          ["#accounts", "Účty a registrace"],
+          ["#notifications", "Push a e-maily"],
+        ].map(([href, label]) => (
+          <Link key={href} href={href} className="flex min-h-12 items-center justify-center rounded-xl border bg-card px-2 text-center font-semibold text-teal-300 hover:bg-muted">{label}</Link>
+        ))}
+      </nav>
 
       {overview.errors.length > 0 && (
         <Alert>
@@ -62,32 +98,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </Alert>
       )}
 
-      {[false, true].map((push) => {
-        const metrics = overview.metrics.filter(({ key }) => pushKeys.has(key) === push);
-        if (!metrics.length) return null;
-        return (
-          <section key={String(push)} className="space-y-3">
-            <h2 className="text-lg font-bold">{push ? "Push připomínky" : "Využití aplikace"}</h2>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-              {metrics.map((metric) => (
-                <MetricCard
-                  key={metric.key}
-                  title={metric.label}
-                  value={metric.value?.toLocaleString("cs-CZ") ?? "—"}
-                  description={metric.description}
-                  icon={metricIcons[metric.key as keyof typeof metricIcons] ?? BarChart3}
-                />
-              ))}
-            </div>
-            {push && (
-              <p className="text-xs text-muted-foreground">
-                Přijetí službou nepotvrzuje zobrazení připomínky na zařízení.
-              </p>
-            )}
-          </section>
-        );
-      })}
-
+      {renderMetrics(false)}
+      {adminState.userId && <SearchConsole id={adminState.userId} status={(await searchParams).gsc} />}
+      <section id="accounts" className="scroll-mt-32 space-y-3">
+        <h2 className="text-lg font-bold">Účty a registrace</h2>
       {overview.hasAdminDataSource && (
         <div className="grid gap-4 xl:grid-cols-2">
           <ChartCard
@@ -107,10 +121,13 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </div>
       )}
 
-      <InactiveAccounts />
-      <MailPanel />
-      {adminState.userId && <SearchConsole id={adminState.userId} status={(await searchParams).gsc} />}
 
+        <InactiveAccounts />
+      </section>
+      <div id="notifications" className="scroll-mt-32">{renderMetrics(true)}</div>
+
+
+      <MailPanel />
       <details className="rounded-2xl border border-border p-4 text-sm">
         <summary className="cursor-pointer font-semibold">Technické údaje</summary>
         <div className="mt-3 space-y-1 text-muted-foreground [overflow-wrap:anywhere]">
